@@ -2,7 +2,7 @@
 
 `window.marinReports` (App Shell 2.3.0 and later) makes, checks, draws and saves a report. It has no DOM access. The source is `src/reports-core.js`; `scripts/build.py` inlines it into `marinos.js`. The same file runs in Node, and `tests/reports-core.test.js` tests it.
 
-The plan and the order of work are in `docs/reports-plan.md`. This page is the model as built.
+The plan and the order of work are in `plans/REPORTS-PLAN.md`. This page is the model as built.
 
 ## A report is plain data
 
