@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.11.1 - 2026-12-01
+- A visually hidden heading in `.content` or `.docs-content` gets no `#` link. Why: apps add hidden headings to keep heading levels in order, and the link on one was a tab stop with nothing to see.
+
 ## 2.11.0 - 2026-12-01
 - Pages no longer jump as they load. Everything after `<marin-app-header>` is held back until the header is drawn (it shows after three seconds if the script never runs, and nothing is hidden without scripting), and a home page search that is still `hidden` keeps its place. Why: Lighthouse measured layout shifts of 0.13 to 0.39 in a slowed local run, from the header arriving after the first paint and the search box arriving after its index.
 - The `#app-status-message` the shell adds is visually hidden. A copy that fails still shows it. **Check each app:** one that writes messages people need to read, without replacing the element's classes, adds its own `<div id="app-status-message" role="status" aria-live="polite"></div>` in `main` (Jobs, QR, Links, CSV and Meeting Meter write to it). Why: a loading message in a visible line pushed the whole app down.

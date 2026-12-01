@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
 BODY = """<marin-os-banner></marin-os-banner>
 <marin-app-header app-name="Fixture"></marin-app-header>
-<main id="main" class="container app-main"><search class="home-search" hidden><div class="search-input-field"><label for="q">Search</label><input id="q" type="search"></div></search><p id="after">Content.</p></main>"""
+<main id="main" class="container app-main"><search class="home-search" hidden><div class="search-input-field"><label for="q">Search</label><input id="q" type="search"></div></search><p id="after">Content.</p><article class="content"><h2 class="visually-hidden">Hidden heading</h2><h2>Seen heading</h2></article></main>"""
 PAGE = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>First paint fixture</title>
 <link rel="stylesheet" href="/marinos.css"><script src="/marinos.js" defer></script></head><body>{BODY}</body></html>"""
 
@@ -53,6 +53,8 @@ def main():
         require(page.eval_on_selector("#app-status-message", "e => e.getBoundingClientRect().height") <= 1, "The inserted status line takes no room")
         require(page.eval_on_selector(".home-search", "e => e.getBoundingClientRect().height") > 40, "A hidden home search keeps its place")
         require(visibility(page, ".home-search") == "hidden", "A hidden home search is not seen")
+        require(page.locator("h2.visually-hidden .heading-anchor").count() == 0, "A hidden heading gets no link")
+        require(page.locator("h2 .heading-anchor").count() == 1, "A seen heading still gets its link")
 
         page = browser.new_page()
         page.route(f"{ORIGIN}/**", serve(script=False))
