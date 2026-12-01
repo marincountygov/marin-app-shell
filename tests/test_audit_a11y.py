@@ -31,6 +31,12 @@ class AuditA11yTests(unittest.TestCase):
     def test_a_skipped_level_is_listed(self):
         self.assertEqual(len(self.problems("<h3>a</h3>")), 1)
 
+    def test_a_card_list_directly_under_the_title_is_listed(self):
+        self.assertEqual(len(self.problems("<ul class='search-results-list'></ul>")), 1)
+        self.assertEqual(len(self.problems("<div class='catalog-grid'></div>")), 1)
+        self.assertEqual(self.problems("<h2 class='visually-hidden'>Results</h2><ul class='search-results-list'></ul>"), [])
+        self.assertEqual(self.problems("<section><h2>Catalog</h2><div class='catalog-grid'></div></section>"), [])
+
     def test_the_first_heading_may_be_any_level(self):
         page = "<marin-app-header title-heading='false'></marin-app-header><main><aside><h2>Menu</h2></aside><h1>a</h1></main>"
         self.assertEqual(self.audit(page)[0], [])
