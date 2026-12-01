@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.12.0 makes `main#main` at least a screen tall and adds `data-loading` for a block that data fills. It is compatible in markup; on a short page the footer moves below the first screen, so each app needs a visual review.
+
 Version 2.11.0 adopts the Marin UI 1.45.0 baseline, holds the page back until the header is drawn, hides the status line the shell adds, and adds `audit-a11y.py`. An app whose people read messages in that line adds the element to its own HTML.
 
 Version 2.10.0 adopts the Marin UI 1.44.0 baseline: the shared home page layout (`.home-search`, `.directory-grid`, `.directory-card`). An app that keeps its own copy of those rules keeps working, but should delete it.

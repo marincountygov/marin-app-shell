@@ -5,6 +5,10 @@ apps. It owns the banner, header, standard information sections, footer, navigat
 shared styling, and shared behavior. Apps own their workflows, content, security
 configuration, and app-specific CSS/JavaScript.
 
+## Version 2.12.0
+
+Version 2.12.0 stops content that loads later from pushing the page. The main area is at least a screen tall, so the footer starts below the first screen, on short pages too. A block that data fills, with more after it inside `main`, carries `data-loading` until it is filled. Nothing else changes for an app.
+
 ## Version 2.11.0
 
 Version 2.11.0 stops pages jumping as they load and adds an accessibility check. What follows the header is held back until the header exists, a hidden home page search keeps its place, and the status line the shell adds is no longer seen. An app that shows people messages in `#app-status-message` writes that element in its own HTML. `audit-a11y.py` lists skipped heading levels, fields with no name, pages with no `main` and `@import` style sheets. The pinned Marin UI baseline moves from 1.44.0 to 1.45.0: a card title can be an `h2` and look like an `h3`, and Open Sans is 160 KB instead of 280 KB.
