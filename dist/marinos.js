@@ -6,7 +6,7 @@
     return;
   }
 
-  const SHELL_VERSION = "2.13.0";
+  const SHELL_VERSION = "2.13.1";
   const MARIN_UI_VERSION = "1.46.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;

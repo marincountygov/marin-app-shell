@@ -283,7 +283,7 @@ A group whose buttons are all `hidden` hides itself. Add `action-group--spaced` 
 
 ## Icons for buttons
 
-Write `data-icon="name"` on a button (or any element) and the shell draws that bundled Lucide icon before its content. `data-icon-end="name"` draws one after it ("Learn more" with an arrow). Buttons added later by script are filled in too, and an app may rewrite a button's words with `textContent`: the icon is drawn again (App Shell 2.12.1 and later). The icon is decoration, so name the button with `aria-label` and `title`.
+Write `data-icon="name"` on a button (or any element) and the shell draws that bundled Lucide icon before its content. `data-icon-end="name"` draws one after it ("Learn more" with an arrow). Buttons added later by script are filled in too, and an app may rewrite a button's words with `textContent`: the icon is drawn again (App Shell 2.12.1 and later). The icon is decoration, so name the button with `aria-label` and `title`. A tab (`.tab-button`) or a solid button (`.primary`) with an icon and visible words draws it 1rem beside the words (App Shell 2.13.1 and later); the words name the tab, so it needs no `aria-label`.
 
 ```html
 <button type="button" class="action-button" data-icon="download" aria-label="Download CSV" title="Download CSV"></button>
