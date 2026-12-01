@@ -23,8 +23,8 @@ ICON_NAMES = (
     "maximize", "minimize", "panel-left-open", "panel-right-open",
     "pencil", "plus", "printer", "redo-2",
     "refresh-cw", "rotate-ccw", "rss", "search",
-    "settings", "share", "signpost", "sticky-note",
-    "trash", "undo-2", "upload", "x",
+    "settings", "share", "signpost", "smartphone", "sticky-note",
+    "monitor", "trash", "undo-2", "upload", "x",
 )
 SVG_ATTRIBUTES = {
     "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor",
