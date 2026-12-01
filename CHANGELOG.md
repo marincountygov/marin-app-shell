@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.12.1 - 2026-12-01
+- A button with `data-icon` or `data-icon-end` keeps its icon when an app rewrites its words. Why: setting `textContent` removed the icon too, so Marin Budget's "Show more" had no arrow and Meeting Meter's "Copy summary" lost its icon after the first press.
+
 ## 2.12.0 - 2026-12-01
 - Content that loads with data no longer pushes what is on screen. `main#main` is at least a screen tall, and a block with `data-loading` is too until the app removes the attribute. Why: with slowed scripts, Reach, Mentions, Census, Jobs and Learn measured layout shifts of 0.2 to 0.76, almost all from a footer or a later section being on screen while the app was still empty. **Visible change:** on a short page the footer now starts below the first screen.
 

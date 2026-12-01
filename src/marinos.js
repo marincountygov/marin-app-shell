@@ -4298,9 +4298,13 @@
   }
   applyDeclarativeIcons(document);
   new MutationObserver((records) => {
-    records.forEach((record) => record.addedNodes.forEach((node) => {
-      if (node.nodeType === 1) applyDeclarativeIcons(node);
-    }));
+    records.forEach((record) => {
+      // An app that rewrites a button's words (textContent) removes the icon with them: draw it again.
+      if (record.removedNodes.length && record.target.matches?.("[data-icon], [data-icon-end]")) applyDeclarativeIcons(record.target);
+      record.addedNodes.forEach((node) => {
+        if (node.nodeType === 1) applyDeclarativeIcons(node);
+      });
+    });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   document.documentElement.dataset.marinShellVersion = SHELL_VERSION;
