@@ -49,17 +49,6 @@ main#main {
   flex: 1 0 auto;
 }
 
-/* On a phone the Filters button sits in a column of its own beside the first row of the results. The shell draws the button after
-   the page is on screen, so the column was empty (no width) until then and the first row, the tabs of an app like Marin Mentions,
-   got 44px narrower and wrapped onto another line, pushing the list down. Reserve the button's width (2.75rem, its fixed size) from
-   the start. */
-@media (max-width: 850px) {
-  .search-layout,
-  .search-layout[data-filters="closed"] {
-    grid-template-columns: 2.75rem minmax(0, 1fr);
-  }
-}
-
 /* Content that arrives after the page appears must not push what is on screen. The main area is at least a screen tall, so
    the footer starts below the first screen and moves unseen. An app marks a block that data will fill, when more follows it
    inside main, with data-loading, and removes the attribute once the block is filled or has failed. */
@@ -175,11 +164,13 @@ marin-app-footer {
 
 /* Filter panel, narrow screens: the filter button sits beside the first element of the results (the tab row)
    instead of on a row of its own, so the button does not add a band of empty space above the page. The panel,
-   when open, takes the full row under them. */
+   when open, takes the full row under them. The button's column is reserved (2.75rem, the button's fixed size) from the start:
+   the shell draws the button after the page is on screen, and with an empty column the first row (an app's tabs) was 44px
+   wider until then and wrapped onto another line when the button arrived, pushing the list down. */
 @media (max-width: 850px) {
   .search-layout,
   .search-layout[data-filters="closed"] {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 2.75rem minmax(0, 1fr);
     column-gap: 0.5rem;
     row-gap: 0;
   }
