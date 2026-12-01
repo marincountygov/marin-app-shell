@@ -415,6 +415,12 @@ A missing `main#main` produces a console warning.
 
 Until `<marin-app-header>` is drawn, what follows it is hidden, so nothing is painted and then pushed down. It shows after three seconds if the script never runs, and nothing is hidden without scripting. A `.home-search` that is `hidden` keeps its place.
 
+**Content that loads later.** `main#main` is at least a screen tall, so a growing page moves only the footer, out of sight. When data fills a block that has more after it inside `main`, put `data-loading` on the block in the HTML and remove it once the block is filled or has failed:
+
+```html
+<section id="start" data-tab-section="start" data-loading>Loading App name…</section>
+```
+
 ## Accessibility markup check
 
 `python3 vendor/marinos/audit-a11y.py . --fail` lists skipped heading levels, form fields with no name, and pages with no `main`, and notes `@import` style sheets. A card title takes the heading level the page needs (Marin UI draws `h2` and `h3` card titles the same). It reads the app's files, not markup a script adds, so also test the running app.

@@ -43,31 +43,22 @@ Jost stays a `.ttf`: converting it saves about 14 KB on the wire and changes a f
 
 ## Shared layer updates left
 
-- App Shell: content that arrives with data still pushes the footer and what follows it. Decide whether the shell can
-  hold the footer until an app says its data is in.
-- `marin-skills`: `marin-app-builder` gets the rules in the template's "Accessibility and loading" section and the audit
-  command. Check `accessibility-review` and `quality-assurance-skill`.
+- `marin-app-template`: describe `data-loading` in "Accessibility and loading".
+- `marin-skills`: `marin-app-builder` gets the rules in the template's section and the audit command. Check
+  `accessibility-review` and `quality-assurance-skill`.
 - `marin-digital-standards`: add the rules to `accessibility/testing.md` and the related standard, with a dated entry in
   `changes/`.
 
-## Layout shift still to fix
+## Data-load shifts
 
-All apps are on App Shell 2.11.1. A local run on 2026-12-01 with slowed scripts still found these, phone / desktop,
-when data arrives:
+Fixed in App Shell 2.12.0 (and `data-loading` in Learn) for Reach, Learn, Mentions, Census and Jobs. The other apps get
+2.12.0 with their next shell upgrade.
 
-| App | Phone | Desktop |
-| --- | --- | --- |
-| Reach | 0.66 | 0.76 |
-| Learn | 0.60 | 0.16 |
-| Mentions | 0.40 | 0.24 |
-| Census | 0.22 | 0.08 |
-| Jobs | 0.01 | 0.22 |
-
-`marin-ui`'s own site: 0.15 on phone.
+`marin-ui`'s own site still shifts 0.15 on phone. The cause is the web font swapping in, not data (0 with fonts blocked).
+Preloading the font in each app's HTML would fix it, and CSV's and Docs' smaller shifts of the same kind. Not decided.
 
 ## Order
 
-1. Fix the data-load shifts above, in the shell if the cause is shared.
-2. `marin-skills` and `marin-digital-standards`.
-3. Run PageSpeed again on the five tested apps and compare with the table above. Spot-check two others. Test Budget's
+1. `marin-skills` and `marin-digital-standards`, with the template.
+2. Run PageSpeed again on the five tested apps and compare with the table above. Spot-check two others. Test Budget's
    dashboard after logging in.

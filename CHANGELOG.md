@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.12.0 - 2026-12-01
+- Content that loads with data no longer pushes what is on screen. `main#main` is at least a screen tall, and a block with `data-loading` is too until the app removes the attribute. Why: with slowed scripts, Reach, Mentions, Census, Jobs and Learn measured layout shifts of 0.2 to 0.76, almost all from a footer or a later section being on screen while the app was still empty. **Visible change:** on a short page the footer now starts below the first screen.
+
 ## 2.11.1 - 2026-12-01
 - A visually hidden heading in `.content` or `.docs-content` gets no `#` link. Why: apps add hidden headings to keep heading levels in order, and the link on one was a tab stop with nothing to see.
 

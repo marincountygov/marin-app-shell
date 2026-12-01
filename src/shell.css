@@ -49,6 +49,16 @@ main#main {
   flex: 1 0 auto;
 }
 
+/* Content that arrives after the page appears must not push what is on screen. The main area is at least a screen tall, so
+   the footer starts below the first screen and moves unseen. An app marks a block that data will fill, when more follows it
+   inside main, with data-loading, and removes the attribute once the block is filled or has failed. */
+@media screen {
+  main#main,
+  main#main [data-loading] {
+    min-height: 100vh;
+  }
+}
+
 marin-app-footer {
   margin-top: auto;
 }
