@@ -43,7 +43,6 @@ Jost stays a `.ttf`: converting it saves about 14 KB on the wire and changes a f
 
 ## Shared layer updates left
 
-- `marin-app-template`: describe `data-loading` in "Accessibility and loading".
 - `marin-skills`: `marin-app-builder` gets the rules in the template's section and the audit command. Check
   `accessibility-review` and `quality-assurance-skill`.
 - `marin-digital-standards`: add the rules to `accessibility/testing.md` and the related standard, with a dated entry in
@@ -51,8 +50,8 @@ Jost stays a `.ttf`: converting it saves about 14 KB on the wire and changes a f
 
 ## Data-load shifts
 
-Fixed in App Shell 2.12.0 (and `data-loading` in Learn) for Reach, Learn, Mentions, Census and Jobs. The other apps get
-2.12.0 with their next shell upgrade.
+Fixed in App Shell 2.12.0 (and `data-loading` in Learn) for Reach, Learn, Mentions, Census and Jobs. All apps are on
+2.12.0.
 
 `marin-ui`'s own site still shifts 0.15 on phone. The cause is the web font swapping in, not data (0 with fonts blocked).
 Preloading the font in each app's HTML would fix it, and CSV's and Docs' smaller shifts of the same kind. Not decided.
