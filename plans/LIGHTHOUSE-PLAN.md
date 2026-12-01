@@ -20,13 +20,23 @@ Performance / accessibility. Best practices and SEO are 100 everywhere.
 The fixes are in Marin UI 1.45.0, App Shell 2.12.0, the app template, the apps, `marin-skills` and
 `marin-digital-standards` (`product-design/loading.md`). All apps are on App Shell 2.12.0.
 
+## Results, mobile, 2026-12-01 after release
+
+| App | Performance | Accessibility | Layout shift |
+| --- | --- | --- | --- |
+| Meeting Meter | 79 | 100 | 0.013 |
+| CSV | 100 | 100 | 0 |
+| Pulse | 100 | 100 | 0.001 |
+| Docs | 99 | 100 | 0 |
+| Budget (password screen) | 99 | 100 | 0 |
+
+The web font is not preloaded: the live apps measure no meaningful shift without it.
+
 ## Still to do
 
-1. Run PageSpeed again on the five apps and compare with the table above. Spot-check two others. Meeting Meter's mobile
-   shift (0.664) was not reproduced locally, so only this run confirms it.
+1. Meeting Meter: the calculator stays hidden until `data.marincounty.gov` answers, which took 12.9 s in the report
+   (speed index 13.2 s). Decide whether to show the calculator at once and fill in job classes when they arrive.
 2. Test Budget's dashboard after logging in; the public tool sees only the password screen.
-3. Decide whether to preload the web font in each app's HTML. The font swapping in still moves text: `marin-ui`'s own
-   site shifts 0.15 on phone, CSV and Docs a little.
 
 Not planned: cache lifetime (GitHub Pages sets it), minifying, unused code in shared libraries, and render-blocking
 `marinos.css`. Jost stays a `.ttf`. Docs and Pulse inner pages still use `@import`; PageSpeed did not measure them.
