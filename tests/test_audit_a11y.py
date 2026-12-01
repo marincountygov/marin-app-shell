@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Unit test of scripts/audit-a11y.py: what it lists and what it lets through."""
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+SPEC = importlib.util.spec_from_file_location("audit_a11y", Path(__file__).resolve().parents[1] / "scripts/audit-a11y.py")
+audit_a11y = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(audit_a11y)
+
+HEADER = "<marin-app-header app-name='A'></marin-app-header>"
+
+
+class AuditA11yTests(unittest.TestCase):
+    def audit(self, html: str = "", css: str = "") -> tuple:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "index.html").write_text(html)
+            (root / "app.css").write_text(css)
+            return audit_a11y.audit(root)
+
+    def problems(self, body: str) -> list:
+        return self.audit(f"{HEADER}<main>{body}</main>")[0]
+
+    def test_headings_in_order_pass(self):
+        self.assertEqual(self.problems("<h2>a</h2><h3>b</h3><h2>c</h2>"), [])
+
+    def test_a_skipped_level_is_listed(self):
+        self.assertEqual(len(self.problems("<h3>a</h3>")), 1)
+
+    def test_the_first_heading_may_be_any_level(self):
+        page = "<marin-app-header title-heading='false'></marin-app-header><main><aside><h2>Menu</h2></aside><h1>a</h1></main>"
+        self.assertEqual(self.audit(page)[0], [])
+
+    def test_a_page_with_its_own_title_starts_at_h1(self):
+        page = "<marin-app-header title-heading='false'></marin-app-header><main><h1>a</h1><h2>b</h2></main>"
+        self.assertEqual(self.audit(page)[0], [])
+
+    def test_headings_in_a_template_are_ignored(self):
+        self.assertEqual(self.problems("<template><h4>a</h4></template>"), [])
+
+    def test_a_field_with_no_name_is_listed(self):
+        self.assertEqual(len(self.problems("<input id='f' type='file' class='visually-hidden'>")), 1)
+        self.assertEqual(len(self.problems("<select></select>")), 1)
+
+    def test_named_and_hidden_fields_pass(self):
+        self.assertEqual(self.problems(
+            "<label for='a'>A</label><input id='a'><label>B <input></label><input aria-label='C'>"
+            "<input type='hidden'><input type='file' hidden><input id='later'><label for='later'>D</label>"), [])
+
+    def test_a_shell_page_with_no_main_is_listed(self):
+        self.assertEqual(len(self.audit(HEADER)[0]), 1)
+        self.assertEqual(self.audit("<p>A redirect page</p>")[0], [])
+
+    def test_an_import_is_a_note_and_not_a_problem(self):
+        problems, notes = self.audit(css='@import url("other.css");')
+        self.assertEqual((problems, len(notes)), ([], 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

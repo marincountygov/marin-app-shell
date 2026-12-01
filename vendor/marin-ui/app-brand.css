@@ -731,6 +731,7 @@ a.app-title-row {
   margin-bottom: 0.5rem;
 }
 
+.app-card--secondary h2,
 .app-card--secondary h3,
 .app-card--secondary h4 {
   margin-bottom: 0.25rem;
@@ -1637,6 +1638,16 @@ mark.search-hit {
   margin-bottom: 0.75rem;
 }
 
+/* A card title takes whatever heading level the page needs, and the card draws it the same: an h2 directly under the
+   page's h1 looks like the h3 used under a section heading. Pico sets each level's size through these properties. */
+.docs-grid > .app-card > h2,
+.directory-grid > .app-card > h2 {
+  --pico-font-size: 1.5rem;
+  --pico-line-height: 1.175;
+  --pico-typography-spacing-top: 2.25rem;
+  --pico-color: var(--pico-h3-color);
+}
+
 .directory-card__badges {
   display: flex;
   flex-wrap: wrap;
@@ -1680,8 +1691,10 @@ mark.search-hit {
   margin: 1.5rem 0 0;
 }
 
+.home-search__group > h2,
 .home-search__group > h3 {
   margin: 0 0 0.5rem;
+  color: var(--pico-h3-color);
   font-size: 1.125rem;
 }
 

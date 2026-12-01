@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.0 - 2026-12-01
+- Pages no longer jump as they load. Everything after `<marin-app-header>` is held back until the header is drawn (it shows after three seconds if the script never runs, and nothing is hidden without scripting), and a home page search that is still `hidden` keeps its place. Why: Lighthouse measured layout shifts of 0.13 to 0.39 in a slowed local run, from the header arriving after the first paint and the search box arriving after its index.
+- The `#app-status-message` the shell adds is visually hidden. A copy that fails still shows it. **Check each app:** one that writes messages people need to read, without replacing the element's classes, adds its own `<div id="app-status-message" role="status" aria-live="polite"></div>` in `main` (Jobs, QR, Links, CSV and Meeting Meter write to it). Why: a loading message in a visible line pushed the whole app down.
+- Add `vendor/marinos/audit-a11y.py`: it lists skipped heading levels, form fields with no name, pages with no `main`, and notes `@import` style sheets. An app runs it with `--fail` in its check. It reads files only, not markup a script adds.
+- The pinned Marin UI baseline moves from 1.44.0 to 1.45.0: card titles and search result groups can be `h2` and look the same, and Open Sans drops its unused width axis (280 KB to 160 KB, same file name).
+
 ## 2.10.0 - 2026-11-26
 - The home page layout is in the shell: `.home-search` and its results, `.directory-grid`, `.directory-card` and `.directory-card__badges`, with `main.container.app-main` as the home page. Why: MarinOS, Marin Docs and Marin Pulse each carried their own copy of the search styles, and two of them used the document layout, so the search box and the cards jumped between them. The pinned Marin UI baseline moves from 1.43.0 to 1.44.0.
 

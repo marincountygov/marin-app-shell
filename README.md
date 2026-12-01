@@ -5,6 +5,10 @@ apps. It owns the banner, header, standard information sections, footer, navigat
 shared styling, and shared behavior. Apps own their workflows, content, security
 configuration, and app-specific CSS/JavaScript.
 
+## Version 2.11.0
+
+Version 2.11.0 stops pages jumping as they load and adds an accessibility check. What follows the header is held back until the header exists, a hidden home page search keeps its place, and the status line the shell adds is no longer seen. An app that shows people messages in `#app-status-message` writes that element in its own HTML. `audit-a11y.py` lists skipped heading levels, fields with no name, pages with no `main` and `@import` style sheets. The pinned Marin UI baseline moves from 1.44.0 to 1.45.0: a card title can be an `h2` and look like an `h3`, and Open Sans is 160 KB instead of 280 KB.
+
 ## Version 2.10.0
 
 Version 2.10.0 brings the home page layout into the shell: the search box (`.home-search`), the card grid (`.directory-grid`, the same grid as `.docs-grid`) and the directory card, with `main.container.app-main` as the home page. MarinOS, Marin Docs and Marin Pulse each carried their own copy and the copies had drifted, so the search box and the cards sat 8px apart from one app's home page to the next. An app that carried its own copy should delete it. The pinned Marin UI baseline moves from 1.43.0 to 1.44.0. It is compatible with 2.9.0. See "Home page" in Marin UI's `docs/components.md`.
