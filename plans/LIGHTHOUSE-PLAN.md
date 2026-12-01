@@ -22,9 +22,11 @@ The fixes are in Marin UI 1.45.0, App Shell 2.12.0, the app template, the apps, 
 
 ## Results, mobile, 2026-12-01 after release
 
+Meeting Meter is from the run after it began showing the calculator while pay rates load.
+
 | App | Performance | Accessibility | Layout shift |
 | --- | --- | --- | --- |
-| Meeting Meter | 79 | 100 | 0.013 |
+| Meeting Meter | 100 | 100 | 0 |
 | CSV | 100 | 100 | 0 |
 | Pulse | 100 | 100 | 0.001 |
 | Docs | 99 | 100 | 0 |
@@ -34,8 +36,7 @@ The web font is not preloaded: the live apps measure no meaningful shift without
 
 ## Still to do
 
-1. Meeting Meter now shows the calculator while pay rates load. Run PageSpeed again to confirm the score (79 before).
-2. Test Budget's dashboard after logging in; the public tool sees only the password screen.
+1. Test Budget's dashboard after logging in; the public tool sees only the password screen.
 
 Not planned: cache lifetime (GitHub Pages sets it), minifying, unused code in shared libraries, and render-blocking
 `marinos.css`. Jost stays a `.ttf`. Docs and Pulse inner pages still use `@import`; PageSpeed did not measure them.
