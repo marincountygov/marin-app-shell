@@ -15,49 +15,18 @@ Performance / accessibility. Best practices and SEO are 100 everywhere.
 | Docs | 99 / 98 | 100 / 98 | 0 / 0.033 |
 | Budget | 99 / 98 | 98 / 98 | 0 / 0 |
 
-## Rule for this work
-
-A fix that applies to more than one app goes into the shared layer, not into one app. Every fix is done only when:
-
-1. The shared layer carries it.
-2. New apps get it from the template.
-3. A check fails if it comes back.
-4. The skill or standard says it.
-
-Only fixes that depend on one app's own content stay in that app.
-
 ## Done
 
-- Marin UI 1.45.0: `h2` card titles and result groups, hidden status line in the template, Open Sans at 160 KB.
-- App Shell 2.11.0: no jump as the header or home search arrives, hidden status line, `audit-a11y.py`.
-- Layout shift measured locally with the new shell: 0 on Meeting Meter, Pulse, Docs and MarinOS, 0.023 on CSV (the app
-  status badge), 0.01 or less on Budget. Meeting Meter's live `section#start` shift needs a PageSpeed run to confirm.
+The fixes are in Marin UI 1.45.0, App Shell 2.12.0, the app template, the apps, `marin-skills` and
+`marin-digital-standards` (`product-design/loading.md`). All apps are on App Shell 2.12.0.
 
-- App Shell 2.11.1: no heading link on a visually hidden heading.
-- App template 2.0.21.
-- Meeting Meter, CSV, Docs, Pulse and Budget: upgraded and fixed. Budget preloads its chained style sheets on the home and
-  search pages instead of relinking every page. `results-line.js` stays blocking because later scripts need it. Docs and
-  Pulse inner pages still use `@import`; PageSpeed did not measure them.
+## Still to do
 
-Jost stays a `.ttf`: converting it saves about 14 KB on the wire and changes a file path every app depends on.
+1. Run PageSpeed again on the five apps and compare with the table above. Spot-check two others. Meeting Meter's mobile
+   shift (0.664) was not reproduced locally, so only this run confirms it.
+2. Test Budget's dashboard after logging in; the public tool sees only the password screen.
+3. Decide whether to preload the web font in each app's HTML. The font swapping in still moves text: `marin-ui`'s own
+   site shifts 0.15 on phone, CSV and Docs a little.
 
-## Shared layer updates left
-
-- `marin-skills`: `marin-app-builder` gets the rules in the template's section and the audit command. Check
-  `accessibility-review` and `quality-assurance-skill`.
-- `marin-digital-standards`: add the rules to `accessibility/testing.md` and the related standard, with a dated entry in
-  `changes/`.
-
-## Data-load shifts
-
-Fixed in App Shell 2.12.0 (and `data-loading` in Learn) for Reach, Learn, Mentions, Census and Jobs. All apps are on
-2.12.0.
-
-`marin-ui`'s own site still shifts 0.15 on phone. The cause is the web font swapping in, not data (0 with fonts blocked).
-Preloading the font in each app's HTML would fix it, and CSV's and Docs' smaller shifts of the same kind. Not decided.
-
-## Order
-
-1. `marin-skills` and `marin-digital-standards`, with the template.
-2. Run PageSpeed again on the five tested apps and compare with the table above. Spot-check two others. Test Budget's
-   dashboard after logging in.
+Not planned: cache lifetime (GitHub Pages sets it), minifying, unused code in shared libraries, and render-blocking
+`marinos.css`. Jost stays a `.ttf`. Docs and Pulse inner pages still use `@import`; PageSpeed did not measure them.
