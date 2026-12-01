@@ -61,6 +61,28 @@ class AuditA11yTests(unittest.TestCase):
         self.assertEqual(len(self.audit(HEADER)[0]), 1)
         self.assertEqual(self.audit("<p>A redirect page</p>")[0], [])
 
+    def head(self, scripts: str) -> tuple:
+        return self.audit(f"<html><head>{scripts}</head><body>{HEADER}<main><h2>a</h2></main></body></html>")
+
+    def test_a_script_in_the_head_that_blocks_is_a_note(self):
+        problems, notes = self.head('<script src="vendor/zip.js"></script>')
+        self.assertEqual((problems, len(notes)), ([], 1))
+        self.assertIn("vendor/zip.js", notes[0])
+
+    def test_scripts_that_run_later_or_on_purpose_are_not_listed(self):
+        problems, notes = self.head('<script src="a.js" defer></script><script src="b.js" async></script><script src="c.js" type="module"></script>'
+                                    '<script src="gate.js" data-blocks-on-purpose></script><script type="application/json">{}</script>')
+        self.assertEqual((problems, notes), ([], []))
+
+    def test_a_blocking_script_is_one_note_however_many_pages_have_it(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name in ("index.html", "other.html", "third.html"):
+                (root / name).write_text(f"<html><head><script src='x.js'></script></head><body>{HEADER}<main><h2>a</h2></main></body></html>")
+            problems, notes = audit_a11y.audit(root)
+        self.assertEqual((problems, len(notes)), ([], 1))
+        self.assertIn("and 2 more pages", notes[0])
+
     def test_an_import_is_a_note_and_not_a_problem(self):
         problems, notes = self.audit(css='@import url("other.css");')
         self.assertEqual((problems, len(notes)), ([], 1))

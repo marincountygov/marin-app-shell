@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.12.3 - 2026-12-02
+- `audit-a11y.py` notes a script in the page head that has a `src` and no `defer`, `async` or `type="module"` (one note for each script across the app; `data-blocks-on-purpose` leaves one out). Why: Marin Zipper's zip library, Marin Magic's spreadsheet library and Marin Mentions' chart library each blocked the page, and the audit could not see it.
+
 ## 2.12.2 - 2026-12-02
 - `audit-a11y.py` lists a card list that script fills (`.search-results-list`, `.catalog-grid`) with no heading above it but the page's title. Why: Marin Software's list drew `h3` card titles straight under the `h1`, which the weekly Lighthouse scan scored 98 and the audit could not see.
 
