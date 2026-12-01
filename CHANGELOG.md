@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.13.0 - 2026-12-02
+- Add the `smartphone` and `monitor` button icons (`data-icon="smartphone"`, `data-icon="monitor"`). The pinned Marin UI baseline moves from 1.45.0 to 1.46.0. Why: the MarinOS Quality page labels its Phone and Desktop tabs with them, and the shell can only draw icons it bundles.
+
 ## 2.12.4 - 2026-12-02
 - On a phone the column for the Filters button is reserved from the start (2.75rem, the button's fixed size). Why: the shell draws the button after the page is on screen, so the column was empty until then and the first row of an app's results (Marin Mentions' tabs) got 44px narrower and wrapped, pushing the list down. It measured 0.166 of layout shift once real cards were in the page. Nothing else changes.
 

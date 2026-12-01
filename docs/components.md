@@ -290,7 +290,7 @@ Write `data-icon="name"` on a button (or any element) and the shell draws that b
 <a class="action-button" href="#more" data-icon-end="arrow-right">Learn more</a>
 ```
 
-`window.MarinAppShell.icon("download")` returns the same icon as SVG markup for script that builds its own HTML. The bundled names are the Lucide files in `vendor/icons/lucide/`: arrow-down, arrow-left, arrow-right, arrow-up, check, chevron-down, chevron-left, chevron-right, chevrons-left, chevrons-right, clock, compass, copy, download, ellipsis, eye, eye-off, folder-open, funnel, grip-vertical, layout-grid, link, map-pin, maximize, minimize, panel-left-open, panel-right-open, pencil, plus, printer, redo-2, refresh-cw, rotate-ccw, rss, search, settings, share, signpost, sticky-note, trash, undo-2, upload, x. An unknown name is a console warning, not an error. An app that needs another icon adds the Lucide file to `marin-ui` first.
+`window.MarinAppShell.icon("download")` returns the same icon as SVG markup for script that builds its own HTML. The bundled names are the Lucide files in `vendor/icons/lucide/`: arrow-down, arrow-left, arrow-right, arrow-up, check, chevron-down, chevron-left, chevron-right, chevrons-left, chevrons-right, clock, compass, copy, download, ellipsis, eye, eye-off, folder-open, funnel, grip-vertical, layout-grid, link, map-pin, maximize, minimize, monitor, panel-left-open, panel-right-open, pencil, plus, printer, redo-2, refresh-cw, rotate-ccw, rss, search, settings, share, signpost, smartphone, sticky-note, trash, undo-2, upload, x. An unknown name is a console warning, not an error. An app that needs another icon adds the Lucide file to `marin-ui` first.
 
 ## Other button kinds
 
