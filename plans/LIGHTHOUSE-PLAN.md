@@ -34,8 +34,7 @@ The web font is not preloaded: the live apps measure no meaningful shift without
 
 ## Still to do
 
-1. Meeting Meter: the calculator stays hidden until `data.marincounty.gov` answers, which took 12.9 s in the report
-   (speed index 13.2 s). Decide whether to show the calculator at once and fill in job classes when they arrive.
+1. Meeting Meter now shows the calculator while pay rates load. Run PageSpeed again to confirm the score (79 before).
 2. Test Budget's dashboard after logging in; the public tool sees only the password screen.
 
 Not planned: cache lifetime (GitHub Pages sets it), minifying, unused code in shared libraries, and render-blocking
