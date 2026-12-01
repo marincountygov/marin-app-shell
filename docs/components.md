@@ -423,7 +423,7 @@ Until `<marin-app-header>` is drawn, what follows it is hidden, so nothing is pa
 
 ## Accessibility markup check
 
-`python3 vendor/marinos/audit-a11y.py . --fail` lists skipped heading levels, form fields with no name, and pages with no `main`, and notes `@import` style sheets. A card title takes the heading level the page needs (Marin UI draws `h2` and `h3` card titles the same). It reads the app's files, not markup a script adds, so also test the running app.
+`python3 vendor/marinos/audit-a11y.py . --fail` lists skipped heading levels, a card list that script fills with nothing above it but the page title (put a visually hidden `h2` before it), form fields with no name, and pages with no `main`, and notes `@import` style sheets. A card title takes the heading level the page needs (Marin UI draws `h2` and `h3` card titles the same). It reads the app's files, not markup a script adds, so also test the running app.
 
 ## Record list
 

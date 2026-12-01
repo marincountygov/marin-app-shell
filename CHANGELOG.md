@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.12.2 - 2026-12-02
+- `audit-a11y.py` lists a card list that script fills (`.search-results-list`, `.catalog-grid`) with no heading above it but the page's title. Why: Marin Software's list drew `h3` card titles straight under the `h1`, which the weekly Lighthouse scan scored 98 and the audit could not see.
+
 ## 2.12.1 - 2026-12-01
 - A button with `data-icon` or `data-icon-end` keeps its icon when an app rewrites its words. Why: setting `textContent` removed the icon too, so Marin Budget's "Show more" had no arrow and Meeting Meter's "Copy summary" lost its icon after the first press.
 
