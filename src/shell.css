@@ -8,6 +8,29 @@ marin-app-feedback {
   display: block;
 }
 
+/* The header is drawn by a deferred script. Hold back what follows it until it exists, so nothing is painted in one place
+   and then pushed down. Hidden content does not count as a layout shift, and no height has to be guessed: the header's
+   height differs by app and screen. Without scripting nothing is hidden; if the script never runs, the page shows after
+   three seconds. */
+@media (scripting: enabled) {
+  marin-app-header:not(:defined) ~ * {
+    visibility: hidden;
+    animation: marin-reveal 0s 3s forwards;
+  }
+
+  /* A home page search is shown by its app once its index has loaded. Keep its place, so the cards under it stay put. */
+  .home-search[hidden] {
+    display: block !important; /* over Pico's [hidden] rule */
+    visibility: hidden;
+  }
+}
+
+@keyframes marin-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
 /* Pico applies this only to body > header/footer. Component hosts change that
    relationship, so retain the established outer spacing explicitly. */
 marin-app-header > .app-header,

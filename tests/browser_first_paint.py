@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Browser test of what the shell shows before and after its script runs (dist/marinos.js and dist/marinos.css):
+nothing under the header is shown until the header exists, so nothing moves; it shows anyway if the script never runs;
+a hidden home page search keeps its place; and the status line the shell adds is not seen.
+
+Needs Playwright for Python and Chromium. Run: python3 tests/browser_first_paint.py
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = "https://example.test"
+BODY = """<marin-os-banner></marin-os-banner>
+<marin-app-header app-name="Fixture"></marin-app-header>
+<main id="main" class="container app-main"><search class="home-search" hidden><div class="search-input-field"><label for="q">Search</label><input id="q" type="search"></div></search><p id="after">Content.</p></main>"""
+PAGE = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>First paint fixture</title>
+<link rel="stylesheet" href="/marinos.css"><script src="/marinos.js" defer></script></head><body>{BODY}</body></html>"""
+
+
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def visibility(page, selector):
+    return page.eval_on_selector(selector, "e => getComputedStyle(e).visibility")
+
+
+def serve(script: bool):
+    def route(request):
+        path = request.request.url[len(ORIGIN):].split("?")[0]
+        if path == "/":
+            request.fulfill(status=200, content_type="text/html", body=PAGE)
+        elif path == "/marinos.css":
+            request.fulfill(status=200, content_type="text/css", body=(ROOT / "dist/marinos.css").read_bytes())
+        elif path == "/marinos.js" and script:
+            request.fulfill(status=200, content_type="text/javascript", body=(ROOT / "dist/marinos.js").read_bytes())
+        else:
+            request.fulfill(status=404, body="")
+    return route
+
+
+def main():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        page.route(f"{ORIGIN}/**", serve(script=True))
+        page.goto(f"{ORIGIN}/")
+        require(visibility(page, "main") == "visible", "The page shows once the header exists")
+        require(page.eval_on_selector("#app-status-message", "e => e.getBoundingClientRect().height") <= 1, "The inserted status line takes no room")
+        require(page.eval_on_selector(".home-search", "e => e.getBoundingClientRect().height") > 40, "A hidden home search keeps its place")
+        require(visibility(page, ".home-search") == "hidden", "A hidden home search is not seen")
+
+        page = browser.new_page()
+        page.route(f"{ORIGIN}/**", serve(script=False))
+        page.goto(f"{ORIGIN}/")
+        require(visibility(page, "#after") == "hidden", "Nothing under the header shows before the script runs")
+        page.wait_for_timeout(3500)
+        require(visibility(page, "#after") == "visible", "The page shows anyway when the script never runs")
+
+        context = browser.new_context(java_script_enabled=False)
+        page = context.new_page()
+        page.route(f"{ORIGIN}/**", serve(script=False))
+        page.goto(f"{ORIGIN}/")
+        require(visibility(page, "#after") == "visible", "Without scripting nothing is hidden")
+        browser.close()
+    print("First paint: all checks passed.")
+
+
+if __name__ == "__main__":
+    main()

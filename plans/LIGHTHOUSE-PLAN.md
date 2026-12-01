@@ -26,6 +26,21 @@ A fix that applies to more than one app goes into the shared layer, not into one
 
 Only fixes that depend on one app's own content stay in that app.
 
+## Done
+
+- Marin UI 1.45.0: `h2` card titles and result groups, hidden status line in the template, Open Sans at 160 KB.
+- App Shell 2.11.0: no jump as the header or home search arrives, hidden status line, `audit-a11y.py`.
+- Layout shift measured locally with the new shell: 0 on Meeting Meter, Pulse, Docs and MarinOS, 0.023 on CSV (the app
+  status badge), 0.01 or less on Budget. Meeting Meter's live `section#start` shift needs a PageSpeed run to confirm.
+
+Still to do in apps when they upgrade:
+
+- Jobs, QR, Links, CSV, Meeting Meter: write `#app-status-message` in the HTML if people need to read its messages.
+- Pulse, Docs: use `h2` for result groups in `home-search.js` and for card titles.
+- Budget: add visually hidden section headings above the chart cards where an `h3` follows the `h1`.
+
+Jost stays a `.ttf`: converting it saves about 14 KB on the wire and changes a file path every app depends on.
+
 ## Where each fix lives
 
 | Fix | Shared home | Kept from coming back by | Apps to change |
@@ -40,29 +55,9 @@ Only fixes that depend on one app's own content stay in that app.
 | No `@import` between an app's own style sheets | Skill | New accessibility audit, report only | Budget, Pulse, Docs |
 | Smaller fonts | Marin UI font files, then App Shell | Existing font checks | All, by shell upgrade |
 
-## 1. Layout shift
-
-The only finding that lowers performance scores much. Target: below 0.1.
-
-1. Reproduce each shift locally on a slowed connection before changing anything.
-2. Shell: `main` moves on CSV (mobile) and on Meeting Meter and Pulse (desktop). Likely cause, not yet confirmed: the
-   banner and header are empty until the deferred `marinos.js` runs. Likely fix: reserve their height before the elements
-   are defined. Check at phone and desktop widths, with long app names and with and without tabs.
-3. Shell: when a page has no `#app-status-message`, the shell adds a visible one. On Meeting Meter, "Loaded N job
-   classifications…" then appears above the app after load, and is the largest paint at 4.4 s. Add it as
-   `visually-hidden` instead. First find messages in every app that people must see (for example, an import or copy
-   failure) and give them an on-screen status line. Brand and Magic write a visible element in their own HTML; decide
-   whether each should stay visible.
-4. Meeting Meter mobile: `section#start` moves 0.664. One status line is unlikely to explain all of it. Measure again
-   after steps 2 and 3, then fix what is left in the app, or in the shell if the cause is shared.
-5. Pulse and Docs: the card grid moves when the hidden search box appears. Reserve its space. If both apps use the same
-   home search code, move it into the shell.
-
 ## 2. Accessibility
 
-Add one shared audit, `scripts/audit-a11y.py`, built and shipped like the other audits (`audit-h1.py`), with a test. It
-reports skipped heading levels, form fields with no name, pages with no main landmark, and `@import` in app CSS. Apps run
-it from `vendor/marinos/` in `scripts/check.sh`.
+Apps run the new audit from `vendor/marinos/` in `scripts/check.sh`.
 
 A first static check of all repos on 2026-12-01 found these. It does not see markup added by script.
 
@@ -80,8 +75,6 @@ A first static check of all repos on 2026-12-01 found these. It does not see mar
 
 ## 3. Load speed
 
-- All apps: the Open Sans font is 281 KB and Jost is a `.ttf`. Subset Open Sans and ship Jost as `.woff2` in Marin UI,
-  if the licences allow it, then update the font hash checks.
 - Budget: render-blocking files cost 1.65 s on mobile. Link style sheets directly instead of chaining `@import`, and add
   `defer` to `shared/results-line.js` if its callers allow it. `gate.js` stays blocking. Change the build scripts that
   write these links. Apply the same to Pulse and Docs.
@@ -94,11 +87,9 @@ Not planned:
 - Render-blocking `marinos.css`: the page needs it before first paint.
 - Forced reflow on Pulse desktop: informational only.
 
-## Shared layer updates
+## Shared layer updates left
 
-- `marin-ui`: card heading styles, fonts, `docs/components.md`, and `templates/app/index.html` (hidden status line).
-- `marin-app-shell`: reserved space, hidden status line, new audit, docs, changelog, release.
-- `marin-app-template`: hidden status line and `tabindex="-1"` on `main` in `index.html`; run the new audit in
+- `marin-app-template`: hidden status line and `tabindex="-1"` on `main` in `index.html`; run `audit-a11y.py` in
   `scripts/check.sh`; update its tests.
 - `marin-skills`: `marin-app-builder` gets the rules above and the audit command. Check `accessibility-review` and
   `quality-assurance-skill`; add a PageSpeed check on phone and desktop with layout shift below 0.1.
@@ -107,10 +98,9 @@ Not planned:
 
 ## Order
 
-1. `marin-ui`: card heading styles, fonts, template.
-2. `marin-app-shell`: layout shift fixes, status line, audit. Release.
-3. `marin-app-template`.
-4. Five tested apps: upgrade the shell and make their own fixes.
-5. All other apps: upgrade the shell, run the audit, fix what it finds.
-6. `marin-skills` and `marin-digital-standards`.
-7. Run PageSpeed again on the five apps and compare with the table above. Spot-check two untested apps.
+1. `marin-app-template`.
+2. Five tested apps: upgrade the shell and make their own fixes.
+3. All other apps: upgrade the shell, run the audit, fix what it finds.
+4. `marin-ui`: install the new shell, which also clears its font check.
+5. `marin-skills` and `marin-digital-standards`.
+6. Run PageSpeed again on the five apps and compare with the table above. Spot-check two untested apps.

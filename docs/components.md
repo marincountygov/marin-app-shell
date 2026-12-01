@@ -406,12 +406,18 @@ On initial load, the shell:
 
 - inserts a “Skip to main content” link when one is not already present;
 - sets `tabindex="-1"` on `main#main` when absent;
-- inserts `#app-status-message` inside `main#main` when absent;
+- inserts a visually hidden `#app-status-message` inside `main#main` when absent (an app whose people need to read its messages writes the element itself; the shell shows the one it added only when a copy fails);
 - publishes `window.MarinAppShell.version` and `window.MarinAppShell.marinUiVersion`;
 - sets version data attributes on the root `<html>` element; and
 - dispatches `marinos:shell-ready` with the two versions in `event.detail`.
 
 A missing `main#main` produces a console warning.
+
+Until `<marin-app-header>` is drawn, what follows it is hidden, so nothing is painted and then pushed down. It shows after three seconds if the script never runs, and nothing is hidden without scripting. A `.home-search` that is `hidden` keeps its place.
+
+## Accessibility markup check
+
+`python3 vendor/marinos/audit-a11y.py . --fail` lists skipped heading levels, form fields with no name, and pages with no `main`, and notes `@import` style sheets. A card title takes the heading level the page needs (Marin UI draws `h2` and `h3` card titles the same). It reads the app's files, not markup a script adds, so also test the running app.
 
 ## Record list
 
