@@ -43,16 +43,31 @@ Jost stays a `.ttf`: converting it saves about 14 KB on the wire and changes a f
 
 ## Shared layer updates left
 
+- App Shell: content that arrives with data still pushes the footer and what follows it. Decide whether the shell can
+  hold the footer until an app says its data is in.
 - `marin-skills`: `marin-app-builder` gets the rules in the template's "Accessibility and loading" section and the audit
   command. Check `accessibility-review` and `quality-assurance-skill`.
 - `marin-digital-standards`: add the rules to `accessibility/testing.md` and the related standard, with a dated entry in
   `changes/`.
 
+## Layout shift still to fix
+
+All apps are on App Shell 2.11.1. A local run on 2026-12-01 with slowed scripts still found these, phone / desktop,
+when data arrives:
+
+| App | Phone | Desktop |
+| --- | --- | --- |
+| Reach | 0.66 | 0.76 |
+| Learn | 0.60 | 0.16 |
+| Mentions | 0.40 | 0.24 |
+| Census | 0.22 | 0.08 |
+| Jobs | 0.01 | 0.22 |
+
+`marin-ui`'s own site: 0.15 on phone.
+
 ## Order
 
-1. All other apps: upgrade the shell, run the audit, fix what it finds. Jobs, QR and Links: write `#app-status-message`
-   in the HTML if people need to read its messages. Zipper: the audit finds nothing to fix.
-2. `marin-ui`: install the new shell, which also clears its font check.
-3. `marin-skills` and `marin-digital-standards`.
-4. Run PageSpeed again on the five apps and compare with the table above. Spot-check two untested apps. Test Budget's
+1. Fix the data-load shifts above, in the shell if the cause is shared.
+2. `marin-skills` and `marin-digital-standards`.
+3. Run PageSpeed again on the five tested apps and compare with the table above. Spot-check two others. Test Budget's
    dashboard after logging in.
