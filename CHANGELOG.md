@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.13.1 - 2026-12-02
+- A `.tab-button` with `data-icon` or `data-icon-end` draws the icon 1rem, beside the words. Why: in 2.13.0 the icon had no size on a tab, so it filled the button and pushed the words below it.
+
 ## 2.13.0 - 2026-12-02
 - Add the `smartphone` and `monitor` button icons (`data-icon="smartphone"`, `data-icon="monitor"`). The pinned Marin UI baseline moves from 1.45.0 to 1.46.0. Why: the MarinOS Quality page labels its Phone and Desktop tabs with them, and the shell can only draw icons it bundles.
 
