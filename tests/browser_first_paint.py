@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
 BODY = """<marin-os-banner></marin-os-banner>
 <marin-app-header app-name="Fixture"></marin-app-header>
-<main id="main" class="container app-main"><search class="home-search" hidden><div class="search-input-field"><label for="q">Search</label><input id="q" type="search"></div></search><p id="after">Content.</p><article class="content"><h2 class="visually-hidden">Hidden heading</h2><h2>Seen heading</h2></article><div id="block" data-loading>Loading…</div></main><footer id="foot">Footer</footer>"""
+<main id="main" class="container app-main"><search class="home-search" hidden><div class="search-input-field"><label for="q">Search</label><input id="q" type="search"></div></search><p id="after">Content.</p><article class="content"><h2 class="visually-hidden">Hidden heading</h2><h2>Seen heading</h2></article><div id="block" data-loading>Loading…</div><div id="layout" class="search-layout"><div class="search-side" data-filter-column="filters.json"></div><div class="search-results"><div id="tabs">Tabs</div></div></div></main><footer id="foot">Footer</footer>"""
 PAGE = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>First paint fixture</title>
 <link rel="stylesheet" href="/marinos.css"><script src="/marinos.js" defer></script></head><body>{BODY}</body></html>"""
 
@@ -53,6 +53,11 @@ def main():
         require(page.eval_on_selector("#app-status-message", "e => e.getBoundingClientRect().height") <= 1, "The inserted status line takes no room")
         require(page.eval_on_selector(".home-search", "e => e.getBoundingClientRect().height") > 40, "A hidden home search keeps its place")
         require(visibility(page, ".home-search") == "hidden", "A hidden home search is not seen")
+        # The Filters button's column is reserved on a phone before the shell has drawn the button, so the first row does not narrow.
+        page.set_viewport_size({"width": 390, "height": 800})
+        columns = page.eval_on_selector("#layout", "e => getComputedStyle(e).gridTemplateColumns.split(' ')[0]")
+        require(columns == "44px", f"The Filters button's column is reserved: {columns}")
+        page.set_viewport_size({"width": 1280, "height": 900})
         tall = page.viewport_size["height"]
         require(page.eval_on_selector("#foot", "e => e.getBoundingClientRect().top") >= tall, "The footer starts below the first screen")
         require(page.eval_on_selector("#block", "e => e.getBoundingClientRect().height") >= tall, "A loading block holds a screen")

@@ -421,6 +421,8 @@ Until `<marin-app-header>` is drawn, what follows it is hidden, so nothing is pa
 <section id="start" data-tab-section="start" data-loading>Loading App name…</section>
 ```
 
+**The Filters button on a phone.** The button sits in a column of its own beside the first row of the results (an app's tabs). The shell reserves that column (2.75rem, the button's size) from the start (App Shell 2.12.4 and later), so the first row is the same width before and after the button is drawn. An app that puts real content in its page at build time (see "Large data: the first items in the page" in `marin-ui/docs/components.md`) needs nothing from its own CSS.
+
 ## Accessibility markup check
 
 `python3 vendor/marinos/audit-a11y.py . --fail` lists skipped heading levels, a card list that script fills with nothing above it but the page title (put a visually hidden `h2` before it), form fields with no name, and pages with no `main`, and notes `@import` style sheets and scripts in the head that block the page. A card title takes the heading level the page needs (Marin UI draws `h2` and `h3` card titles the same). It reads the app's files, not markup a script adds, so also test the running app.
