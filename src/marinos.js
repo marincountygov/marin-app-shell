@@ -1126,6 +1126,8 @@
   }
 
   documentHeadings.forEach((heading) => {
+    // A heading nobody sees (one there to keep the levels in order) gets no link: it would be a tab stop with nothing to show.
+    if (heading.classList.contains("visually-hidden")) return;
     if (heading.querySelector(".heading-anchor")) return;
     const targetId = headingTargetId(heading);
 
