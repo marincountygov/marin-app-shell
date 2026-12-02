@@ -85,6 +85,7 @@ def main() -> None:
                     page.wait_for_function("() => document.getElementById('security') && document.getElementById('security').textContent.includes('Last reviewed')")
                     page.wait_for_function("() => document.getElementById('security').textContent.includes('Built for')")
                     require(not missing, f"marin.yml was not found from a page below the home page: {missing}")
+                    require(page.locator(".app-title__link").first.get_attribute("href") == "../", f"The app name on a page below home did not link to the app root: {page.locator('.app-title__link').first.get_attribute('href')}")
                     require("Built for: The public" in page.inner_text("#security"), f"The Security tab did not use the audience in marin.yml: {page.inner_text('#security')[:300]}")
                     require(not errors and not failures, f"HTTP errors: {errors}; failed requests: {failures}")
                     print("browser_http.py: PASS (local HTTP assets/fonts, project subpath, full app-name-to-home navigation, marin.yml from the app root)")

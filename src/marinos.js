@@ -413,7 +413,8 @@
       heading.className = "app-title";
       const homeLink = document.createElement("a");
       homeLink.className = "app-title__link";
-      homeLink.href = "./";
+      // The app's root: a page below the home page sets body[data-app-root] ("../"), so the app name links home from there too.
+      homeLink.href = (document.body && document.body.dataset.appRoot) || "./";
       homeLink.setAttribute("aria-label", `${appName} home`);
       homeLink.textContent = appName;
       heading.append(homeLink);
