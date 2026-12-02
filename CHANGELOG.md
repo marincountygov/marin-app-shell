@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.13.2 - 2026-12-02
+- The shell reads the app's `marin.yml` from `body[data-app-root]` (`./`, `../`, `../../`), not only from the page's own folder. Why: on a page below the home page the request for `marin.yml` went to a folder with none and failed (404), so the Security tab fell back to the security profile ("For County staff") instead of the audience in `marin.yml` ("The public"). **Check each app:** a page below the home page needs `data-app-root` on `<body>` to get the fix; Marin Docs already sets it. A page without it behaves as before.
+
 ## 2.13.1 - 2026-12-02
 - A `.tab-button` with `data-icon` or `data-icon-end` draws the icon 1rem, beside the words. Why: in 2.13.0 the icon had no size on a tab, so it filled the button and pushed the words below it.
 

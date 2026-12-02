@@ -34,12 +34,17 @@ def main() -> None:
         webroot = Path(temp)
         app = webroot / "test-app"
         app.mkdir()
-        (app / "marin.yml").write_text(f"schema: 1\nplatform:\n  shell: {version}\n", encoding="utf-8")
+        (app / "marin.yml").write_text(f"schema: 1\nproject:\n  audience: public\nplatform:\n  shell: {version}\n", encoding="utf-8")
         install(app, args.font_source)
         shutil.copytree(ROOT / "demo", app / "demo")
         shutil.copy2(ROOT / "security.json", app / "security.json")
         html = (ROOT / "index.html").read_text().replace('href="dist/', 'href="vendor/marinos/').replace('src="dist/', 'src="vendor/marinos/')
         (app / "index.html").write_text(html)
+        # A page one folder down, with body[data-app-root], reads the app's marin.yml from the app root.
+        (app / "inner").mkdir()
+        inner = (html.replace('href="vendor/', 'href="../vendor/').replace('src="vendor/', 'src="../vendor/').replace('href="demo/', 'href="../demo/').replace('src="demo/', 'src="../demo/').replace('catalog-url="demo/', 'catalog-url="../demo/').replace('security-src="security.json"', 'security-src="../security.json"')
+                 .replace("<body>", '<body data-app-root="../">', 1))
+        (app / "inner" / "index.html").write_text(inner)
         handler = functools.partial(QuietHandler, directory=str(webroot))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -73,8 +78,16 @@ def main() -> None:
                     page.wait_for_url(base)
                     page.wait_for_function("Boolean(window.MarinAppShell) && !document.getElementById('start').hidden")
                     require(page.evaluate("window.__homeNavigationProbe === undefined"), "Application name did not do a full home navigation")
+                    # A page below the home page finds marin.yml at the app root (no 404) and shows the audience from it on the Security tab.
+                    missing = []
+                    page.on("response", lambda r: missing.append(r.url) if r.status >= 400 and r.url.endswith("marin.yml") else None)
+                    page.goto(base + "inner/#security", wait_until="networkidle")
+                    page.wait_for_function("() => document.getElementById('security') && document.getElementById('security').textContent.includes('Last reviewed')")
+                    page.wait_for_function("() => document.getElementById('security').textContent.includes('Built for')")
+                    require(not missing, f"marin.yml was not found from a page below the home page: {missing}")
+                    require("Built for: The public" in page.inner_text("#security"), f"The Security tab did not use the audience in marin.yml: {page.inner_text('#security')[:300]}")
                     require(not errors and not failures, f"HTTP errors: {errors}; failed requests: {failures}")
-                    print("browser_http.py: PASS (local HTTP assets/fonts, project subpath, full app-name-to-home navigation)")
+                    print("browser_http.py: PASS (local HTTP assets/fonts, project subpath, full app-name-to-home navigation, marin.yml from the app root)")
                 finally:
                     browser.close()
         finally:
