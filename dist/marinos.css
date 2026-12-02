@@ -2666,13 +2666,12 @@ mark.search-hit {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 2.14.1: component integration only.
+/* Marin App Shell 2.15.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
 marin-app-info,
-marin-app-footer,
-marin-app-feedback {
+marin-app-footer {
   display: block;
 }
 

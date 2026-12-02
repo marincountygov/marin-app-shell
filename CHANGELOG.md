@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.0 - 2026-12-02
+- Add `audit-footer.py` (shipped in `vendor/marinos/`, run from an app's own check with `--fail`). It lists a page with no `<marin-app-footer>`, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url` on its footer, and a `feedback-url` that is not `https://`. Why: Marin Pulse's generated pages drew an old footer with one MarinOS link, and nothing could see it.
+- Remove the `<marin-app-feedback>` tag (it drew nothing since 2.14.0). Every app has dropped it. A page that still has it is listed by `audit-footer.py`.
+
 ## 2.14.1 - 2026-12-02
 - The footer's links line up with the group name (Pico's navigation margin and padding no longer shift them 8px left). Why: seen on Marin Pulse at phone width.
 

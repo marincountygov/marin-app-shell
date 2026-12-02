@@ -876,21 +876,11 @@
     }
   }
 
-  // Kept for one release so a page that still has the tag shows one feedback link, not two. The
-  // footer draws the link now; this element draws nothing.
-  class MarinAppFeedback extends HTMLElement {
-    connectedCallback() {
-      this.hidden = true;
-      this.dataset.rendered = "true";
-    }
-  }
-
   const componentDefinitions = [
     ["marin-os-banner", MarinOsBanner],
     ["marin-app-header", MarinAppHeader],
     ["marin-app-info", MarinAppInfo],
     ["marin-app-footer", MarinAppFooter],
-    ["marin-app-feedback", MarinAppFeedback],
   ];
 
   componentDefinitions.forEach(([name, constructor]) => {

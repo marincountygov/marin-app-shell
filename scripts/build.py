@@ -88,6 +88,7 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["audit-cards.py"] = (root / "scripts/audit-cards.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["audit-a11y.py"] = (root / "scripts/audit-a11y.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["audit-h1.py"] = (root / "scripts/audit-h1.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
+    files["audit-footer.py"] = (root / "scripts/audit-footer.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["audit-steps.py"] = (root / "scripts/audit-steps.py").read_bytes()  # an app that uses the steps layout runs this from vendor/marinos/ in its own check, with --fail
     files["filter-panel.schema.json"] = (root / "vendor/marin-ui/filter-panel.schema.json").read_bytes()  # what an app's filters.json must follow; the audit reads it from beside itself
     for name in ICON_NAMES:

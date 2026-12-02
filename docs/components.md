@@ -202,6 +202,8 @@ Attributes:
 
 The `links` attribute of earlier releases is ignored: the order is fixed.
 
+An app runs `python3 vendor/marinos/audit-footer.py . --fail` in its own check. It lists a page with no shared footer, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url`, and a `feedback-url` that is not `https://`.
+
 ### Feedback link
 
 The footer draws one feedback link, a bordered box with the `message-square` icon and the text "Share your {app name} feedback", at the right, directly above the footer's top border. It is in the normal page flow (not fixed or sticky), works without JavaScript once drawn, and opens in the same tab. The icon is hidden from assistive technology.
@@ -230,10 +232,6 @@ That renders the app group in this order: **Projects**, **Status**, **About**, *
 ## Loading messages
 
 Any "still loading" text, in the shell or in an app, reads `Loading {app name}…` (for example `Loading Marin Reach…`). The shell's own sections use `window.MarinAppShell.loadingMessage()`, which builds that text from the `app-name` on `<marin-app-info>`. Use it, or the same wording, for an app's own loading message rather than naming the data being loaded.
-
-## `marin-app-feedback` (retired)
-
-The footer draws the feedback link now (see `marin-app-footer`). The `marin-app-feedback` tag is kept for one release so a page that still has it shows one feedback link, not two: it draws nothing and its `href`, `label` and `target` attributes are ignored. Remove it from your page.
 
 ## Collapsible filter panel
 
