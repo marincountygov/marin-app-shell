@@ -247,11 +247,18 @@
     return MARINOS_STATUS_LABELS[value] ? value : "";
   }
 
+  // The app's marin.yml, from the app's root. A page below the home page sets body[data-app-root] (for example "../"),
+  // so "marin.yml" is not looked for next to that page, where there is none.
+  function appManifestUrl() {
+    const root = document.body && document.body.dataset ? document.body.dataset.appRoot : "";
+    return `${root && /^(\.\/|(\.\.\/)+)$/.test(root) ? root : ""}marin.yml`;
+  }
+
   // project.status in the app's own marin.yml is the local source of truth.
   // Read only that known scalar instead of introducing a browser YAML parser.
   // If it is missing/unavailable/legacy, catalog matching below remains the
   // compatibility fallback established in 1.2.0.
-  fetch("marin.yml", { cache: "no-store" })
+  fetch(appManifestUrl(), { cache: "no-store" })
     .then((response) => (response.ok ? response.text() : Promise.reject(new Error("bad response"))))
     .then((source) => {
       const status = manifestProjectStatus(source);
@@ -3779,7 +3786,7 @@
           status.textContent = "This application's security.json has no public security summary yet.";
           return;
         }
-        const manifest = await fetch("marin.yml", { cache: "no-store" })
+        const manifest = await fetch(appManifestUrl(), { cache: "no-store" })
           .then((res) => (res.ok ? res.text() : ""))
           .catch(() => "");
         const audienceLabel = AUDIENCE_LABELS[manifestProjectScalar(manifest, "audience")];
