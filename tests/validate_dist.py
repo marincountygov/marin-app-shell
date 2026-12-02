@@ -19,8 +19,9 @@ def validate(root: Path = ROOT) -> None:
     js = (root / "dist/marinos.js").read_text()
     index = (root / "index.html").read_text()
     source = (root / "src/marinos.js").read_text()
-    for component in ("marin-os-banner", "marin-app-header", "marin-app-info", "marin-app-footer", "marin-app-feedback"):
+    for component in ("marin-os-banner", "marin-app-header", "marin-app-info", "marin-app-footer"):
         require(f'"{component}"' in js and f"<{component}" in index, f"Component/demo missing: {component}")
+    require('"marin-app-feedback"' in js and "<marin-app-feedback" not in index, "The retired feedback tag must stay defined and out of the demo")
     for placeholder in ("__SHELL_VERSION__", "__MARIN_UI_VERSION__", "__LUCIDE_ICONS__"):
         require(placeholder not in js + css, f"Unexpanded placeholder: {placeholder}")
     require(not (root / "src/marinos.css").exists(), "Whole-brand CSS fork has returned")
@@ -38,7 +39,7 @@ def validate(root: Path = ROOT) -> None:
             "Missing App Shell dark-mode Alpha contrast override")
     for marker in ("marinos-menu__status", "app-title__status", "marinos-banner__status", "marinos-catalog-cache-v3"):
         require(marker in js, f"Missing status runtime marker: {marker}")
-    for marker in ("template[data-footer-links]", "hide-platform-link"):
+    for marker in ("template[data-footer-links]", "hide-platform-link", "feedback-url", "app-url", "message-square"):
         require(marker in js, f"Missing footer extension runtime marker: {marker}")
     for selector in (".marinos-menu__icon svg", ".marinos-banner__icon svg", ".menu-toggle__caret",
                      ".app-icon svg,\n.app-card__icon svg", ".copy-button svg", ".docs-brand-icon svg"):
@@ -47,6 +48,8 @@ def validate(root: Path = ROOT) -> None:
                 f"CSS overrides intrinsic Lucide styling: {selector}")
     require('createGridIcon' not in source and 'setAttribute("d"' not in source, "Hand-built icon geometry has returned")
     require(re.search(r"<(?:path|rect|circle|polyline)\s", source) is None, "Icon geometry must come from the local SVG inputs")
+    # Feedback is a plain link in the page flow: nothing fixed, nothing listening to the scroll.
+    require("data-over-footer" not in js + css and "watchFooter" not in js, "Old floating feedback code has returned")
     for domain in ("fonts.googleapis.com", "fonts.gstatic.com", "use.typekit.net", "cdn.jsdelivr.net", "unpkg.com", "cdnjs.cloudflare.com"):
         require(domain not in css + js + index, f"External static-asset reference: {domain}")
     icon_map = icons(root)

@@ -124,7 +124,6 @@ Replace the copied footer and Feedback link with:
 
 ```html
 <marin-app-footer app-name="APP_NAME"></marin-app-footer>
-<marin-app-feedback></marin-app-feedback>
 ```
 
 The shell inserts the skip link and status region. Remove their copied versions only after confirming the shell-generated equivalents appear.
