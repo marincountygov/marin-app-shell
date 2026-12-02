@@ -58,6 +58,14 @@ class AuditFooterTests(unittest.TestCase):
     def test_a_page_without_main_and_vendored_files_are_skipped(self):
         self.assertEqual(self.audit({"redirect.html": "<html>moved</html>", "stub.html": "<html><main>moved</main></html>", "vendor/x/index.html": "<main></main>"}), [])
 
+    def test_a_generator_that_writes_retired_footer_markup_is_listed(self):
+        old = 'const f = `<footer class="site-footer"></footer>`;'
+        found = self.audit({"index.html": HOME, "scripts/build.js": old + "\n"})
+        self.assertEqual(len(found), 1)
+        self.assertIn("scripts/build.js:1", found[0])
+        self.assertEqual(self.audit({"index.html": HOME, "scripts/build.js": old + " // audit-footer: allow\n"}), [])
+        self.assertEqual(self.audit({"index.html": HOME, "scripts/build.js": "const f = `<marin-app-footer></marin-app-footer>`;\n"}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

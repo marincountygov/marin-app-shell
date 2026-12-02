@@ -202,7 +202,7 @@ Attributes:
 
 The `links` attribute of earlier releases is ignored: the order is fixed.
 
-An app runs `python3 vendor/marinos/audit-footer.py . --fail` in its own check. It lists a page with no shared footer, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url`, and a `feedback-url` that is not `https://`.
+An app runs `python3 vendor/marinos/audit-footer.py . --fail` in its own check. It lists a page with no shared footer, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url`, and a `feedback-url` that is not `https://`. It also reads the app's `scripts/` folder and lists a generator that still writes a retired footer name (`marin-app-feedback`, `site-footer`, `footer-inner`, `app-feedback`, `contentinfo`); a line that has to name one ends with `audit-footer: allow`.
 
 ### Feedback link
 
