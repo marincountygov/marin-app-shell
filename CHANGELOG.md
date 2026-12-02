@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.0 - 2026-12-02
+- The app name in `marin-app-header` links to `body[data-app-root]` when a page sets it, and to `./` otherwise. Why: pages below the home page had to carry a copy of a script (`app-home.js`) that rewrote the link after the header was drawn.
+- Add `audit-header.py` (shipped in `vendor/marinos/`, run from an app's own check with `--fail`). It lists a page with no `<marin-app-header>`, a hand-built header, breadcrumb or standalone banner, a page below the home page with no `data-app-root`, and a generator in `scripts/` that still writes the old header markup. Why: Marin Pulse and Marin Brand still drew the old breadcrumb header on their generated pages, and nothing could see it. Apps pick it up the next time they run `scripts/install.sh`.
+
 ## 2.15.4 - 2026-12-02
 - `audit-footer.py` also reads an app's `scripts/` folder and lists a generator that still writes a retired footer name (`marin-app-feedback`, `site-footer`, `footer-inner`, `class="app-feedback"`, `role="contentinfo"`). A line that must name one ends with `audit-footer: allow`. Why: Marin Docs' generator kept building the old footer and converting it, and the audit only read pages, so nothing could see it. Apps pick this up the next time they run `scripts/install.sh`.
 

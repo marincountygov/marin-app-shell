@@ -120,7 +120,9 @@ Attributes:
 | `security-standard-url` | No | MarinOS security standard | Security-standard link. |
 | `security-contact-url` | No | `.well-known/security.txt` | Vulnerability reporting link. |
 
-A page below the home page sets `data-app-root` on `<body>` (`../` one folder down, `../../` two). The shell reads the app's `marin.yml` (the status badge and the audience on the Security tab) from there, not from the page's own folder, where there is none. Without it the shell looks for `marin.yml` next to the page, which only works on the home page.
+A page below the home page sets `data-app-root` on `<body>` (`../` one folder down, `../../` two). The shell reads the app's `marin.yml` (the status badge and the audience on the Security tab) from there, not from the page's own folder, where there is none. The app name in the header links to that root too (App Shell 2.16.0 and later), so a page below the home page needs no script of its own to link home. Without it the shell looks for `marin.yml` next to the page, and the app name links to `./`, which only works on the home page.
+
+An app runs `python3 vendor/marinos/audit-header.py . --fail` in its own check. It lists a page with no `<marin-app-header>`, a hand-built header, breadcrumb or banner (`site-header`, `header-inner`, `breadcrumb-nav`, `docs-brand-icon`, `marinos-banner`), a page below the home page with no `data-app-root` on `<body>`, and a generator in `scripts/` that still writes one of those names (a line that has to name one ends with `audit-header: allow`).
 
 The component will not create a duplicate section if the document already contains the same ID; it writes a console warning instead. That behavior supports a staged migration but should not be used as the final architecture.
 
