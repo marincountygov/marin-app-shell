@@ -134,6 +134,16 @@ marin-app-footer {
   padding: 0;
 }
 
+/* Pico gives a nav list a negative margin and its links side padding; the footer's links line up with the group name. */
+.app-footer__nav .app-footer__list {
+  margin: 0;
+}
+
+.app-footer__nav .app-footer__list a {
+  margin: 0;
+  padding-inline: 0;
+}
+
 /* Tech and Updates sit together, set apart from the links before them. */
 .app-footer__gap {
   margin-inline-start: 1rem;
