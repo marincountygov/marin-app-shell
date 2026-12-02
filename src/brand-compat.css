@@ -12,8 +12,7 @@
 /* Navigation and footer labels are UI copy, not heading/display text. */
 .marinos-menu__toggle,
 .app-footer__inner,
-.breadcrumb-nav,
-.site-footer {
+.breadcrumb-nav {
   font-family: var(--app-font-body);
 }
 

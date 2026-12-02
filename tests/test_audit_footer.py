@@ -40,6 +40,12 @@ class AuditFooterTests(unittest.TestCase):
         self.assertTrue(any("no <marin-app-footer>" in p for p in found))
         self.assertTrue(any("own footer" in p for p in found))
 
+    def test_a_footer_inside_a_dialog_or_article_is_not_a_page_footer(self):
+        page = HOME.replace("</body>", "<dialog><article><footer><button>Close</button></footer></article></dialog></body>")
+        self.assertEqual(self.audit({"index.html": page}), [])
+        own = HOME.replace("</body>", '<footer role="contentinfo"></footer></body>')
+        self.assertEqual(len(self.audit({"index.html": own})), 1)
+
     def test_the_retired_feedback_tag_is_listed(self):
         self.assertEqual(len(self.audit({"index.html": HOME.replace("</body>", "<marin-app-feedback></marin-app-feedback></body>")})), 1)
 
