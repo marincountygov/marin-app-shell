@@ -281,8 +281,8 @@
       "sha256": "a4537da71a460b306614964863812d74ab7722e47e4fe0c8a210d588d21f00ca"
     },
     "audit-footer.py": {
-      "bytes": 4412,
-      "sha256": "0fbba0ae8bb3ad98397c5b934c56983595fca2959ccbdfd576ab0c372250a4de"
+      "bytes": 4777,
+      "sha256": "53f48abd38dccd53f30210191a419c6ac522a28059b74cb7cdcbef47151cc093"
     },
     "audit-h1.py": {
       "bytes": 4156,

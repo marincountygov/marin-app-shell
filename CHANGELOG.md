@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2.15.2 - 2026-12-02
-- Remove the `.site-footer` font rule from the compatibility styles. Why: no app draws that footer any more (every page uses `marin-app-footer`, and `audit-footer.py` lists one that does not). Nothing changes on screen.
+- Remove the `.site-footer` font rule from the compatibility styles. Why: no app draws that footer any more (every page uses `marin-app-footer`, and `audit-footer.py` lists one that does not). Nothing changes on screen. `audit-footer.py` lists only a page footer (`role="contentinfo"`, `site-footer` or `app-footer`), not a plain `<footer>` inside an article or dialog.
 
 ## 2.15.1 - 2026-12-02
 - Take Marin UI 1.48.0. The feedback link and its row above the footer are styled by Marin UI now, and the shell no longer carries its own copy of those rules. Nothing changes on screen. Why: one place for the styles, and the old fixed `.app-feedback` rule is gone from the baseline.

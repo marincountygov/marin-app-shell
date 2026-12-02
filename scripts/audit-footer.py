@@ -8,7 +8,7 @@ Every page of an app that loads the shell (`marinos.js`), the home page and each
 `<marin-app-footer app-name="...">`, which holds the MarinOS links, the app's links and the feedback link
 (App Shell 2.14.0 and later). This reads the app's HTML (vendored code, tests, docs and data are skipped) and lists a page that
   - has a `<main>` and the shell but no `<marin-app-footer>`;
-  - draws its own footer or feedback link (`<footer>`, `class="site-footer"`, `class="app-feedback"`) or still has the retired `<marin-app-feedback>` tag;
+  - draws its own footer or feedback link (`<footer role="contentinfo">`, `class="site-footer"` or `app-footer`, `class="app-feedback"`; a plain `<footer>` in an article or dialog is fine) or still has the retired `<marin-app-feedback>` tag;
   - sits below the app's home page, has no `<marin-app-info>` of its own and gives its footer no `app-url`, so About, Security and
     the other footer links would point at sections that are not on the page (set `app-url="../"`, or `../../`);
   - gives its footer a `feedback-url` that is not a full `https://` address (the link would be left out).
@@ -25,7 +25,9 @@ SKIP = {"vendor", "node_modules", "tests", "archive", "learning", "packages", "d
 MAIN = re.compile(r"<main\b", re.I)
 SHELL = re.compile(r"marinos\.js", re.I)
 FOOTER_TAG = re.compile(r"<marin-app-footer\b([^>]*)>", re.I)
-OWN_FOOTER = re.compile(r"<footer\b|class=\"[^\"]*\b(?:site-footer|app-feedback)\b", re.I)
+# A page footer: a footer element with the contentinfo role or a footer class, or the old feedback link. A plain
+# <footer> inside an article or dialog (its buttons, its byline) is valid and is not listed.
+OWN_FOOTER = re.compile(r"<footer\b[^>]*(?:role=[\"']contentinfo[\"']|class=[\"'][^\"']*\b(?:site-footer|app-footer)\b)|class=[\"'][^\"']*\bapp-feedback\b", re.I)
 RETIRED = re.compile(r"<marin-app-feedback\b", re.I)
 INFO = re.compile(r"<marin-app-info\b", re.I)
 
