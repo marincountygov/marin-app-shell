@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.16.1 - 2026-12-02
+- Take Marin UI 1.50.0, which removes the old docs header styles (`.site-header`, `.header-inner`, `.docs-brand-icon`, `.breadcrumb-nav`) and three unused classes. Remove the shell's own compatibility rules for `.breadcrumb-nav` and `.docs-brand-icon` (font, icon strokes, icon defaults) and their test and build entries. Nothing changes on screen. Why: no page draws that header any more (Marin Pulse and Marin Brand moved to `marin-app-header`), and `audit-header.py` lists a page or generator that does.
+
 ## 2.16.0 - 2026-12-02
 - The app name in `marin-app-header` links to `body[data-app-root]` when a page sets it, and to `./` otherwise. Why: pages below the home page had to carry a copy of a script (`app-home.js`) that rewrote the link after the header was drawn.
 - Add `audit-header.py` (shipped in `vendor/marinos/`, run from an app's own check with `--fail`). It lists a page with no `<marin-app-header>`, a hand-built header, breadcrumb or standalone banner, a page below the home page with no `data-app-root`, and a generator in `scripts/` that still writes the old header markup. Why: Marin Pulse and Marin Brand still drew the old breadcrumb header on their generated pages, and nothing could see it. Apps pick it up the next time they run `scripts/install.sh`.

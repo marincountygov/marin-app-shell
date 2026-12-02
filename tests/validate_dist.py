@@ -42,7 +42,7 @@ def validate(root: Path = ROOT) -> None:
     for marker in ("template[data-footer-links]", "hide-platform-link", "feedback-url", "app-url", "message-square"):
         require(marker in js, f"Missing footer extension runtime marker: {marker}")
     for selector in (".marinos-menu__icon svg", ".marinos-banner__icon svg", ".menu-toggle__caret",
-                     ".app-icon svg,\n.app-card__icon svg", ".copy-button svg", ".docs-brand-icon svg"):
+                     ".app-icon svg,\n.app-card__icon svg", ".copy-button svg"):
         blocks = re.findall(r"^" + re.escape(selector) + r"\s*\{([^{}]*)\}", css, re.M)
         require(bool(blocks) and all(re.search(r"(?:fill|stroke(?:-width|-linecap|-linejoin)?):", b) is None for b in blocks),
                 f"CSS overrides intrinsic Lucide styling: {selector}")

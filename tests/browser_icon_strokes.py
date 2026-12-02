@@ -23,7 +23,7 @@ CANONICAL = (ROOT / "vendor/icons/lucide/layout-grid.svg").read_text(encoding="u
 CSS = (ROOT / "dist/marinos.css").read_text(encoding="utf-8")
 JS = (ROOT / "dist/marinos.js").read_text(encoding="utf-8")
 VERSION = (ROOT / "SHELL_VERSION").read_text(encoding="utf-8").strip()
-CONTAINERS = ("app-icon", "app-card__icon", "docs-brand-icon", "copy-button",
+CONTAINERS = ("app-icon", "app-card__icon", "copy-button",
               "marinos-menu__icon", "marinos-banner__icon")
 
 
@@ -127,9 +127,9 @@ class IconStrokeTests(unittest.TestCase):
     def test_initial_legacy_card_and_other_containers(self):
         # These are the containers covered by the initial compatibility scan.
         initial = "".join(f'<div class="{name}" id="initial-{index}">{SVG}</div>'
-                          for index, name in enumerate(CONTAINERS[:4]))
+                          for index, name in enumerate(CONTAINERS[:3]))
         self.load(initial=initial)
-        for index in range(4):
+        for index in range(3):
             self.assert_width(f"#initial-{index} svg", 4)
 
     def test_late_css_fallbacks_and_explicit_widths(self):

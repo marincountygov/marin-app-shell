@@ -4279,7 +4279,7 @@
   // Preserve older initial-page icons that relied on CSS for presentation.
   // New app-owned icons must include the full canonical Lucide attributes.
   document.querySelectorAll(
-    ".app-icon svg, .app-card__icon svg, .docs-brand-icon svg, .copy-button svg, .menu-toggle__caret"
+    ".app-icon svg, .app-card__icon svg, .copy-button svg, .menu-toggle__caret"
   ).forEach(addLucideDefaults);
 
   // Declarative icons: an element with data-icon="name" gets that bundled Lucide icon before its content, and

@@ -43,7 +43,7 @@ def adapt_brand(css: str) -> str:
         require(css.count(old) == 1, f"Expected exactly one upstream font URL: {path}")
         css = css.replace(old, f'url("../fonts/{path}")')
     selectors = (".marinos-menu__icon svg", ".marinos-banner__icon svg", ".menu-toggle__caret",
-                 ".app-icon svg,\n.app-card__icon svg", ".copy-button svg", ".docs-brand-icon svg")
+                 ".app-icon svg,\n.app-card__icon svg", ".copy-button svg")
     for selector in selectors:
         pattern = r"^" + re.escape(selector) + r" \{([^{}]*)\}"
         matches = list(re.finditer(pattern, css, re.M))
