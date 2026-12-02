@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.14.1 - 2026-12-02
+- The footer's links line up with the group name (Pico's navigation margin and padding no longer shift them 8px left). Why: seen on Marin Pulse at phone width.
+
 ## 2.14.0 - 2026-12-02
 - **Footer.** The footer now has two groups: **MarinOS** (About, Status, Projects, Quality, Security, Accessibility, Tech, Updates) and the app (About, Security, Accessibility, Tech, Updates), each a named `nav` with a list. The `links` attribute is ignored: the order is fixed. Why: every app should show the same links in the same order.
 - **Feedback.** The footer draws one feedback link, a bordered box with the `message-square` icon and "Share your {app name} feedback", at the right above the footer's top border. It is in the page flow, not fixed or sticky, opens in the same tab and has no scroll listener. An app can set its own form with `feedback-url` on `marin-app-footer` (full `https://` address); blank means the MarinOS form, and a filled-in value that is not `https://` is warned about and the link is left out. Why: the old floating button followed readers down the page and its form could not differ by app.
