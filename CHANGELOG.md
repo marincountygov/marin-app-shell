@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.15.1 - 2026-12-02
+- Take Marin UI 1.48.0. The feedback link and its row above the footer are styled by Marin UI now, and the shell no longer carries its own copy of those rules. Nothing changes on screen. Why: one place for the styles, and the old fixed `.app-feedback` rule is gone from the baseline.
+
 ## 2.15.0 - 2026-12-02
 - Add `audit-footer.py` (shipped in `vendor/marinos/`, run from an app's own check with `--fail`). It lists a page with no `<marin-app-footer>`, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url` on its footer, and a `feedback-url` that is not `https://`. Why: Marin Pulse's generated pages drew an old footer with one MarinOS link, and nothing could see it.
 - Remove the `<marin-app-feedback>` tag (it drew nothing since 2.14.0). Every app has dropped it. A page that still has it is listed by `audit-footer.py`.
