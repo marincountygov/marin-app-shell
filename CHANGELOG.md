@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.2 - 2026-12-02
+- `audit-footer.py` and `audit-header.py` read all of an app's own code (its JavaScript, Python and CSS, not only `scripts/`; vendored copies and tests are skipped). `audit-header.py` also lists any breadcrumb, in a page (`aria-label="Breadcrumb"`) or in code. Why: Marin CSV and Marin Learn kept CSS for the retired feedback tag, and Marin Learn drew its own breadcrumb, which only a second search found.
+- Add `scripts/sweep-apps.py`: it runs this release's footer and header audits against every repo checked out next to this one and lists any whose `scripts/check.sh` does not run them. `bash scripts/check.sh --apps` runs it with `--fail`. Why: run before a roll-out it gives the whole list at once, so each repo gets one pull request instead of several rounds.
+
 ## 2.16.1 - 2026-12-02
 - Take Marin UI 1.50.0, which removes the old docs header styles (`.site-header`, `.header-inner`, `.docs-brand-icon`, `.breadcrumb-nav`) and three unused classes. Remove the shell's own compatibility rules for `.breadcrumb-nav` and `.docs-brand-icon` (font, icon strokes, icon defaults) and their test and build entries. Nothing changes on screen. Why: no page draws that header any more (Marin Pulse and Marin Brand moved to `marin-app-header`), and `audit-header.py` lists a page or generator that does.
 

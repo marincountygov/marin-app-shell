@@ -51,6 +51,13 @@ class AuditHeaderTests(unittest.TestCase):
     def test_a_page_without_main_and_vendored_files_are_skipped(self):
         self.assertEqual(self.audit({"redirect.html": "<html>moved</html>", "vendor/x/index.html": '<main></main><script src="marinos.js"></script>'}), [])
 
+    def test_app_code_and_pages_with_a_breadcrumb_are_listed(self):
+        found = self.audit({"index.html": HOME, "js/crumbs.js": "export const nav = () => '<nav class=\"viewer-breadcrumb\"></nav>';\n", "assets/app.css": ".site-header { color: red; }\n"})
+        self.assertEqual(len(found), 2)
+        page = HOME.replace("<main", '<nav aria-label="Breadcrumb"></nav><main')
+        self.assertTrue(any("own header" in p for p in self.audit({"index.html": page})))
+        self.assertEqual(self.audit({"index.html": HOME, "js/x.js": "// no breadcrumb here  audit-header: allow\n"}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

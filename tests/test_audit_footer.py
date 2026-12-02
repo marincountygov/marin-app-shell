@@ -66,6 +66,12 @@ class AuditFooterTests(unittest.TestCase):
         self.assertEqual(self.audit({"index.html": HOME, "scripts/build.js": old + " // audit-footer: allow\n"}), [])
         self.assertEqual(self.audit({"index.html": HOME, "scripts/build.js": "const f = `<marin-app-footer></marin-app-footer>`;\n"}), [])
 
+    def test_app_code_that_names_the_retired_feedback_tag_is_listed(self):
+        found = self.audit({"index.html": HOME, "assets/app.css": "body > marin-app-feedback[hidden] { display: none; }\n"})
+        self.assertEqual(len(found), 1)
+        self.assertIn("assets/app.css:1", found[0])
+        self.assertEqual(self.audit({"index.html": HOME, "tests/x.js": "marin-app-feedback\n", "vendor/x.css": "marin-app-feedback\n"}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

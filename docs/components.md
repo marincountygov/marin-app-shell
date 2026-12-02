@@ -122,7 +122,9 @@ Attributes:
 
 A page below the home page sets `data-app-root` on `<body>` (`../` one folder down, `../../` two). The shell reads the app's `marin.yml` (the status badge and the audience on the Security tab) from there, not from the page's own folder, where there is none. The app name in the header links to that root too (App Shell 2.16.0 and later), so a page below the home page needs no script of its own to link home. Without it the shell looks for `marin.yml` next to the page, and the app name links to `./`, which only works on the home page.
 
-An app runs `python3 vendor/marinos/audit-header.py . --fail` in its own check. It lists a page with no `<marin-app-header>`, a hand-built header, breadcrumb or banner (`site-header`, `header-inner`, `breadcrumb-nav`, `docs-brand-icon`, `marinos-banner`), a page below the home page with no `data-app-root` on `<body>`, and a generator in `scripts/` that still writes one of those names (a line that has to name one ends with `audit-header: allow`).
+An app runs `python3 vendor/marinos/audit-header.py . --fail` in its own check. It lists a page with no `<marin-app-header>`, a hand-built header, breadcrumb or banner (`site-header`, `header-inner`, `breadcrumb-nav`, `docs-brand-icon`, `marinos-banner`), a page below the home page with no `data-app-root` on `<body>`, and a line of the app's own code (generators in `scripts/`, its JavaScript, Python and CSS) that names one of those classes or any breadcrumb (a line that has to name one ends with `audit-header: allow`). A page also may not draw a breadcrumb (`aria-label="Breadcrumb"`).
+
+Before a roll-out, run `python3 scripts/sweep-apps.py` in this repo: it runs this release's footer and header audits against every repo checked out next to it and lists any whose `scripts/check.sh` does not run them, so the whole list is known before the first change. `bash scripts/check.sh --apps` runs it with `--fail`.
 
 The component will not create a duplicate section if the document already contains the same ID; it writes a console warning instead. That behavior supports a staged migration but should not be used as the final architecture.
 
@@ -204,7 +206,7 @@ Attributes:
 
 The `links` attribute of earlier releases is ignored: the order is fixed.
 
-An app runs `python3 vendor/marinos/audit-footer.py . --fail` in its own check. It lists a page with no shared footer, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url`, and a `feedback-url` that is not `https://`. It also reads the app's `scripts/` folder and lists a generator that still writes a retired footer name (`marin-app-feedback`, `site-footer`, `footer-inner`, `app-feedback`, `contentinfo`); a line that has to name one ends with `audit-footer: allow`.
+An app runs `python3 vendor/marinos/audit-footer.py . --fail` in its own check. It lists a page with no shared footer, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url`, and a `feedback-url` that is not `https://`. It also reads the app's own code (`scripts/`, its JavaScript, Python and CSS) and lists a line that still names a retired footer name (`marin-app-feedback`, `site-footer`, `footer-inner`, `app-feedback`, `contentinfo`); a line that has to name one ends with `audit-footer: allow`.
 
 ### Feedback link
 

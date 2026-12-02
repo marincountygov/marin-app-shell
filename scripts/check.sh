@@ -58,6 +58,7 @@ python3 "$ROOT_DIR/tests/test_audit_steps.py"
 python3 "$ROOT_DIR/tests/test_audit_h1.py"
 python3 "$ROOT_DIR/tests/test_audit_footer.py"
 python3 "$ROOT_DIR/tests/test_audit_header.py"
+python3 "$ROOT_DIR/tests/test_sweep_apps.py"
 python3 "$ROOT_DIR/tests/test_audit_cards.py"
 python3 "$ROOT_DIR/tests/test_audit_a11y.py"
 python3 "$ROOT_DIR/tests/test_check_apps.py"
@@ -79,6 +80,7 @@ fi
 if [[ "$APPS" == 1 ]]; then
   printf 'Checking that every app next to this repo is on shell %s...\n' "$(tr -d '[:space:]' < "$ROOT_DIR/SHELL_VERSION")"
   python3 "$ROOT_DIR/scripts/check-apps.py"
+  python3 "$ROOT_DIR/scripts/sweep-apps.py" --fail
 else
   printf 'SKIP: App versions not requested; add --apps to fail when an app is behind this shell.\n'
 fi

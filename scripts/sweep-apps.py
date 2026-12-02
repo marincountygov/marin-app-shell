@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Run this release's footer and header audits against every repo checked out next to this one, before a change starts.
+
+    python3 scripts/sweep-apps.py            # list every problem, grouped by repo
+    python3 scripts/sweep-apps.py --fail     # exit 1 when anything is listed
+
+A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Marin OS). For each it runs this checkout's
+`audit-footer.py` and `audit-header.py` (not the copy the app has installed, which may be older), and checks that the
+repo's own `scripts/check.sh` runs both, so the next install keeps them. The output is the whole to-do list for a
+roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+AUDITS = ("audit-footer.py", "audit-header.py")
+
+
+def sweep(apps_dir: Path) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for marin_yml in sorted(apps_dir.glob("*/marin.yml")):
+        repo = marin_yml.parent
+        if repo.resolve() == ROOT.resolve():
+            continue
+        problems: list[str] = []
+        check = repo / "scripts/check.sh"
+        check_text = check.read_text(encoding="utf-8", errors="replace") if check.is_file() else ""
+        for audit in AUDITS:
+            result = subprocess.run([sys.executable, str(ROOT / "scripts" / audit), str(repo)], capture_output=True, text=True)
+            problems += [line for line in result.stdout.splitlines() if not line.endswith("0 problem(s).") and not line.endswith("problem(s).")]
+            if check_text and audit not in check_text:
+                problems.append(f"scripts/check.sh does not run vendor/marinos/{audit}")
+        if problems:
+            found[repo.name] = problems
+    return found
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--apps-dir", type=Path, default=ROOT.parent, help="folder that holds the repo checkouts (default: next to this repo)")
+    parser.add_argument("--fail", action="store_true", help="exit 1 when anything is listed")
+    args = parser.parse_args()
+    found = sweep(args.apps_dir)
+    for name, problems in found.items():
+        print(f"{name}: {len(problems)}")
+        for problem in problems[:40]:
+            print(f"  {problem}")
+        if len(problems) > 40:
+            print(f"  ... and {len(problems) - 40} more")
+    print(f"Sweep: {sum(len(p) for p in found.values())} problem(s) in {len(found)} repo(s).")
+    return 1 if found and args.fail else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
