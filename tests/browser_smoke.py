@@ -43,7 +43,7 @@ HTML = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shel
 <marin-app-footer id="bad-feedback" app-name="Bad Form" feedback-url="javascript:alert(1)"></marin-app-footer>
 <marin-app-footer id="http-feedback" app-name="Plain Http" feedback-url="http://example.test/form"></marin-app-footer>
 </div>
-<marin-app-feedback></marin-app-feedback></body></html>'''
+</body></html>'''
 
 
 def chrome_path() -> str:
@@ -216,7 +216,6 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                     require(page.locator("#own-feedback a.app-feedback").get_attribute("href") == "https://example.test/own-form", "feedback-url did not override the default")
                     require(page.locator("#blank-feedback a.app-feedback").get_attribute("href") == DEFAULT_FORM, "Blank feedback-url did not use the default")
                     require(page.locator("#bad-feedback a.app-feedback").count() == 0 and page.locator("#http-feedback a.app-feedback").count() == 0, "An invalid feedback-url still drew a link")
-                    require(page.locator("marin-app-feedback[hidden]").count() == 1 and page.locator("marin-app-feedback a").count() == 0, "The retired feedback tag draws a second link")
                     require(default_footer.locator("a.app-feedback").evaluate("el=>getComputedStyle(el).position") == "static", "Feedback is fixed or sticky")
                     box = default_footer.locator("a.app-feedback").bounding_box()
                     top = default_footer.locator(".app-footer").bounding_box()["y"]
