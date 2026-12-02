@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.15.4 - 2026-12-02
+- `audit-footer.py` also reads an app's `scripts/` folder and lists a generator that still writes a retired footer name (`marin-app-feedback`, `site-footer`, `footer-inner`, `class="app-feedback"`, `role="contentinfo"`). A line that must name one ends with `audit-footer: allow`. Why: Marin Docs' generator kept building the old footer and converting it, and the audit only read pages, so nothing could see it. Apps pick this up the next time they run `scripts/install.sh`.
+
 ## 2.15.3 - 2026-12-02
 - Take Marin UI 1.49.0, which removes the old `.site-footer` and `.footer-inner` styles. Nothing changes on screen. Why: every app draws the shared footer, so the old docs-style footer styles were dead weight in every app's stylesheet.
 
