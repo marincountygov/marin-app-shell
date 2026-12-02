@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.15.3 - 2026-12-02
+- Take Marin UI 1.49.0, which removes the old `.site-footer` and `.footer-inner` styles. Nothing changes on screen. Why: every app draws the shared footer, so the old docs-style footer styles were dead weight in every app's stylesheet.
+
 ## 2.15.2 - 2026-12-02
 - Remove the `.site-footer` font rule from the compatibility styles. Why: no app draws that footer any more (every page uses `marin-app-footer`, and `audit-footer.py` lists one that does not). Nothing changes on screen. `audit-footer.py` lists only a page footer (`role="contentinfo"`, `site-footer` or `app-footer`), not a plain `<footer>` inside an article or dialog.
 
