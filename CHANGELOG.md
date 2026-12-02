@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.0 - 2026-12-02
+- **Footer.** The footer now has two groups: **MarinOS** (About, Status, Projects, Quality, Security, Accessibility, Tech, Updates) and the app (About, Security, Accessibility, Tech, Updates), each a named `nav` with a list. The `links` attribute is ignored: the order is fixed. Why: every app should show the same links in the same order.
+- **Feedback.** The footer draws one feedback link, a bordered box with the `message-square` icon and "Share your {app name} feedback", at the right above the footer's top border. It is in the page flow, not fixed or sticky, opens in the same tab and has no scroll listener. An app can set its own form with `feedback-url` on `marin-app-footer` (full `https://` address); blank means the MarinOS form, and a filled-in value that is not `https://` is warned about and the link is left out. Why: the old floating button followed readers down the page and its form could not differ by app.
+- **`app-url`** on `marin-app-footer`: pages below the home page set it (`../`) so the footer's About, Security and other links open the home page's sections. Why: generated pages had no such sections, and Marin Pulse's pages drew an old footer with a single MarinOS link.
+- `marin-app-feedback` is retired: it draws nothing and is kept for one release so no page shows two feedback links. **Check each app:** remove the tag. Footer links are 44px tall (were 40px). Marin UI 1.47.0 adds the `message-square` icon.
+
 ## 2.13.2 - 2026-12-02
 - The shell reads the app's `marin.yml` from `body[data-app-root]` (`./`, `../`, `../../`), not only from the page's own folder. Why: on a page below the home page the request for `marin.yml` went to a folder with none and failed (404), so the Security tab fell back to the security profile ("For County staff") instead of the audience in `marin.yml` ("The public"). **Check each app:** a page below the home page needs `data-app-root` on `<body>` to get the fix; Marin Docs already sets it. A page without it behaves as before.
 

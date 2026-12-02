@@ -315,7 +315,6 @@ automatically delete a leftover backup or another process's lock.
   </marin-app-info>
 </main>
 <marin-app-footer app-name="APP_NAME"></marin-app-footer>
-<marin-app-feedback></marin-app-feedback>
 ```
 
 Use one app-selected Lucide icon consistently in its header, favicon, and catalog

@@ -37,9 +37,13 @@ HTML = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shel
 <a href="#about">Duplicate About</a><a href="#projects">Duplicate Projects</a>
 <span>Ignored non-link</span>
 </template></marin-app-footer>
-<marin-app-footer id="legacy-footer" app-name="Legacy Footer" links="updates"></marin-app-footer>
+<marin-app-footer id="nested-footer" app-name="Nested Page" app-url="../"></marin-app-footer>
+<marin-app-footer id="own-feedback" app-name="Own Form" feedback-url="https://example.test/own-form"></marin-app-footer>
+<marin-app-footer id="blank-feedback" app-name="Blank Form" feedback-url="   "></marin-app-footer>
+<marin-app-footer id="bad-feedback" app-name="Bad Form" feedback-url="javascript:alert(1)"></marin-app-footer>
+<marin-app-footer id="http-feedback" app-name="Plain Http" feedback-url="http://example.test/form"></marin-app-footer>
 </div>
-<marin-app-feedback href="https://example.test/feedback"></marin-app-feedback></body></html>'''
+<marin-app-feedback></marin-app-feedback></body></html>'''
 
 
 def chrome_path() -> str:
@@ -189,15 +193,34 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                         alpha = page.locator(".marinos-banner__status[data-status='alpha']")
                         require(alpha.evaluate("el=>getComputedStyle(el).backgroundColor") == "rgb(229, 181, 59)", "Dark-mode Alpha background is not County gold")
                         require(alpha.evaluate("el=>getComputedStyle(el).color") == "rgb(0, 0, 0)", "Dark-mode Alpha text is not black")
-                    default_footer = page.locator("marin-app-footer:not(#custom-footer):not(#legacy-footer)")
-                    require(default_footer.locator(".app-footer__nav a").all_text_contents() == ["About","Security","Accessibility","Tech","Updates"], "Footer navigation drift")
-                    require(default_footer.locator(".app-footer__platform a").all_text_contents() == ["MarinOS"], "Default platform link drift")
+                    default_footer = page.locator("marin-app-footer:not(#custom-footer):not(#nested-footer):not(#own-feedback):not(#blank-feedback):not(#bad-feedback):not(#http-feedback)")
+                    MARINOS = "https://marincountygov.github.io/marin-os/"
+                    require(default_footer.locator(".app-footer__platform a").all_text_contents() == ["About","Status","Projects","Quality","Security","Accessibility","Tech","Updates"], "MarinOS footer links or order drift")
+                    require(default_footer.locator(".app-footer__platform a").evaluate_all("els=>els.map(a=>a.getAttribute('href'))") == [MARINOS+"#"+x for x in ("about","status","projects","quality","security","accessibility","tech","updates")], "MarinOS footer destinations drift")
+                    require(default_footer.locator(".app-footer__local a").all_text_contents() == ["About","Security","Accessibility","Tech","Updates"], "App footer links or order drift")
+                    require(default_footer.locator(".app-footer__local .app-footer__app-name").all_text_contents() == ["Test App"], "App footer heading drift")
+                    require(default_footer.locator("nav").evaluate_all("els=>els.map(n=>n.getAttribute('aria-label'))") == ["MarinOS footer","Test App footer"], "Footer navigation labels drift")
+                    require(default_footer.locator("ul").count() == 2, "Footer links are not in lists")
                     require(page.locator("#custom-footer .app-footer__nav a").all_text_contents() == ["Projects","Status","About","Security","Accessibility","Tech","Updates"], "Custom footer links are not prepended to the required set")
-                    require(page.locator("#custom-footer .app-footer__platform").count() == 0, "hide-platform-link did not suppress the platform link")
+                    require(page.locator("#custom-footer .app-footer__platform").count() == 0, "hide-platform-link did not suppress the MarinOS group")
                     require(page.locator("#custom-footer .app-footer__app-name").all_text_contents() == ["MarinOS"], "Custom footer app name drift")
                     require(page.locator("#custom-footer template[data-footer-links]").count() == 0, "Footer template remained after render")
-                    require(page.locator("#legacy-footer .app-footer__nav a").all_text_contents() == ["Updates","About","Security","Accessibility","Tech"], "Required footer links can still be omitted by legacy links ordering")
-                    require(page.locator("#legacy-footer .app-footer__platform a").all_text_contents() == ["MarinOS"], "Legacy footer lost the default platform link")
+                    require(page.locator("#nested-footer .app-footer__local a").evaluate_all("els=>els.map(a=>a.getAttribute('href'))") == ["../#"+x for x in ("about","security","accessibility","tech","updates")], "app-url did not point the app links at the home page")
+                    # Feedback: one link per footer, in flow, named for the app, with the default or the app's own https form.
+                    DEFAULT_FORM = "https://form.asana.com/?k=qVUT83d5DBmlDiIyi-WAyQ&d=23133298259496"
+                    require(page.locator("a.app-feedback").count() == 7 - 2, f"Expected a feedback link in every footer except the two invalid ones: {page.locator('a.app-feedback').count()}")
+                    require(default_footer.locator("a.app-feedback").get_attribute("href") == DEFAULT_FORM, "Default feedback form drift")
+                    require(default_footer.locator("a.app-feedback").inner_text().strip() == "Share your Test App feedback", "Feedback label drift")
+                    require(default_footer.locator("a.app-feedback svg").get_attribute("aria-hidden") == "true", "Feedback icon is not hidden from assistive technology")
+                    require(default_footer.locator("a.app-feedback").get_attribute("target") is None, "Feedback opens a new tab")
+                    require(page.locator("#own-feedback a.app-feedback").get_attribute("href") == "https://example.test/own-form", "feedback-url did not override the default")
+                    require(page.locator("#blank-feedback a.app-feedback").get_attribute("href") == DEFAULT_FORM, "Blank feedback-url did not use the default")
+                    require(page.locator("#bad-feedback a.app-feedback").count() == 0 and page.locator("#http-feedback a.app-feedback").count() == 0, "An invalid feedback-url still drew a link")
+                    require(page.locator("marin-app-feedback[hidden]").count() == 1 and page.locator("marin-app-feedback a").count() == 0, "The retired feedback tag draws a second link")
+                    require(default_footer.locator("a.app-feedback").evaluate("el=>getComputedStyle(el).position") == "static", "Feedback is fixed or sticky")
+                    box = default_footer.locator("a.app-feedback").bounding_box()
+                    top = default_footer.locator(".app-footer").bounding_box()["y"]
+                    require(0 <= top - (box["y"] + box["height"]) < 48, "Feedback is not directly above the footer border")
                     for selector in (".app-icon svg", ".app-card__icon svg", ".marinos-banner__icon svg", ".menu-toggle__caret"):
                         svg = page.locator(selector).first
                         for key, value in SVG_ATTRIBUTES.items():
@@ -218,19 +241,16 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                     require(sec <= 1 and wcag == 1, f"Repeated standards links: security.txt x{sec}, WCAG x{wcag}")
                     page.evaluate("location.hash = ''")
                     page.wait_for_timeout(100)
-                    # The floating Feedback button hides while the footer is on screen, but stays reachable.
-                    feedback = page.locator("a.app-feedback")
+                    # Feedback does not follow the reader: its place on the page is the same at the top and the bottom.
                     page.evaluate("document.getElementById('start').style.minHeight = '2400px'; window.scrollTo(0, 0)")
-                    page.wait_for_timeout(150)
-                    require(feedback.get_attribute("data-over-footer") is None, "Feedback button hidden at the top of a long page")
-                    require(feedback.evaluate("el=>getComputedStyle(el).opacity") == "1", "Feedback button not visible at the top")
+                    page.wait_for_timeout(100)
+                    fb = default_footer.locator("a.app-feedback")
+                    y0 = fb.evaluate("el=>el.getBoundingClientRect().top + scrollY")
                     page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
-                    page.wait_for_timeout(300)
-                    require(feedback.get_attribute("data-over-footer") is not None, "Feedback button still marked visible at the footer")
-                    require(feedback.evaluate("el=>getComputedStyle(el).opacity") == "0", "Feedback button covers the footer")
-                    feedback.focus()
-                    page.wait_for_timeout(300)
-                    require(feedback.evaluate("el=>getComputedStyle(el).opacity") == "1", "Feedback button not shown on keyboard focus")
+                    page.wait_for_timeout(100)
+                    require(abs(fb.evaluate("el=>el.getBoundingClientRect().top + scrollY") - y0) < 2, "Feedback moves with the scroll")
+                    fb.focus()
+                    require(fb.evaluate("el=>getComputedStyle(el).outlineStyle") != "none", "Feedback focus is invisible")
                     # Put keyboard navigation back at the start of the page for the checks below.
                     page.evaluate("document.activeElement.blur(); document.body.setAttribute('tabindex','-1'); document.body.focus(); document.body.removeAttribute('tabindex')")
                     page.evaluate("document.getElementById('start').style.minHeight = ''; window.scrollTo(0, 0)")

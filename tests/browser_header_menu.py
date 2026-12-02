@@ -83,7 +83,7 @@ def header_checks(page):
         require(not page.is_visible("#app-nav"), f"No empty navigation shows at {width}px")
         require(page.is_visible(".app-title"), "The app name still shows")
         # The standard pages are still in the footer.
-        require(page.locator(".app-footer__nav a").all_text_contents()[:2] == ["About", "Security"], f"The footer keeps the standard pages: {page.locator('.app-footer__nav a').all_text_contents()}")
+        require(page.locator(".app-footer__local a").all_text_contents()[:2] == ["About", "Security"], f"The footer keeps the standard pages: {page.locator('.app-footer__local a').all_text_contents()}")
     # An app with its own tab keeps the header menu: the tab on a wide screen, the Menu button on a narrow one.
     page.set_viewport_size({"width": 1280, "height": 800})
     load(page, "/tabs/")

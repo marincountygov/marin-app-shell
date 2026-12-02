@@ -182,27 +182,39 @@ Apps do not provide the data. `marin-os` generates it with `scripts/tech.js` and
 
 ## `marin-app-footer`
 
-Renders the local app identity, required information navigation, and the MarinOS platform link.
+Renders the feedback link, a MarinOS link group and the app's own link group.
 
 ```html
 <marin-app-footer app-name="Marin Unzipper"></marin-app-footer>
 ```
 
-Every footer includes **About**, **Security**, **Accessibility**, **Tech**, and **Updates**. These are required MarinOS destinations and cannot be removed. The app name is intentionally text, not a link, and the standard links use anchors within the current `index.html`.
+The **MarinOS** group is the same in every app and lists, in this order: **About**, **Status**, **Projects**, **Quality**, **Security**, **Accessibility**, then **Tech** and **Updates** set apart from the rest. They link to the MarinOS home page. The app's own group is headed by the app name and lists **About**, **Security**, **Accessibility**, **Tech**, **Updates**, in that order. These cannot be removed or reordered. The app name is text, not a link. Each group is a `nav` named "MarinOS footer" and "{app name} footer", and each holds a list of links. On a narrow screen the groups stack.
 
 Attributes:
 
 | Attribute | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `app-name` | Yes | `Application` | Visible app name and navigation label. |
-| `links` | No | `about security accessibility updates` | Legacy ordering hint for the standard links. Missing required destinations are appended automatically. |
-| `platform-name` | No | `MarinOS` | Platform link label. |
-| `platform-url` | No | MarinOS home | Platform link destination. |
-| `hide-platform-link` | No | absent | Boolean attribute that omits the separate bottom platform link. The local app name and required information links remain. |
+| `app-name` | Yes | `Application` | Heading of the app group, its navigation label and the feedback link text. |
+| `app-url` | No | none | Where the app's home page is, relative to this page (`../`, `../../`). Set it on every page below the home page, so the app's About, Security and other links open the home page's sections instead of a section that is not there. Leave it out on the home page. |
+| `feedback-url` | No | MarinOS feedback form | The app's own feedback form. It must be a full `https://` address. Empty or blank means the MarinOS form. A filled-in value that is not an `https://` address is a mistake: the console warns and the feedback link is left out; it does not fall back to the MarinOS form. |
+| `platform-name` | No | `MarinOS` | Heading of the MarinOS group. |
+| `hide-platform-link` | No | absent | Boolean attribute that omits the MarinOS group. For MarinOS itself, whose own group already holds those links. |
+
+The `links` attribute of earlier releases is ignored: the order is fixed.
+
+### Feedback link
+
+The footer draws one feedback link, a bordered box with the `message-square` icon and the text "Share your {app name} feedback", at the right, directly above the footer's top border. It is in the normal page flow (not fixed or sticky), works without JavaScript once drawn, and opens in the same tab. The icon is hidden from assistive technology.
+
+To give an app its own form, set `feedback-url` on its footer. To go back to the MarinOS form, remove it.
+
+```html
+<marin-app-footer app-name="Marin Pulse" feedback-url="https://example.org/pulse-form"></marin-app-footer>
+```
 
 ### Additional footer links
 
-Apps with local destinations that belong in the footer can prepend them with a `data-footer-links` template. Only top-level anchors with a non-empty `href` and label are accepted. Duplicate destinations are suppressed, and the four required standard links always follow the app-specific links.
+Apps with local destinations that belong in the footer can prepend them with a `data-footer-links` template. Only top-level anchors with a non-empty `href` and label are accepted. Duplicate destinations are suppressed, and the five required standard links always follow the app-specific links.
 
 ```html
 <marin-app-footer app-name="MarinOS" hide-platform-link>
@@ -213,29 +225,15 @@ Apps with local destinations that belong in the footer can prepend them with a `
 </marin-app-footer>
 ```
 
-That renders the local footer navigation in this order: **Projects**, **Status**, **About**, **Security**, **Accessibility**, **Tech**, **Updates**. The separate bottom MarinOS link is omitted because the application is itself the MarinOS platform home. Ordinary applications should keep the default component with no template and no `hide-platform-link`.
+That renders the app group in this order: **Projects**, **Status**, **About**, **Security**, **Accessibility**, **Tech**, **Updates**. The MarinOS group is omitted because the application is itself the MarinOS platform home. Ordinary applications keep the default component with no template and no `hide-platform-link`.
 
 ## Loading messages
 
 Any "still loading" text, in the shell or in an app, reads `Loading {app name}…` (for example `Loading Marin Reach…`). The shell's own sections use `window.MarinAppShell.loadingMessage()`, which builds that text from the `app-name` on `<marin-app-info>`. Use it, or the same wording, for an app's own loading message rather than naming the data being loaded.
 
-## `marin-app-feedback`
+## `marin-app-feedback` (retired)
 
-Renders the fixed Feedback control.
-
-```html
-<marin-app-feedback></marin-app-feedback>
-```
-
-Attributes:
-
-| Attribute | Default | Purpose |
-| --- | --- | --- |
-| `href` | County feedback form | Feedback destination. |
-| `label` | `Feedback` | Visible link text. |
-| `target` | `_blank` | Link target. Use an empty value for same-window navigation. |
-
-While the page is scrolled so that the footer is on screen, the control hides itself (`data-over-footer` on the link, `opacity: 0`, no pointer events) so it cannot cover footer links. On a page too short to scroll it stays visible. It stays in the keyboard order and shows itself when it receives focus.
+The footer draws the feedback link now (see `marin-app-footer`). The `marin-app-feedback` tag is kept for one release so a page that still has it shows one feedback link, not two: it draws nothing and its `href`, `label` and `target` attributes are ignored. Remove it from your page.
 
 ## Collapsible filter panel
 

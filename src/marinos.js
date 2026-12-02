@@ -729,25 +729,90 @@
     }
   }
 
+  // The MarinOS links, in this order, with Tech and Updates set apart after Accessibility.
+  const MARINOS_FOOTER_LINKS = Object.freeze([
+    ["About", `${MARINOS_URL}#about`],
+    ["Status", MARINOS_STATUS_URL],
+    ["Projects", `${MARINOS_URL}#projects`],
+    ["Quality", `${MARINOS_URL}#quality`],
+    ["Security", `${MARINOS_URL}#security`],
+    ["Accessibility", `${MARINOS_URL}#accessibility`],
+    ["Tech", `${MARINOS_URL}#tech`],
+    ["Updates", `${MARINOS_URL}#updates`],
+  ]);
+
+  // The feedback address: the app's own `feedback-url` when it has one, else the MarinOS form.
+  // A value that is filled in but is not an https address is a mistake to fix, not a reason to
+  // quietly use another form, so it returns null and the link is left out.
+  function resolveFeedbackUrl(element) {
+    const configured = normalizedAttribute(element, "feedback-url");
+    if (!configured) return FEEDBACK_URL;
+    let url;
+    try {
+      url = new URL(configured);
+    } catch {
+      url = null;
+    }
+    if (!url || url.protocol !== "https:") {
+      componentWarning(element, `"feedback-url" must be a full https address; the feedback link is left out: ${configured}`);
+      return null;
+    }
+    return url.href;
+  }
+
+  function footerGroup(className, heading, navLabel, links) {
+    const group = document.createElement("div");
+    group.className = `app-footer__group ${className}`;
+    const name = document.createElement("span");
+    name.className = "app-footer__app-name";
+    name.textContent = heading;
+    const navigation = document.createElement("nav");
+    navigation.className = "app-footer__nav";
+    navigation.setAttribute("aria-label", navLabel);
+    const list = document.createElement("ul");
+    list.className = "app-footer__list";
+    links.forEach(({ href, label, gap }) => {
+      const item = document.createElement("li");
+      if (gap) item.className = "app-footer__gap";
+      const link = document.createElement("a");
+      link.setAttribute("href", href);
+      link.textContent = label;
+      item.append(link);
+      list.append(item);
+    });
+    navigation.append(list);
+    group.append(name, navigation);
+    return group;
+  }
+
   class MarinAppFooter extends HTMLElement {
     connectedCallback() {
       if (this.dataset.rendered === "true") return;
 
       const appName = normalizedAttribute(this, "app-name", "Application");
-      const requestedLinks = parseTokenList(this.getAttribute("links"), "about security accessibility tech updates").filter(
-        (key, index, values) => STANDARD_LINKS[key] && values.indexOf(key) === index
-      );
-      // About, Security, Accessibility, and Updates are required for every
-      // MarinOS app. Keep legacy `links` ordering, but never let it omit one.
-      const links = [
-        ...requestedLinks,
-        ...Object.keys(STANDARD_LINKS).filter((key) => !requestedLinks.includes(key)),
-      ];
+      // Pages below the home page pass `app-url` (for example "../"), so About, Security and the
+      // other standard links open the home page's sections. On the home page itself it is left out
+      // and the links stay in the page.
+      const appUrl = normalizedAttribute(this, "app-url");
       const extraLinksTemplate = this.querySelector("template[data-footer-links]");
       const platformName = normalizedAttribute(this, "platform-name", "MarinOS");
-      const platformUrl = normalizedAttribute(this, "platform-url", MARINOS_URL);
 
       if (!this.hasAttribute("app-name")) componentWarning(this, 'missing required "app-name" attribute');
+
+      // Feedback sits in normal flow just above the footer's top border: no fixed or sticky position.
+      const feedbackUrl = resolveFeedbackUrl(this);
+      const feedback = document.createElement("div");
+      feedback.className = "app-footer__feedback";
+      if (feedbackUrl) {
+        const link = document.createElement("a");
+        link.className = "app-feedback";
+        link.setAttribute("href", feedbackUrl);
+        link.append(createLucideIcon("message-square"));
+        const label = document.createElement("span");
+        label.textContent = `Share your ${appName} feedback`;
+        link.append(label);
+        feedback.append(link);
+      }
 
       const footer = document.createElement("footer");
       footer.className = "app-footer";
@@ -756,22 +821,25 @@
 
       const inner = document.createElement("div");
       inner.className = "app-footer__inner";
-      const local = document.createElement("div");
-      local.className = "app-footer__local";
-      const name = document.createElement("span");
-      name.className = "app-footer__app-name";
-      name.textContent = appName;
-      local.append(name);
 
-      const navigation = document.createElement("nav");
-      navigation.className = "app-footer__nav";
-      navigation.setAttribute("aria-label", `${appName} information`);
+      if (!this.hasAttribute("hide-platform-link")) {
+        inner.append(
+          footerGroup(
+            "app-footer__platform",
+            platformName,
+            `${platformName} footer`,
+            MARINOS_FOOTER_LINKS.map(([label, href]) => ({ href, label, gap: label === "Tech" }))
+          )
+        );
+      }
 
       // App-owned footer links are intentionally narrow: only top-level anchors
       // with an href and visible label are accepted, and they are prepended to
       // the required standard links. Rebuild rather than clone arbitrary markup.
-      const requiredDestinations = new Set(links.map((key) => `#${key}`));
+      const standard = Object.keys(STANDARD_LINKS);
+      const requiredDestinations = new Set(standard.map((key) => `#${key}`));
       const seenExtraDestinations = new Set();
+      const appLinks = [];
       if (extraLinksTemplate instanceof HTMLTemplateElement) {
         Array.from(extraLinksTemplate.content.children).forEach((source) => {
           if (!(source instanceof HTMLAnchorElement)) return;
@@ -795,83 +863,25 @@
           if (requiredDestinations.has(destinationKey) || seenExtraDestinations.has(destinationKey)) return;
 
           seenExtraDestinations.add(destinationKey);
-          const link = document.createElement("a");
-          link.setAttribute("href", href);
-          link.textContent = label;
-          navigation.append(link);
+          appLinks.push({ href, label });
         });
       }
-
-      links.forEach((key) => {
-        const link = document.createElement("a");
-        link.href = `#${key}`;
-        link.textContent = STANDARD_LINKS[key];
-        navigation.append(link);
-      });
-      local.append(navigation);
-
-      inner.append(local);
-      if (!this.hasAttribute("hide-platform-link")) {
-        const platform = document.createElement("div");
-        platform.className = "app-footer__platform";
-        const platformLink = document.createElement("a");
-        platformLink.href = platformUrl;
-        platformLink.textContent = platformName;
-        platform.append(platformLink);
-        inner.append(platform);
-      }
+      // About, Security, Accessibility, Tech and Updates, always in this order.
+      standard.forEach((key) => appLinks.push({ href: `${appUrl}#${key}`, label: STANDARD_LINKS[key] }));
+      inner.append(footerGroup("app-footer__local", appName, `${appName} footer`, appLinks));
 
       footer.append(inner);
-      this.replaceChildren(footer);
+      this.replaceChildren(feedback, footer);
       this.dataset.rendered = "true";
     }
   }
 
+  // Kept for one release so a page that still has the tag shows one feedback link, not two. The
+  // footer draws the link now; this element draws nothing.
   class MarinAppFeedback extends HTMLElement {
     connectedCallback() {
-      if (this.dataset.rendered === "true") return;
-
-      const href = normalizedAttribute(this, "href", FEEDBACK_URL);
-      const label = normalizedAttribute(this, "label", "Feedback");
-      const target = normalizedAttribute(this, "target", "_blank");
-      const link = document.createElement("a");
-      link.className = "app-feedback";
-      link.href = href;
-      link.textContent = label;
-      if (target) {
-        link.target = target;
-        if (target === "_blank") link.rel = "noreferrer";
-      }
-      // The link sits outside the page's other landmarks, so the component is its own, named by the link text.
-      this.setAttribute("role", "complementary");
-      this.setAttribute("aria-label", label);
-      this.replaceChildren(link);
+      this.hidden = true;
       this.dataset.rendered = "true";
-      this.watchFooter(link);
-    }
-
-    // The button is fixed to the bottom corner, so when the page is scrolled until the
-    // footer appears it would sit on top of footer links. Hide it then (only on pages
-    // that scroll, so a short page keeps its button). It stays in the tab order and
-    // shows itself on keyboard focus, so it is never unreachable.
-    watchFooter(link) {
-      let queued = false;
-      const update = () => {
-        queued = false;
-        const footer = document.querySelector("marin-app-footer .app-footer");
-        const scrolls = document.documentElement.scrollHeight > window.innerHeight + 1;
-        const over = Boolean(footer) && scrolls && footer.getBoundingClientRect().top < window.innerHeight;
-        link.toggleAttribute("data-over-footer", over);
-      };
-      const schedule = () => {
-        if (queued) return;
-        queued = true;
-        window.requestAnimationFrame(update);
-      };
-      window.addEventListener("scroll", schedule, { passive: true });
-      window.addEventListener("resize", schedule);
-      if (typeof ResizeObserver === "function") new ResizeObserver(schedule).observe(document.body);
-      update();
     }
   }
 

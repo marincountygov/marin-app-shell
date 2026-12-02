@@ -14,7 +14,6 @@ A shell-based app should contain, in order:
 2. `marin-app-header`.
 3. `main#main` containing the application-owned default section and `marin-app-info`.
 4. `marin-app-footer`.
-5. `marin-app-feedback`.
 
 The primary application workflow must be inside a named tab section:
 
@@ -80,7 +79,7 @@ When the page is served from `localhost`, the Accessibility and Tech sections re
 
 ## Footer contract
 
-Every MarinOS application footer includes the standard **About**, **Security**, **Accessibility**, **Tech**, and **Updates** links. The `links` attribute is retained as a compatibility ordering hint, but it cannot remove a required destination.
+Every MarinOS application footer shows a MarinOS link group and the app's own **About**, **Security**, **Accessibility**, **Tech**, and **Updates** links, in that order, plus one feedback link. Pages below the home page set `app-url`; an app with its own feedback form sets `feedback-url`. See `components.md`.
 
 Application-specific footer destinations may be prepended with top-level anchors inside `template[data-footer-links]`. Use this only for durable local navigation that belongs alongside the standard information links. Duplicate destinations are suppressed.
 
