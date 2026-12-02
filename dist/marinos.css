@@ -2651,8 +2651,7 @@ mark.search-hit {
 /* Navigation and footer labels are UI copy, not heading/display text. */
 .marinos-menu__toggle,
 .app-footer__inner,
-.breadcrumb-nav,
-.site-footer {
+.breadcrumb-nav {
   font-family: var(--app-font-body);
 }
 
@@ -2692,7 +2691,7 @@ mark.search-hit {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 2.15.1: component integration only.
+/* Marin App Shell 2.15.2: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
