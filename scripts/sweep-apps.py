@@ -9,7 +9,9 @@ A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Mar
 repo's own `scripts/check.sh` runs both, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
 `audit-steps.py`, and one whose own pages use the steps layout (`nav[data-steps]`) must run it from `scripts/check.sh`. A page description (the
-`.lede` under a page title) is plain text: one with a link in it is listed. The output is the whole to-do list for a
+`.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
+Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
+pinned `playwright==` version; one that still runs `playwright install --with-deps` is listed. The output is the whole to-do list for a
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
 """
 from __future__ import annotations
@@ -23,6 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 AUDITS = ("audit-footer.py", "audit-header.py")
 LEDE_LINK = re.compile(r'<p class="[^"]*\blede\b[^"]*"[^>]*>(?:(?!</p>).)*?<a\s', re.S)
+PLAYWRIGHT_IMAGE = re.compile(r"mcr\.microsoft\.com/playwright/python:v(\d+\.\d+\.\d+)")
+PLAYWRIGHT_PIN = re.compile(r"^\s*playwright==(\d+\.\d+\.\d+)", re.M)
 SKIP_DIRS = {"vendor", "node_modules", ".git", "tests", "archive", "dist", "build"}
 
 
@@ -44,6 +48,41 @@ def lede_links(repo: Path) -> list[str]:
             continue
         if LEDE_LINK.search(page.read_text(encoding="utf-8", errors="replace")):
             found.append(f"{page.relative_to(repo).as_posix()}: the page description has a link in it; write it as plain text")
+    return found
+
+
+def playwright_pin(repo: Path, workflow_text: str) -> str | None:
+    """The playwright version the repo pins in tests/requirements*.txt, or else in the workflow's own pip install."""
+    for requirements in sorted(repo.glob("tests/requirements*.txt")):
+        match = PLAYWRIGHT_PIN.search(requirements.read_text(encoding="utf-8", errors="replace"))
+        if match:
+            return match.group(1)
+    match = re.search(r"\bplaywright==(\d+\.\d+\.\d+)", workflow_text)
+    return match.group(1) if match else None
+
+
+def workflow_problems(repo: Path) -> list[str]:
+    """Browser checks run in Playwright's container, not on a runner that downloads Chromium's system packages.
+
+    `playwright install --with-deps` installs those packages from the Ubuntu mirror, which once took 10 minutes for
+    35 MB and left the check hanging. The container already has Chromium and its packages."""
+    found = []
+    for workflow in sorted((repo / ".github/workflows").glob("*.y*ml")):
+        text = workflow.read_text(encoding="utf-8", errors="replace")
+        name = workflow.relative_to(repo).as_posix()
+        if re.search(r"playwright install\b[^\n]*--with-deps", text):
+            found.append(f"{name}: runs `playwright install --with-deps`; run the job in the mcr.microsoft.com/playwright/python container instead")
+        images = PLAYWRIGHT_IMAGE.findall(text)
+        if not images:
+            continue
+        if "timeout-minutes:" not in text:
+            found.append(f"{name}: the Playwright container job has no timeout-minutes")
+        pin = playwright_pin(repo, text)
+        if not pin:
+            found.append(f"{name}: playwright is not pinned, so it can differ from the container's v{images[0]}")
+        for image in sorted(set(images)):
+            if pin and image != pin:
+                found.append(f"{name}: the Playwright container is v{image} but the repo pins playwright=={pin}")
     return found
 
 
@@ -73,6 +112,7 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
             if check_text and "build-home.py" not in check_text:
                 problems.append("scripts/check.sh does not run vendor/marinos/build-home.py . --check")
         problems += lede_links(repo)
+        problems += workflow_problems(repo)
         if problems:
             found[repo.name] = problems
     return found
