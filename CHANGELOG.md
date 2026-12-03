@@ -5,6 +5,7 @@
 
 ## 2.17.0 - 2026-12-02
 - Take Marin UI 1.51.0 and ship `build-home.py` with `home.schema.json` in `vendor/marinos/`. An app lists its home page cards in `home.json` (order, title, address, description, Lucide icon, optional badge); `python3 vendor/marinos/build-home.py .` writes them into `index.html` between `<!-- BEGIN generated home -->` and `<!-- END generated home -->`, and `--check` fails when `home.json` breaks the schema, two cards share an id or address, or the page does not match. The cards stay in the HTML, so they show with no script. An app with no `home.json` is left alone. Why: Marin Pulse's and Marin Docs' cards were typed into each page, so order, wording and icons could drift.
+- A card description longer than 60 characters, ending with a period or saying "County of Marin" fails the check (Marin UI 1.51.0). The schema checker shared with `audit-filter-column.py` now reads `maxLength`.
 - `sweep-apps.py` also checks a repo that has a `home.json`: its cards must match and its `scripts/check.sh` must run `build-home.py . --check`.
 
 ## 2.16.2 - 2026-12-02

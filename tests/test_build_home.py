@@ -19,7 +19,7 @@ PAGE = ('<main><div class="directory-grid" id="collections">\n'
         '        <!-- BEGIN generated home: python3 vendor/marinos/build-home.py . -->\n'
         '        <!-- END generated home -->\n'
         '</div></main>\n')
-CARD = {"id": "places", "label": "Places & areas", "href": "./places/", "description": "The places.",
+CARD = {"id": "places", "label": "Places & areas", "href": "./places/", "description": "County places",
         "icon": {"lucide": "map-pin", "markup": '<circle cx="12" cy="10" r="3"/>'}}
 
 
@@ -38,7 +38,7 @@ class BuildHomeTests(unittest.TestCase):
         self.assertEqual(build_home.run(root, check=False), [])
         page = (root / "index.html").read_text()
         self.assertLess(page.index("./places/"), page.index("./people/"))
-        self.assertIn('<h2><a href="./places/">Places &amp; areas</a></h2><p>The places.</p>', page)
+        self.assertIn('<h2><a href="./places/">Places &amp; areas</a></h2><p>County places</p>', page)
         self.assertIn('<span class="app-status" data-status="beta">Beta</span>', page)
         self.assertIn('        <article class="app-card directory-card">', page)
         self.assertEqual(build_home.run(root, check=True), [])
@@ -48,6 +48,13 @@ class BuildHomeTests(unittest.TestCase):
         found = build_home.run(self.app({"schemaVersion": "1.0.0", "cards": [bad, CARD]}), check=True)
         self.assertTrue(any("href" in f for f in found), found)
         self.assertTrue(any("used by more than one card" in f for f in found), found)
+
+    def test_a_long_or_wordy_description_is_listed(self):
+        cards = [dict(CARD, description="County places."), dict(CARD, id="b", href="./b/", description="Places of the County of Marin"),
+                 dict(CARD, id="c", href="./c/", description="x" * 61)]
+        found = build_home.run(self.app({"schemaVersion": "1.0.0", "cards": cards}), check=True)
+        self.assertEqual(len(found), 3, found)
+        self.assertTrue(any("longer than 60" in f for f in found), found)
 
     def test_a_page_with_no_markers_is_listed(self):
         found = build_home.run(self.app({"schemaVersion": "1.0.0", "cards": [CARD]}, page="<main></main>"), check=True)
