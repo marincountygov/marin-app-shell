@@ -32,6 +32,7 @@ END = re.compile(r"^[ \t]*<!-- END generated home -->", re.M)
 
 def _validator():
     """The schema checker the filter-column audit uses (it ships beside this script)."""
+    sys.dont_write_bytecode = True  # no __pycache__ in vendor/marinos/: the install check lists every file there
     spec = importlib.util.spec_from_file_location("audit_filter_column", HERE / "audit-filter-column.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

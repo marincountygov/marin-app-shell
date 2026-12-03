@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,6 +53,18 @@ class BuildHomeTests(unittest.TestCase):
         found = build_home.run(self.app({"schemaVersion": "1.0.0", "cards": [CARD]}, page="<main></main>"), check=True)
         self.assertEqual(len(found), 1)
         self.assertIn("BEGIN generated home", found[0])
+
+    def test_running_it_leaves_no_cache_beside_it(self):
+        # Installed in an app, every file in vendor/marinos/ is checked against the release, so a __pycache__ there fails the app's check.
+        root = self.app({"schemaVersion": "1.0.0", "cards": [CARD]})
+        shell = root / "vendor/marinos"
+        shell.mkdir(parents=True)
+        here = Path(__file__).resolve().parents[1]
+        for source in ("scripts/build-home.py", "scripts/audit-filter-column.py", "vendor/marin-ui/home.schema.json"):
+            shutil.copy(here / source, shell)
+        result = subprocess.run([sys.executable, str(shell / "build-home.py"), str(root)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(sorted(p.name for p in shell.iterdir()), ["audit-filter-column.py", "build-home.py", "home.schema.json"])
 
     def test_an_app_with_no_home_json_is_left_alone(self):
         self.assertEqual(build_home.run(self.app(None), check=True), [])

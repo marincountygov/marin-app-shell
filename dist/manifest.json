@@ -305,8 +305,8 @@
       "sha256": "8ae256c53ad76ba772e91ee127e2285fe2b8e1ca2817d67d1933f81219cb1e49"
     },
     "build-home.py": {
-      "bytes": 4898,
-      "sha256": "ace75887ccb4ebfd00644115733083a43722c89868eb7207add2f9ea337c1b6b"
+      "bytes": 5012,
+      "sha256": "88f98dd85c8d24a1e826a3eefac8867575db56f5bb31a0e77af9d4ef9d0b6fa6"
     },
     "filter-panel.schema.json": {
       "bytes": 16075,
