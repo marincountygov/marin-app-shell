@@ -1591,6 +1591,15 @@ mark.search-hit {
   height: 1.25rem;
 }
 
+/* The other app's icon is a Lucide line icon, given as its paths only. */
+.app-out-link svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* The row that holds the feedback link, directly above the footer: at the right, a stack on a narrow screen. */
 .app-footer__feedback {
   display: flex;

@@ -302,7 +302,7 @@
     },
     "brand-source.json": {
       "bytes": 11334,
-      "sha256": "faa6826d68eaf26de7617e09af87603f20bd84ce56368e211633b7a2252656a9"
+      "sha256": "a4ba9a8faa60a1f9d8ca70118ebf3cd496cceda2f3cb658c568381011553faad"
     },
     "build-home.py": {
       "bytes": 5012,
@@ -517,8 +517,8 @@
       "sha256": "01cd5ffb3a528c219a86e49a814c6c53bd8a69b9a3c305dd237074ba1c811af7"
     },
     "marinos.css": {
-      "bytes": 159985,
-      "sha256": "9087e656da6b073a9221127963e910a28fefc4e0186ed07a7f650ef0e0834f33"
+      "bytes": 160191,
+      "sha256": "024077e76a1bdf0a1f966b3a18d32b620171e183707ce041307e66a7cee566ad"
     },
     "marinos.js": {
       "bytes": 227773,
