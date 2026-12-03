@@ -11,7 +11,7 @@ SPEC = importlib.util.spec_from_file_location("audit_header", Path(__file__).res
 audit_header = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(audit_header)
 
-HOME = '<html><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header><main id="main"></main></body></html>'
+HOME = '<html><head><title>A | Marin County</title></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header><main id="main"></main></body></html>'
 INNER = '<html><body data-app-root="../"><script src="../marinos.js"></script><marin-app-header app-name="A"></marin-app-header><main></main></body></html>'
 
 
@@ -26,6 +26,14 @@ class AuditHeaderTests(unittest.TestCase):
 
     def test_the_shared_header_passes(self):
         self.assertEqual(self.audit({"index.html": HOME, "places/x.html": INNER}), [])
+
+    def test_the_home_page_tab_title_ends_in_marin_county(self):
+        for title in ("A | County of Marin", "Dashboard | A"):
+            found = self.audit({"index.html": HOME.replace("A | Marin County", title)})
+            self.assertEqual(found, [f"index.html: the browser tab title is {title!r}; write \"{{app name}} | Marin County\""])
+        self.assertEqual(self.audit({"index.html": HOME.replace("<title>A | Marin County</title>", "")}), ['index.html: no <title>; write "{app name} | Marin County"'])
+        # A page below the home page is "{page} | {app name}", so it is not checked.
+        self.assertEqual(self.audit({"index.html": HOME, "places/x.html": INNER.replace("<html>", "<html><title>X | A</title>")}), [])
 
     def test_a_page_with_no_shared_header_is_listed(self):
         page = '<html><body><script src="marinos.js"></script><main></main></body></html>'

@@ -11,7 +11,7 @@ SPEC = importlib.util.spec_from_file_location("sweep_apps", Path(__file__).resol
 sweep_apps = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(sweep_apps)
 
-GOOD = ('<html><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header>'
+GOOD = ('<html><head><title>A | Marin County</title></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header>'
         '<main></main><marin-app-info app-name="A"></marin-app-info><marin-app-footer app-name="A"></marin-app-footer></body></html>')
 CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\n'
 

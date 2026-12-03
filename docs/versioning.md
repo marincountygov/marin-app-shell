@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.18.0 makes `audit-header.py` list a home page whose `<title>` does not end in " | Marin County". An app whose home page title says something else changes it before it installs this release.
+
 Version 2.17.0 adds `build-home.py` and `home.schema.json` (Marin UI 1.51.0). Nothing changes for an app with no `home.json`. An app whose home page is a grid of cards moves them to `home.json`, puts the generated-home lines in its `.directory-grid`, and adds `python3 vendor/marinos/build-home.py . --check` to `scripts/check.sh`.
 
 Version 2.12.0 makes `main#main` at least a screen tall and adds `data-loading` for a block that data fills. It is compatible in markup; on a short page the footer moves below the first screen, so each app needs a visual review.
