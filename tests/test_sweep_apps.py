@@ -34,5 +34,18 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(len(found["a"]), 2)
 
 
+    def test_a_page_description_with_a_link_is_listed(self):
+        page = GOOD.replace("<main></main>", '<main><h1>Places</h1><p class="lede">Marin <a href="./county.html">County</a> places</p></main>')
+        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": page, "a/scripts/check.sh": CHECK})
+        self.assertEqual(found["a"], ["index.html: the page description has a link in it; write it as plain text"])
+        plain = GOOD.replace("<main></main>", '<main><p class="lede">Marin County places</p></main>')
+        self.assertEqual(self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": plain, "a/scripts/check.sh": CHECK}), {})
+
+    def test_a_home_json_needs_its_cards_and_its_check_line(self):
+        home = '{"schemaVersion": "1.0.0", "cards": [{"id": "a", "label": "A", "href": "./a/", "description": "A", "icon": {"lucide": "x", "markup": "<path d=\\"M1 1\\"/>"}}]}'
+        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home.json": home})
+        self.assertEqual(len(found["a"]), 2, found)
+
+
 if __name__ == "__main__":
     unittest.main()

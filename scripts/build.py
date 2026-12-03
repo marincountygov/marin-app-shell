@@ -92,6 +92,8 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["audit-footer.py"] = (root / "scripts/audit-footer.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["audit-steps.py"] = (root / "scripts/audit-steps.py").read_bytes()  # an app that uses the steps layout runs this from vendor/marinos/ in its own check, with --fail
     files["filter-panel.schema.json"] = (root / "vendor/marin-ui/filter-panel.schema.json").read_bytes()  # what an app's filters.json must follow; the audit reads it from beside itself
+    files["build-home.py"] = (root / "scripts/build-home.py").read_bytes()  # an app writes its home cards with this, and its check runs it with --check
+    files["home.schema.json"] = (root / "vendor/marin-ui/home.schema.json").read_bytes()  # what an app's home.json must follow; build-home.py reads it from beside itself
     for name in ICON_NAMES:
         files[f"icons/lucide/{name}.svg"] = (root / f"vendor/icons/lucide/{name}.svg").read_bytes()
     files["icons/lucide/LICENSE"] = (root / "vendor/icons/lucide/LICENSE").read_bytes()

@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
 PAGE = f"{ORIGIN}/app/"
-HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Steps fixture | County of Marin</title>
+HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Steps fixture | Marin County</title>
 <link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>
 <body data-app-id="fixture">
 <main id="main" class="container app-main">
@@ -218,7 +218,7 @@ def run(page):
     require(page.title() == "Steps fixture: Answer (step 2 of 3)", f"The page title follows the step: {page.title()}")
     require(page.evaluate("document.getElementById(document.getElementById('answer-heading').getAttribute('aria-describedby')).textContent") == "Step 2 of 3", "The new heading is described by its position")
     page.evaluate("document.getElementById('start').hidden = true")
-    page.wait_for_function("document.title === 'Steps fixture | County of Marin'", timeout=3000)
+    page.wait_for_function("document.title === 'Steps fixture | Marin County'", timeout=3000)
     page.evaluate("document.getElementById('start').hidden = false")
     page.wait_for_function("document.title === 'Steps fixture: Answer (step 2 of 3)'", timeout=3000)
 

@@ -3,6 +3,13 @@
 ## Unreleased
 - The README no longer keeps its own list of releases, which stopped at 2.12.0; it points to this changelog, and `scripts/check.sh` fails if a `## Version` section returns to the README. Why: two lists of the same releases drift apart.
 
+## 2.17.0 - 2026-12-02
+- Take Marin UI 1.51.0's `.app-out-link`: a link to another app, drawn like the feedback link with that app's icon.
+- Take Marin UI 1.51.0 and ship `build-home.py` with `home.schema.json` in `vendor/marinos/`. An app lists its home page cards in `home.json` (order, title, address, description, Lucide icon, optional badge); `python3 vendor/marinos/build-home.py .` writes them into `index.html` between `<!-- BEGIN generated home -->` and `<!-- END generated home -->`, and `--check` fails when `home.json` breaks the schema, two cards share an id or address, or the page does not match. The cards stay in the HTML, so they show with no script. An app with no `home.json` is left alone. Why: Marin Pulse's and Marin Docs' cards were typed into each page, so order, wording and icons could drift.
+- A card description longer than 60 characters, ending with a period or saying "County of Marin" fails the check (Marin UI 1.51.0). The schema checker shared with `audit-filter-column.py` now reads `maxLength`.
+- `sweep-apps.py` also checks a repo that has a `home.json`: its cards must match and its `scripts/check.sh` must run `build-home.py . --check`.
+- `sweep-apps.py` also lists a page description (`.lede`) that has a link in it: a description is plain text.
+
 ## 2.16.2 - 2026-12-02
 - `audit-footer.py` and `audit-header.py` read all of an app's own code (its JavaScript, Python and CSS, not only `scripts/`; vendored copies and tests are skipped). `audit-header.py` also lists any breadcrumb, in a page (`aria-label="Breadcrumb"`) or in code. Why: Marin CSV and Marin Learn kept CSS for the retired feedback tag, and Marin Learn drew its own breadcrumb, which only a second search found.
 - Add `scripts/sweep-apps.py`: it runs this release's footer and header audits against every repo checked out next to this one and lists any whose `scripts/check.sh` does not run them. `bash scripts/check.sh --apps` runs it with `--fail`. Why: run before a roll-out it gives the whole list at once, so each repo gets one pull request instead of several rounds.
