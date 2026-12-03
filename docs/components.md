@@ -233,6 +233,29 @@ Apps with local destinations that belong in the footer can prepend them with a `
 
 That renders the app group in this order: **Projects**, **Status**, **About**, **Security**, **Accessibility**, **Tech**, **Updates**. The MarinOS group is omitted because the application is itself the MarinOS platform home. Ordinary applications keep the default component with no template and no `hide-platform-link`.
 
+## Home page cards
+
+An app whose home page is a grid of cards (Marin Pulse, Marin Docs) lists them in `home.json`, which follows `vendor/marinos/home.schema.json` (from Marin UI):
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "cards": [
+    { "id": "places", "label": "Places", "href": "./places/", "description": "The places of the County.",
+      "icon": { "lucide": "map-pin", "markup": "<path d=\"…\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>" } }
+  ]
+}
+```
+
+The page holds the two generated-home lines inside its `.directory-grid`, and `python3 vendor/marinos/build-home.py .` writes the cards between them (an `.app-card.directory-card` each, the icon, an `h2` link and the description, and the badge in `.directory-card__badges`). Never edit the cards in the page. The app's `scripts/check.sh` runs `python3 vendor/marinos/build-home.py . --check`. A home page that lists records the app builds from its own data (Marin OS's apps, Marin Brand's brands) keeps its own generator.
+
+```html
+<div class="directory-grid" id="collections">
+  <!-- BEGIN generated home: python3 vendor/marinos/build-home.py . -->
+  <!-- END generated home -->
+</div>
+```
+
 ## Loading messages
 
 Any "still loading" text, in the shell or in an app, reads `Loading {app name}…` (for example `Loading Marin Reach…`). The shell's own sections use `window.MarinAppShell.loadingMessage()`, which builds that text from the `app-name` on `<marin-app-info>`. Use it, or the same wording, for an app's own loading message rather than naming the data being loaded.

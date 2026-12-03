@@ -34,5 +34,11 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(len(found["a"]), 2)
 
 
+    def test_a_home_json_needs_its_cards_and_its_check_line(self):
+        home = '{"schemaVersion": "1.0.0", "cards": [{"id": "a", "label": "A", "href": "./a/", "description": "A.", "icon": {"lucide": "x", "markup": "<path d=\\"M1 1\\"/>"}}]}'
+        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home.json": home})
+        self.assertEqual(len(found["a"]), 2, found)
+
+
 if __name__ == "__main__":
     unittest.main()

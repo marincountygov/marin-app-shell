@@ -6,7 +6,8 @@
 
 A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Marin OS). For each it runs this checkout's
 `audit-footer.py` and `audit-header.py` (not the copy the app has installed, which may be older), and checks that the
-repo's own `scripts/check.sh` runs both, so the next install keeps them. The output is the whole to-do list for a
+repo's own `scripts/check.sh` runs both, so the next install keeps them. A repo with a home.json also has its home cards
+checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. The output is the whole to-do list for a
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
 """
 from __future__ import annotations
@@ -34,6 +35,11 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
             problems += [line for line in result.stdout.splitlines() if not line.endswith("0 problem(s).") and not line.endswith("problem(s).")]
             if check_text and audit not in check_text:
                 problems.append(f"scripts/check.sh does not run vendor/marinos/{audit}")
+        if (repo / "home.json").is_file():
+            result = subprocess.run([sys.executable, str(ROOT / "scripts" / "build-home.py"), str(repo), "--check"], capture_output=True, text=True)
+            problems += [line for line in result.stdout.splitlines() if result.returncode]
+            if check_text and "build-home.py" not in check_text:
+                problems.append("scripts/check.sh does not run vendor/marinos/build-home.py . --check")
         if problems:
             found[repo.name] = problems
     return found
