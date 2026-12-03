@@ -71,6 +71,8 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(len(found["a"]), 2, found)
         self.assertTrue(any("no timeout-minutes" in line for line in found["a"]))
         self.assertTrue(any("v1.57.0 but the repo pins playwright==1.65.2" in line for line in found["a"]))
+        cached = good + "    steps:\n      - uses: actions/setup-python@v7\n        with:\n          python-version: '3.13'\n          cache: pip\n"
+        self.assertIn("cache: pip", self.sweep({**base, "a/.github/workflows/check.yml": cached})["a"][0])
         unpinned = {**base, "a/.github/workflows/check.yml": good + "      - run: python -m pip install playwright\n"}
         del unpinned["a/tests/requirements.txt"]
         self.assertIn("not pinned", self.sweep(unpinned)["a"][0])

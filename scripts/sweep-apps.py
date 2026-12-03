@@ -11,7 +11,7 @@ checked against it (`build-home.py --check`), and its `scripts/check.sh` must ru
 `audit-steps.py`, and one whose own pages use the steps layout (`nav[data-steps]`) must run it from `scripts/check.sh`. A page description (the
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
-pinned `playwright==` version; one that still runs `playwright install --with-deps` is listed. The output is the whole to-do list for a
+pinned `playwright==` version, with no setup-python `cache: pip`; one that still runs `playwright install --with-deps` is listed. The output is the whole to-do list for a
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
 """
 from __future__ import annotations
@@ -75,6 +75,8 @@ def workflow_problems(repo: Path) -> list[str]:
         images = PLAYWRIGHT_IMAGE.findall(text)
         if not images:
             continue
+        if re.search(r"^\s*cache:\s*['\"]?pip", text, re.M):
+            found.append(f"{name}: setup-python's pip cache cannot find pip inside the Playwright container; remove `cache: pip`")
         if "timeout-minutes:" not in text:
             found.append(f"{name}: the Playwright container job has no timeout-minutes")
         pin = playwright_pin(repo, text)
