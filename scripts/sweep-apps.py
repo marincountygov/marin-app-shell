@@ -7,18 +7,33 @@
 A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Marin OS). For each it runs this checkout's
 `audit-footer.py` and `audit-header.py` (not the copy the app has installed, which may be older), and checks that the
 repo's own `scripts/check.sh` runs both, so the next install keeps them. A repo with a home.json also has its home cards
-checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. The output is the whole to-do list for a
+checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. A page description (the
+`.lede` under a page title) is plain text: one with a link in it is listed. The output is the whole to-do list for a
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
 """
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDITS = ("audit-footer.py", "audit-header.py")
+LEDE_LINK = re.compile(r'<p class="[^"]*\blede\b[^"]*"[^>]*>(?:(?!</p>).)*?<a\s', re.S)
+SKIP_DIRS = {"vendor", "node_modules", ".git", "tests", "archive", "dist", "build"}
+
+
+def lede_links(repo: Path) -> list[str]:
+    """A page description is plain text, never with a link in it (Marin UI, "Page descriptions")."""
+    found = []
+    for page in sorted(repo.rglob("*.html")):
+        if SKIP_DIRS & set(page.relative_to(repo).parts[:-1]):
+            continue
+        if LEDE_LINK.search(page.read_text(encoding="utf-8", errors="replace")):
+            found.append(f"{page.relative_to(repo).as_posix()}: the page description has a link in it; write it as plain text")
+    return found
 
 
 def sweep(apps_dir: Path) -> dict[str, list[str]]:
@@ -40,6 +55,7 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
             problems += [line for line in result.stdout.splitlines() if result.returncode]
             if check_text and "build-home.py" not in check_text:
                 problems.append("scripts/check.sh does not run vendor/marinos/build-home.py . --check")
+        problems += lede_links(repo)
         if problems:
             found[repo.name] = problems
     return found
