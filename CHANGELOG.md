@@ -3,6 +3,11 @@
 ## Unreleased
 - The README no longer keeps its own list of releases, which stopped at 2.12.0; it points to this changelog, and `scripts/check.sh` fails if a `## Version` section returns to the README. Why: two lists of the same releases drift apart.
 
+## 2.19.0 - 2026-12-03
+- Take Marin UI 1.52.0: the steps layout can let the app say when a step is completed. A nav with `data-steps-complete="app"` marks a step "Completed" only when the app calls `marinSteps(nav).setComplete(id)` (and clears it with `setComplete(id, false)`), and a step with `data-step-needs` shows only its heading, its `.step-empty` message, and Previous and Next until the steps it needs are completed. `marinSteps(nav)` returns `{ go, show, setComplete, isComplete }`, the same object on a nav the shell already started, and the nav dispatches `marin-step-complete`. Why: Marin Magic and Marin Anonymizer move to the steps layout, and there a step needs a file. A nav without the attribute (Marin Spec) works as before.
+- `audit-steps.py` lists a step with `data-step-needs` that has no `.step-empty` message as a direct child, needs an id that is not a step on the page, or sits in a nav that is not app-marked; a `.step-empty` in a step that needs nothing; and an app-marked nav in an app whose script never calls `setComplete`.
+- The demo page's Marin UI baseline reads 1.52.0 (it still said 1.45.0).
+
 ## 2.18.0 - 2026-12-02
 - `audit-header.py` lists a home page whose browser tab title does not end in " | Marin County" (*Marin Pulse | Marin County*). A page below the home page keeps "{page} | {app name}". Why: the apps wrote "County of Marin" in the title, and nothing kept them the same.
 
