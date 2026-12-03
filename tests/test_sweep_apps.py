@@ -58,6 +58,27 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(len(found["a"]), 1, found)
         self.assertIn("hand-written step list", found["a"][0])
 
+    def test_browser_workflows_run_in_the_playwright_container(self):
+        base = {"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/tests/requirements.txt": "playwright==1.65.2\n"}
+        old = "jobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: python -m playwright install --with-deps chromium\n"
+        found = self.sweep({**base, "a/.github/workflows/check.yml": old})
+        self.assertEqual(len(found["a"]), 1, found)
+        self.assertIn("--with-deps", found["a"][0])
+        good = ("jobs:\n  check:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n"
+                "    container: mcr.microsoft.com/playwright/python:v1.65.2-noble\n")
+        self.assertEqual(self.sweep({**base, "a/.github/workflows/check.yml": good}), {})
+        found = self.sweep({**base, "a/.github/workflows/check.yml": good.replace("v1.65.2", "v1.57.0").replace("    timeout-minutes: 20\n", "")})
+        self.assertEqual(len(found["a"]), 2, found)
+        self.assertTrue(any("no timeout-minutes" in line for line in found["a"]))
+        self.assertTrue(any("v1.57.0 but the repo pins playwright==1.65.2" in line for line in found["a"]))
+        cached = good + "    steps:\n      - uses: actions/setup-python@v7\n        with:\n          python-version: '3.13'\n          cache: pip\n"
+        self.assertIn("cache: pip", self.sweep({**base, "a/.github/workflows/check.yml": cached})["a"][0])
+        unpinned = {**base, "a/.github/workflows/check.yml": good + "      - run: python -m pip install playwright\n"}
+        del unpinned["a/tests/requirements.txt"]
+        self.assertIn("not pinned", self.sweep(unpinned)["a"][0])
+        unpinned["a/.github/workflows/check.yml"] = good + "      - run: python -m pip install playwright==1.65.2\n"
+        self.assertEqual(self.sweep(unpinned), {})
+
 
 if __name__ == "__main__":
     unittest.main()

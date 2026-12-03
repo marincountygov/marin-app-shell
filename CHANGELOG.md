@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `sweep-apps.py` lists a GitHub workflow that still runs `playwright install --with-deps`, a job in Playwright's container (`mcr.microsoft.com/playwright/python`) with no `timeout-minutes`, a container tag that is not the repo's pinned `playwright==` version, and a container job with setup-python's `cache: pip` (it cannot find pip inside the container, which failed Marin QR's check). Why: `--with-deps` downloads Chromium's system packages from the Ubuntu mirror, which took over 10 minutes for 35 MB on Marin Anonymizer and left its check hanging. The container already has them.
 - The README no longer keeps its own list of releases, which stopped at 2.12.0; it points to this changelog, and `scripts/check.sh` fails if a `## Version` section returns to the README. Why: two lists of the same releases drift apart.
 
 ## 2.19.1 - 2026-12-03
