@@ -69,6 +69,15 @@ HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 </body></html>"""
 
 
+# The same page with app-marked steps: Answer needs Gather, and says so until the app marks Gather completed.
+APP_PAGE = f"{ORIGIN}/tool/"
+APP_HTML = (HTML.replace("data-steps aria-labelledby", 'data-steps data-steps-complete="app" aria-labelledby', 1)
+            .replace('<section id="answer" class="step" aria-labelledby="answer-heading">',
+                     '<section id="answer" class="step" aria-labelledby="answer-heading" data-step-needs="gather">', 1)
+            .replace('<h2 id="answer-heading">Answer</h2>',
+                     '<h2 id="answer-heading">Answer</h2><p class="step-empty app-empty"><a href="#gather">Gather what you need first</a></p>', 1))
+
+
 def require(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -76,10 +85,10 @@ def require(condition, message):
 
 def serve(route):
     path = route.request.url[len(ORIGIN):].split("?")[0]
-    if path == "/app/":
-        route.fulfill(status=200, content_type="text/html", body=HTML)
+    if path in ("/app/", "/tool/"):
+        route.fulfill(status=200, content_type="text/html", body=HTML if path == "/app/" else APP_HTML)
         return
-    if path == "/app/marin.yml":
+    if path in ("/app/marin.yml", "/tool/marin.yml"):
         route.fulfill(status=200, content_type="text/yaml", body="project:\n  status: alpha\n")
         return
     mapping = {"/vendor/marinos/marinos.css": ROOT / "dist/marinos.css", "/vendor/marinos/marinos.js": ROOT / "dist/marinos.js"}
@@ -255,6 +264,25 @@ def run(page):
     page.emulate_media(media="screen")
 
 
+def run_app_marked(page):
+    """data-steps-complete="app": the app marks steps completed and a step that needs one waits for it."""
+    page.goto(APP_PAGE)
+    page.wait_for_selector("nav.steps[data-steps-ready]", state="attached")
+    require(page.evaluate("document.querySelector('nav.steps').marinStepsControl === marinSteps(document.querySelector('nav.steps'))"), "marinSteps returns the started nav's object")
+    page.click("nav.steps a[href='#send']")
+    require(states(page) == ["upcoming", "upcoming", "current"], f"Looking ahead completes nothing: {states(page)}")
+    page.click("nav.steps a[href='#answer']")
+    require(page.is_visible("#answer .step-empty") and not page.is_visible("#answer .step-box") and page.is_visible("#answer [data-next-step]"), "A waiting step shows its message and pager only")
+    page.click("#answer .step-empty a")
+    page.wait_for_function("document.activeElement.id === 'gather-heading'", timeout=3000)
+    page.evaluate("window.events = []; document.addEventListener('marin-step-complete', e => events.push(e.detail)); marinSteps(document.querySelector('nav.steps')).setComplete('gather')")
+    require(states(page) == ["current", "upcoming", "upcoming"] and page.evaluate("events") == [{"id": "gather", "complete": True}], "The app marks the step and the event follows")
+    page.click("[data-next-step=answer]")
+    require(states(page) == ["complete", "current", "upcoming"] and not page.is_visible("#answer .step-empty") and page.is_visible("#answer .step-box"), "The step shows once what it needs is completed")
+    page.evaluate("marinSteps(document.querySelector('nav.steps')).setComplete('gather', false)")
+    require(states(page) == ["upcoming", "current", "upcoming"] and page.is_visible("#answer .step-empty"), "Clearing the step makes the next one wait again")
+
+
 def run_without_script(browser):
     context = browser.new_context(java_script_enabled=False)
     context.route(f"{ORIGIN}/**", serve)
@@ -276,6 +304,7 @@ def main():
             page.on("pageerror", lambda e: problems.append(str(e)))
             page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
             run(page)
+            run_app_marked(page)
             context.close()
         run_without_script(browser)
         browser.close()

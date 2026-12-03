@@ -50,6 +50,44 @@ class AuditStepsTests(unittest.TestCase):
     def test_comments_are_ignored(self):
         self.assertEqual(self.audit(LAYOUT + "<!-- data-next-step -->", '// data-prev-step\n/* aria-current="step" */'), [])
 
+    APP = ('<nav class="steps" data-steps data-steps-complete="app"><ol><li><a href="#upload">1. Upload</a></li>'
+           '<li><a href="#design">2. Design</a></li></ol></nav>'
+           '<section id="upload" class="step"><h2>Upload</h2></section>')
+    MARK = 'steps.setComplete("upload");'
+
+    def test_an_app_marked_step_with_its_empty_state_passes(self):
+        html = self.APP + '<section id="design" class="step" data-step-needs="upload"><h2>Design</h2><p class="step-empty app-empty"><a href="#upload">Upload a file first</a></p><input id="x"><div class="step-box"></div></section>'
+        self.assertEqual(self.audit(html, self.MARK), [])
+
+    def test_a_step_that_needs_another_without_an_empty_state_is_listed(self):
+        found = self.audit(self.APP + '<section id="design" class="step" data-step-needs="upload"><h2>Design</h2></section>', self.MARK)
+        self.assertEqual(len(found), 1)
+        self.assertIn("no .step-empty", found[0])
+
+    def test_the_empty_state_must_be_a_direct_child(self):
+        found = self.audit(self.APP + '<section id="design" class="step" data-step-needs="upload"><h2>Design</h2><div><p class="step-empty">Upload</p></div></section>', self.MARK)
+        self.assertEqual(len(found), 2)
+
+    def test_a_step_that_needs_an_id_that_is_not_a_step_is_listed(self):
+        found = self.audit(self.APP + '<section id="design" class="step" data-step-needs="uplod"><h2>Design</h2><p class="step-empty">x</p></section>', self.MARK)
+        self.assertEqual(len(found), 1)
+        self.assertIn('"uplod"', found[0])
+
+    def test_needs_in_a_nav_that_is_not_app_marked_are_listed(self):
+        html = self.APP.replace(' data-steps-complete="app"', "") + '<section id="design" class="step" data-step-needs="upload"><h2>Design</h2><p class="step-empty">x</p></section>'
+        found = self.audit(html, self.MARK)
+        self.assertEqual(len(found), 1)
+        self.assertIn("data-steps-complete", found[0])
+
+    def test_an_empty_state_in_a_step_that_needs_nothing_is_listed(self):
+        found = self.audit(self.APP.replace("<h2>Upload</h2>", '<h2>Upload</h2><p class="step-empty">x</p>'), self.MARK)
+        self.assertEqual(len(found), 1)
+
+    def test_an_app_marked_nav_with_no_set_complete_call_is_listed(self):
+        found = self.audit(self.APP, "")
+        self.assertEqual(len(found), 1)
+        self.assertIn("setComplete", found[0])
+
 
 if __name__ == "__main__":
     unittest.main()
