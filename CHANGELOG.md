@@ -3,6 +3,9 @@
 ## Unreleased
 - The README no longer keeps its own list of releases, which stopped at 2.12.0; it points to this changelog, and `scripts/check.sh` fails if a `## Version` section returns to the README. Why: two lists of the same releases drift apart.
 
+## 2.19.1 - 2026-12-03
+- `sweep-apps.py` runs `audit-steps.py` on every repo (not Marin UI, which holds the steps script itself) and lists a repo whose pages use the steps layout but whose `scripts/check.sh` does not run it. Why: Marin Docs' Engage Marin Playbook used the layout with no steps check, and nothing could see it.
+
 ## 2.19.0 - 2026-12-03
 - Take Marin UI 1.52.0: the steps layout can let the app say when a step is completed. A nav with `data-steps-complete="app"` marks a step "Completed" only when the app calls `marinSteps(nav).setComplete(id)` (and clears it with `setComplete(id, false)`), and a step with `data-step-needs` shows only its heading, its `.step-empty` message, and Previous and Next until the steps it needs are completed. `marinSteps(nav)` returns `{ go, show, setComplete, isComplete }`, the same object on a nav the shell already started, and the nav dispatches `marin-step-complete`. Why: Marin Magic and Marin Anonymizer move to the steps layout, and there a step needs a file. A nav without the attribute (Marin Spec) works as before.
 - `audit-steps.py` lists a step with `data-step-needs` that has no `.step-empty` message as a direct child, needs an id that is not a step on the page, or sits in a nav that is not app-marked; a `.step-empty` in a step that needs nothing; and an app-marked nav in an app whose script never calls `setComplete`.
