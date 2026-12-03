@@ -46,6 +46,18 @@ class SweepTests(unittest.TestCase):
         found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home.json": home})
         self.assertEqual(len(found["a"]), 2, found)
 
+    def test_a_steps_app_must_run_the_steps_audit(self):
+        steps = GOOD.replace("<main></main>", '<main><nav class="steps" data-steps><ol><li><a href="#a">1. A</a></li></ol></nav><section id="a" class="step"><h2>A</h2></section></main>')
+        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": steps, "a/scripts/check.sh": CHECK})
+        self.assertEqual(found["a"], ["scripts/check.sh does not run vendor/marinos/audit-steps.py (the pages use the steps layout)"])
+        self.assertEqual(self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": steps, "a/scripts/check.sh": CHECK + "python3 vendor/marinos/audit-steps.py . --fail\n"}), {})
+
+    def test_steps_audit_problems_are_listed(self):
+        page = GOOD.replace("<main></main>", '<main><nav class="spec-steps"><ol></ol></nav></main>')
+        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": page, "a/scripts/check.sh": CHECK})
+        self.assertEqual(len(found["a"]), 1, found)
+        self.assertIn("hand-written step list", found["a"][0])
+
 
 if __name__ == "__main__":
     unittest.main()
