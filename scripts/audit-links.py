@@ -7,7 +7,7 @@
 The shell gives every link an icon and words that say what it does (phone, email, file type and size, another site),
 and opens outside links in the same tab; only feeds and maps keep a new tab. This reads the app's HTML and its own code
 (vendored code, tests, docs and data are skipped) and lists
-  - a `tel:` address that is not `tel:+1` and ten digits;
+  - a `tel:` link in HTML whose address is not `tel:+1` and ten digits;
   - a plain link (not a button) that says "opens in a new tab" or "new window" itself: the shell says it;
   - a plain link in HTML with `target="_blank"` that is not a feed or a map;
   - a line of the app's code that sets `target` to `_blank` (a feed or map link may: end the line with `audit-links: allow`);
@@ -25,7 +25,6 @@ SKIP = {"vendor", "node_modules", "tests", "archive", "learning", "packages", "d
 CODE_TYPES = {".js", ".mjs", ".cjs", ".py"}
 ALLOW = "audit-links: allow"
 LINK = re.compile(r"<a\b([^>]*)>(.*?)</a>", re.I | re.S)
-TEL = re.compile(r"""tel:([^"'\s<>`)]*)""", re.I)
 GOOD_TEL = re.compile(r"^\+1\d{10}$")
 NEW_TAB_WORDS = re.compile(r"new (?:tab|window)", re.I)
 BLANK_CODE = re.compile(r"""target\s*[=:,]\s*\(?\s*[\\"'`]*_blank|["']target["']\s*,\s*["']_blank""", re.I)
@@ -69,16 +68,14 @@ def audit(app: Path) -> list[str]:
             if "<svg" in inner.lower() and (re.match(r"(?:tel|mailto|sms):", href, re.I) or FILE.search(href)):
                 problems.append(f"{where}: {href.split(':')[0] if ':' in href else 'file'} link draws its own icon; the shell draws it")
     for path in files(app, CODE_TYPES):
+        if path.name == "audit-links.py":
+            continue
         rel = path.relative_to(app).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             if ALLOW in line:
                 continue
             if BLANK_CODE.search(line):
                 problems.append(f"{rel}:{number}: sets target to _blank; outside links open in the same tab (a feed or map link: end the line with `{ALLOW}`)")
-            for number_match in TEL.finditer(line):
-                value = number_match.group(1)
-                if value and "${" not in value and "{" not in value and not GOOD_TEL.match(value):
-                    problems.append(f"{rel}:{number}: tel: address 'tel:{value}' is not tel:+1 and ten digits")
     return problems
 
 

@@ -338,7 +338,7 @@ The shell gives every link an icon and words that say what it does, with no app 
 
 Set `data-link-kind` when the address does not show what the link is (`download?id=4` is `data-link-kind="pdf"`).
 
-An app runs `python3 vendor/marinos/audit-links.py . --fail` in its own check. It lists a `tel:` address that is not `+1` and ten digits, a plain link that says "opens in a new tab" itself, `target="_blank"` on a link in HTML that is not a feed or map, a line of the app's code that sets `target` to `_blank` (a feed or map link ends the line with `audit-links: allow`), and a phone, email or file link that draws its own icon.
+An app runs `python3 vendor/marinos/audit-links.py . --fail` in its own check. It lists a `tel:` link in HTML that is not `+1` and ten digits, a plain link that says "opens in a new tab" itself, `target="_blank"` on a link in HTML that is not a feed or map, a line of the app's code that sets `target` to `_blank` (a feed or map link ends the line with `audit-links: allow`), and a phone, email or file link that draws its own icon.
 
 ## Copy, download, file reading, text cleaning and upload
 

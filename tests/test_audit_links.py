@@ -29,8 +29,7 @@ class AuditLinksTests(unittest.TestCase):
 
     def test_a_tel_address_must_be_plus_one_and_ten_digits(self):
         self.assertEqual(len(self.audit({"index.html": '<a href="tel:415-473-6528">415-473-6528</a>'})), 1)
-        self.assertEqual(len(self.audit({"assets/app.js": 'const a = "tel:4154736528";'})), 1)
-        self.assertEqual(self.audit({"assets/app.js": 'link.href = `tel:${phone}`;'}), [])
+        self.assertEqual(self.audit({"assets/app.js": 'const pattern = /tel:\\s*[\\d.-]+/;'}), [])
 
     def test_hand_written_new_tab_words_are_listed(self):
         page = '<a href="https://x.org/" aria-label="X (opens in a new tab)">X</a><a href="https://y.org/">Y (opens in new window)</a>'

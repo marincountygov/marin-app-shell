@@ -348,8 +348,8 @@
       "sha256": "38652d1ae857f6c271be9732a11fa46948432a5e40157b32ec303818b67b09da"
     },
     "audit-links.py": {
-      "bytes": 5526,
-      "sha256": "c2f976bba00991ccbf75fa4c849a94f22e9b76ccfd9b52673b19dc93c4e5ae2a"
+      "bytes": 5244,
+      "sha256": "ee11993c13a082cfcb6490ec1048fc11d71d717e40737e797113fed290d0cfec"
     },
     "audit-shared-helpers.py": {
       "bytes": 3754,
