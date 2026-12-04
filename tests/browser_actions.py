@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser test of <marin-actions>: the order, the sizes and spacing, the words beside the icons, the menus and their
+"""Browser test of <marin-actions>: the order, the sizes and spacing, icons only, the menus and their
 keys, every message and failure, Share, Bookmark, Print, RSS, Expand, a card's group, and the page group the shell adds.
 
 Serves the built shell (dist/marinos.js and dist/marinos.css) from a fake https origin through Playwright routes.
@@ -115,10 +115,10 @@ def run(page):
     ring = page.evaluate("[document.activeElement.dataset.marinAction, getComputedStyle(document.activeElement).outlineOffset, getComputedStyle(document.activeElement).outlineStyle]")
     require(ring == ["bookmark", "2px", "solid"], f"The focus ring sits 2 px outside: {ring}")
 
-    # Words beside the icons on wide screens, and the name starts with the word.
-    words = page.eval_on_selector_all("#page-group .action-button__label", "els => els.map(e => [e.textContent, e.closest('.action-button').getAttribute('aria-label'), getComputedStyle(e).display])")
-    require(len(words) == 7 and all(name.startswith(word) and display != "none" for word, name, display in words), f"Words show and start each name: {words}")
-    require(page.locator("#table-group .action-button__label").count() == 0, "A table's group is icon-only")
+    # Icons only, every group, every width: the name is the aria-label and title.
+    require(page.locator("marin-actions .action-button__label").count() == 0, "No words beside the icons")
+    texts = page.eval_on_selector_all("#page-group .action-group > .action-button, #page-group .action-group > .menu > .action-button", "els => els.map(e => [e.textContent.trim(), e.getAttribute('aria-label'), e.title])")
+    require(len(texts) == 7 and all(text == "" and title and name.startswith(title) for text, name, title in texts), f"Each button is an icon named by aria-label and title: {texts}")
 
     # Copy menu: open, arrow keys, Escape back to the button.
     copy = page.locator("#page-group [data-marin-action=copy]")
@@ -251,11 +251,6 @@ def run(page):
     page.wait_for_timeout(300)  # the window leaves the browser's fullscreen after the page does
     require(block.get_attribute("role") is None and page.evaluate("document.activeElement.dataset.marinAction") == "expand", "Escape closes and focus returns")
     require(status(page, "table-group") == "Exited fullscreen.", "Closing says so")
-
-    # Narrow screens: icons only, names kept.
-    page.set_viewport_size({"width": 600, "height": 800})
-    require(page.evaluate("getComputedStyle(document.querySelector('#page-group .action-button__label')).display") == "none", "Narrow screens show icons only")
-    page.set_viewport_size({"width": 1100, "height": 800})
 
     # A page with no group gets one below its H1 (after the updated line), with Share, Bookmark and Print.
     page.goto(f"{ORIGIN}/plain/")

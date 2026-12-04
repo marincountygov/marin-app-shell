@@ -2,15 +2,15 @@
 
 One shared component draws every Copy, Download, Share, Bookmark, Print, RSS and Expand button in every app, on every page. Apps say what they want and where. The shell decides the order, the look, the menus, the wording, the messages and the accessibility. No app writes these buttons by hand.
 
-Status: steps 1 (marin-ui 1.54.0), 2 (App Shell 2.21.0), 3 (standards, skills, template) and 4 (marin-docs, marin-pulse, marin-budget, marin-brand on App Shell 2.21.2) built; steps 5 to 8 not started. Delete this file once every step is built.
+Status: steps 1 (marin-ui 1.54.0), 2 (App Shell 2.21.0), 3 (standards, skills, template), 4 (marin-docs, marin-pulse, marin-budget, marin-brand on App Shell 2.21.2) and 5 (Sort: marin-ui 1.55.0, App Shell 2.22.0, standards, skills, template, marin-budget) built; steps 6 to 9 not started. Delete this file once every step is built.
 
-Step 4 added to the shell (2.21.2): a format an app describes (`{ label, as, fileName, make }`), a format's own failure words (`marinMessage`), and Copy that leaves the buttons out of copied content. A tool whose title is hidden makes its toolbar group the page group (Marin Budget's tools). The apps in steps 5 and 6 can use the same.
+Step 4 added to the shell (2.21.2): a format an app describes (`{ label, as, fileName, make }`), a format's own failure words (`marinMessage`), and Copy that leaves the buttons out of copied content. A tool whose title is hidden makes its toolbar group the page group (Marin Budget's tools). The apps in steps 6 and 7 can use the same.
 
 ## Decisions
 
 - Share is a menu (Copy link, Email, and the phone's share sheet where there is one). It replaces the lone Copy link button. This reverses the "never Share" rule.
 - Print is its own button. "Print or save as PDF" comes out of every Download menu.
-- Page and search-results groups show a short word beside each icon on wide screens. Cards, tables, charts and maps stay icon-only.
+- Every action button is an icon only, in every group and at every width (changed in step 5; the page and results groups first had a word beside each icon on wide screens).
 - Bookmark adds the page to the browser's own bookmarks by giving the steps for the device. The app saves nothing.
 - View is Expand: Budget's fullscreen, moved into the shell.
 - Every page has an action group below its H1.
@@ -32,6 +32,11 @@ Step 4 added to the shell (2.21.2): a format an app describes (`{ label, as, fil
   - Zipper and Unzipper use `eye` for Show password. That is not an action button and stays as it is.
 - Messages don't match. The shell alone says "Could not copy.", "Couldn't copy {value} — copy it manually", "Couldn't copy — copy the address bar link instead" and "Link copied" (no period). Some failures say nothing.
 - Nobody has Email or Bookmark yet.
+- Sort is built by hand in each app, so it drifts too:
+  - Sort groups (`.action-group` with `aria-label="Sort"`) with inline SVG icons, because the sort icons are not bundled: Budget's Contracts (4 choices), Capital and the budget tool (Book order and more), Census (Population and Name), Reach ("Sort by date": Newest and Oldest).
+  - Table header sort: the shell's `data-sort-key` sorting is used by marin-os, but Mentions and Census wire their own `.sort-button` and `aria-sort` code.
+  - Pulse's lists sort with the shell's `data-sort` on the record list and need no change.
+  - No app says anything when the order changes. Census and Reach keep `sort` in the address; the others do not.
 - The written order today (`marin-digital-standards/product-design/interaction-design.md`) is Copy link, Copy, Download, Print. This plan replaces it.
 
 ## Order
@@ -46,7 +51,7 @@ Always this order, left to right, whatever order the app lists them in:
 6. RSS
 7. Expand
 
-Sort stays its own group before these, and Reset sits apart, as today.
+Sort stays its own group before these (`<marin-sort>`, see "Sort"), then Layout, and Reset sits apart, as today.
 
 ## The types
 
@@ -159,6 +164,22 @@ The shell renders it into the existing pieces (`.action-group`, `.action-button`
 - A chart is redrawn to fill the screen, and a table scrolls inside.
 - Learn's slides, Reach's map and Budget's charts, tables, results and tools all use it.
 
+## Sort
+
+Sort changes what a list shows; the actions act on what it shows. So Sort is its own component beside `<marin-actions>`, not a type inside it: a group of toggle buttons, not a menu. Copy and Download already give the rows in the order on screen.
+
+```html
+<marin-sort for=".search-results-list" choices="high low az za" field="Value"></marin-sort>
+```
+
+- `choices`: the shell's set, shown in the order given: `newest`, `oldest`, `high`, `low`, `az`, `za`. `default` names the one a page opens on (the first when left out). Each has its icon (Lucide `calendar-arrow-down`, `calendar-arrow-up`, `arrow-down-wide-narrow`, `arrow-up-narrow-wide`, `arrow-down-a-z`, `arrow-down-z-a`) and its name ("Newest first", "Value, high to low", "Name, A to Z"). `field` names what high and low mean ("Population, high to low"). The first choice is the default.
+- An app's own choice comes from script: `marinSort(group, { choices: [{ key: "book", label: "Book order", icon: "list-ordered" }, "high", "low"] })`.
+- Icon-only, like every action button: the name is the `aria-label` and `title`, 44 by 44 pixels, the pressed one has `aria-pressed="true"` and the `--app-tint` behind it.
+- The address keeps the choice as `?sort=key` (left out for the default), so Share, Copy link and Bookmark bring back the same order. A link with `?sort=` presses that choice on load.
+- On a change the group says "Sorted by name, A to Z." ("Sorted newest first.") in a status line only screen readers hear, since the list shows the new order, and sends a `marin-sort` event with the key. The app sorts its own data. When the list's items carry `data-sort-{key}` values, the shell sorts them itself and the app writes no code.
+- Table headers keep `.sort-button` with `data-sort-key` inside a `th` with `aria-sort`, sorted by the shell. They gain the same message, the same event and, for the one sortable table of a page with no `<marin-sort>`, `?sort=name-desc`, and a table built by script can call `marinSortTable(table)` after drawing.
+- Not on paper: the group is left off when printing, like the action groups.
+
 ## Messages and errors
 
 Every action tells the person what happened. A success is short. A failure says what went wrong and what to do next. The words are the shell's, the same in every app.
@@ -215,7 +236,7 @@ Every button stands on its own with space around it, so a person with a tremor, 
 - **Real controls.** Actions are `<button type="button">`. RSS and Email go somewhere, so they are `<a href>`.
 - **Named groups.** Each row is `role="group"` with an `aria-label` that says what it acts on ("Actions for Road maintenance").
 - **Names.** Every icon button has `aria-label` and `title`. A card's buttons name the item ("Copy: Road maintenance"). If a word shows, the name starts with that word (2.5.3).
-- **Visible words.** Page and results groups show a short word beside each icon on wide screens. Cards, tables, charts and maps stay icon-only. Below 768 pixels wide all groups are icon-only, and each button keeps its name.
+- **Icons only.** Every action button is an icon with no visible word; its name is its `aria-label` and `title`. WCAG 2.2 AAA asks for a name (1.1.1), 44-pixel targets (2.5.5), 3:1 icon contrast (1.4.11) and a clear focus ring (2.4.13), not visible words.
 - **Target size and spacing.** 44 by 44 pixels with at least 8 pixels between (2.5.5 AAA, 2.5.8). See "Spacing".
 - **Menus.** Use the shell's disclosure pattern (`aria-expanded`, `aria-controls`), not `role="menu"`. Escape closes the menu and puts focus back on its button. Arrow keys move between items. Tab leaves the menu. A menu never opens on hover.
 - **Expand.** A modal dialog with a name, focus kept inside, Escape to close, focus returned, and a spoken message both ways.
@@ -243,11 +264,14 @@ Every button stands on its own with space around it, so a person with a tremor, 
   - a `<marin-actions>` with an unknown action or context
 - Shell tests force each failure (clipboard refused, download blocked, fullscreen refused, share cancelled), check the bookmark steps for each device, and measure that every button is at least 44 pixels with at least 8 pixels between and check its message and focus.
 - `audit-buttons.py` stops counting `.copy-button` as a passing class once the old hooks are removed.
+- `audit-actions.py` also lists a Sort group built by hand (an `.action-group` named "Sort…" outside `<marin-sort>`), app code that sets `aria-sort` or wires `.sort-button`, and an inline SVG sort icon.
+- Shell tests check each sort choice's name and icon, `?sort=` on load and on change, the message, the event, and the shell's own sorting of `data-sort-{key}` items and table headers.
 - `sweep-apps.py` gets the new audit.
 
 ## Shared layers to update in the same work
 
-- **marin-ui**: add the Lucide `bookmark`, `mail`, `share-2`, `image` and `circle-alert` files. Rewrite "Action buttons", "Copy-to-clipboard buttons", "Copy link button" and "Printing a document" in `docs/components.md` into one "Action buttons" section with the messages table. Move the print CSS from `marin-docs/doc-nav.css` into the shared CSS.
+- **marin-ui** (step 5): add the Lucide sort icons `arrow-down-a-z`, `arrow-down-z-a`, `arrow-down-wide-narrow`, `arrow-up-narrow-wide`, `calendar-arrow-down`, `calendar-arrow-up` and `list-ordered`, and a "Sort" part in "Action buttons".
+- **marin-ui** (done): add the Lucide `bookmark`, `mail`, `share-2`, `image` and `circle-alert` files. Rewrite "Action buttons", "Copy-to-clipboard buttons", "Copy link button" and "Printing a document" in `docs/components.md` into one "Action buttons" section with the messages table. Move the print CSS from `marin-docs/doc-nav.css` into the shared CSS.
 - **marin-app-shell**: the component, `marinActions`, Expand (from Budget), the bookmark steps, email and native share, the new spacing, the messages table, the auto-added page group, the audit, `docs/components.md`, a demo page with every context and every message, and a minor release.
 - **marin-digital-standards**: replace the order rule and the "never Share" rule in `product-design/interaction-design.md`. Add the placement table, "every page has actions", the spacing rules and the message rules.
 - **marin-skills**: `marin-app-builder`, `web-design-standards` and `accessibility-review` point to the component, the messages and the audit.
@@ -259,10 +283,11 @@ Every button stands on its own with space around it, so a person with a tremor, 
 2. marin-app-shell: component, Expand, messages, audit, demo, docs. Tag the release.
 3. marin-digital-standards, marin-skills, marin-app-template.
 4. Generated apps (generator changes, then rebuild): marin-docs, marin-pulse, marin-budget (also delete `shared/table-fullscreen.js` and its CSS), marin-brand.
-5. Apps with cards, lists and presentations: marin-mentions (cards, RSS), marin-reach (results, map, .ics events), marin-learn (slides switch to the shell's Expand, note Print), marin-census, marin-csv, marin-meeting-meter, marin-software, marin-jobs, marin-links.
-6. Tool apps get their page group: marin-qr, marin-magic, marin-zipper, marin-unzipper, marin-anonymizer, marin-spec.
-7. marin-os: its own pages get the page group. No change to the catalog.
-8. A later shell release removes the old hooks once the sweep is clean.
+5. Sort: marin-ui (sort icons, docs), marin-app-shell (`<marin-sort>`, `marinSort`, header sort message and address, audit lines, tests, demo, docs, minor release), marin-digital-standards, marin-skills, marin-app-template. Then marin-budget moves its three Sort groups (Contracts, Capital, budget tool) and the department table headers to the shell, and drops their inline SVG.
+6. Apps with cards, lists and presentations: marin-mentions (cards, RSS, table headers), marin-reach (results, map, .ics events, Sort by date), marin-learn (slides switch to the shell's Expand, note Print), marin-census (Sort group, table headers), marin-csv, marin-meeting-meter, marin-software, marin-jobs, marin-links.
+7. Tool apps get their page group: marin-qr, marin-magic, marin-zipper, marin-unzipper, marin-anonymizer, marin-spec.
+8. marin-os: its own pages get the page group. Its table headers already use the shell's sort. No change to the catalog.
+9. A later shell release removes the old hooks once the sweep is clean.
 
 ## Ideas to consider
 

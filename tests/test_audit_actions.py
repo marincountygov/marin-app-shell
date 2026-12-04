@@ -73,6 +73,20 @@ class AuditActionsTests(unittest.TestCase):
         js = "const group = (page) => `<marin-actions context=\"${page ? 'page' : 'table'}\" actions=\"${list}\"></marin-actions>`;\n"
         self.assertEqual(self.audit(js=js), [])
 
+    def test_hand_built_sort_is_listed(self):
+        html = PAGE.format('<marin-actions></marin-actions><div class="action-group" role="group" aria-label="Sort by date">'
+                           '<button class="action-button" aria-pressed="true"><svg><path d="m3 16 4 4 4-4"/></svg></button></div>')
+        found = self.audit(html)
+        self.assertTrue(any("Sort group written by hand" in problem for problem in found), found)
+        self.assertTrue(any("inline sort icon" in problem for problem in found), found)
+        js = "th.setAttribute('aria-sort', 'ascending');\nel.setAttribute('aria-label', 'Sort');\n"
+        self.assertEqual(len(self.audit(js=js)), 2)
+
+    def test_the_shell_sort_passes(self):
+        html = PAGE.format('<marin-actions></marin-actions><marin-sort for="#list" choices="az za" label="Sort by name"></marin-sort>'
+                           '<table><thead><tr><th aria-sort="none"><button class="sort-button" data-sort-key="name">Name</button></th></tr></thead></table>')
+        self.assertEqual(self.audit(html), [])
+
     def test_comments_and_allowed_lines_are_skipped(self):
         js = "// window.print();\n/* navigator.share() */\nwindow.print(); // audit-actions: allow\n"
         self.assertEqual(self.audit(js=js), [])

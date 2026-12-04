@@ -2178,40 +2178,6 @@
     }));
   }).observe(document.body, { childList: true, subtree: true });
 
-  // Sortable table columns: a <thead> button[data-sort-key="foo"] sorts the
-  // tbody's rows by their data-sort-foo attribute. Rows don't need any JS
-  // registration — this reads whatever data-sort-* attributes are present.
-  document.querySelectorAll("table").forEach((table) => {
-    const sortButtons = table.querySelectorAll("thead button[data-sort-key]");
-    const tbody = table.querySelector(":scope > tbody");
-    if (!sortButtons.length || !tbody) return;
-
-    let activeKey = null;
-    let direction = "ascending";
-
-    function applySort(key) {
-      direction = activeKey === key && direction === "ascending" ? "descending" : "ascending";
-      activeKey = key;
-
-      const rows = Array.from(tbody.children);
-      rows.sort((a, b) => {
-        const valueA = a.getAttribute(`data-sort-${key}`) ?? "";
-        const valueB = b.getAttribute(`data-sort-${key}`) ?? "";
-        const result = valueA.localeCompare(valueB, undefined, { numeric: true, sensitivity: "base" });
-        return direction === "ascending" ? result : -result;
-      });
-      tbody.append(...rows);
-
-      sortButtons.forEach((button) => {
-        button.closest("th")?.setAttribute("aria-sort", button.dataset.sortKey === key ? direction : "none");
-      });
-    }
-
-    sortButtons.forEach((button) => {
-      button.addEventListener("click", () => applySort(button.dataset.sortKey));
-    });
-  });
-
   // ---- Shared copy, download, file reading and text cleaning ----------------------------------
   // Apps call these instead of writing their own, so the same fixes (no page styles in a copied
   // heading, a byte-order mark in a CSV, Windows-1252 files read correctly) reach every app.
@@ -2709,8 +2675,8 @@
   // "Action buttons" in docs/components.md. Every page has a page group: the shell adds one when the app has none.
   const ACTION_ORDER = Object.freeze(["copy", "download", "share", "bookmark", "print", "rss", "expand"]);
   const ACTION_CONTEXTS = Object.freeze({
-    page: { actions: ACTION_ORDER, labeled: true, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown"] },
-    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], labeled: true, label: "List actions", copy: ["text", "html", "markdown"], download: ["csv", "json"] },
+    page: { actions: ACTION_ORDER, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown"] },
+    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], label: "List actions", copy: ["text", "html", "markdown"], download: ["csv", "json"] },
     card: { actions: ["copy", "share"], label: "Actions", copy: ["text", "html", "markdown"], download: [] },
     table: { actions: ["copy", "download", "expand"], label: "Table actions", copy: ["tsv", "html", "markdown"], download: ["csv", "json"] },
     chart: { actions: ["copy", "download", "expand"], label: "Chart actions", copy: ["image", "text"], download: ["png", "svg", "csv"] },
@@ -2781,7 +2747,6 @@
   function drawExpandButton(button, open) {
     const word = open ? "Exit fullscreen" : "Fullscreen";
     button.replaceChildren(createLucideIcon(open ? "minimize" : "maximize"));
-    if (button.dataset.labeled === "true") button.append(actionLabel(word));
     button.setAttribute("aria-label", word);
     button.title = word;
   }
@@ -2855,13 +2820,6 @@
     else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
-
-  function actionLabel(word) {
-    const span = document.createElement("span");
-    span.className = "action-button__label";
-    span.textContent = word;
-    return span;
-  }
 
   // Built-in formats read from the element the group acts on. An app adds or replaces any format with `formats`.
   function tableOf(root) {
@@ -3103,7 +3061,6 @@
         expand: Boolean(expandTarget),
       };
       const actions = ACTION_ORDER.filter((name) => asked.includes(name) && works[name]);
-      const labeled = Boolean(settings.labeled);
       const item = this.item;
       const named = (verb, rest = "") => (item ? `${verb} ${item}${rest}` : `${verb}${rest}`);
       // One format: a plain button named for it ("Copy image", "Download PNG"; on a card "Copy Road maintenance as text").
@@ -3115,7 +3072,7 @@
       group.setAttribute("role", "group");
       group.setAttribute("aria-label", this.option("label") || (item ? `Actions for ${item}` : settings.label));
 
-      const button = (action, word, name, icon) => {
+      const button = (action, name, icon) => {
         const element = document.createElement("button");
         element.type = "button";
         element.className = "action-button";
@@ -3123,15 +3080,14 @@
         element.setAttribute("aria-label", name);
         element.title = name;
         element.append(createLucideIcon(icon));
-        if (labeled) element.append(actionLabel(word));
         element.marinSay = (message) => this.say(message);
         return element;
       };
 
-      const menu = (action, word, name, icon, items) => {
+      const menu = (action, name, icon, items) => {
         const holder = document.createElement("div");
         holder.className = "menu";
-        const toggle = button(action, word, name, icon);
+        const toggle = button(action, name, icon);
         toggle.classList.add("menu-toggle");
         const panelId = `${action}-actions-${++actionCount}`;
         toggle.setAttribute("aria-expanded", "false");
@@ -3160,23 +3116,23 @@
         if (action === "copy") {
           const run = (format) => () => this.copy(format);
           if (copyFormats.length === 1) {
-            const only = button("copy", "Copy", single("Copy", copyFormats[0]), "copy");
+            const only = button("copy", single("Copy", copyFormats[0]), "copy");
             only.dataset.format = copyFormats[0];
             only.addEventListener("click", run(copyFormats[0]));
             group.append(only);
           } else {
-            group.append(menu("copy", "Copy", named("Copy", ", choose a format"), "copy",
+            group.append(menu("copy", named("Copy", ", choose a format"), "copy",
               copyFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "download") {
           const run = (format) => () => this.download(format, copyFormats.length > 0);
           if (downloadFormats.length === 1) {
-            const only = button("download", "Download", single("Download", downloadFormats[0]), "download");
+            const only = button("download", single("Download", downloadFormats[0]), "download");
             only.dataset.format = downloadFormats[0];
             only.addEventListener("click", run(downloadFormats[0]));
             group.append(only);
           } else {
-            group.append(menu("download", "Download", named("Download", ", choose a format"), "download",
+            group.append(menu("download", named("Download", ", choose a format"), "download",
               downloadFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "share") {
@@ -3194,13 +3150,13 @@
           if (typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches) {
             items.push(menuItem("More ways to share", () => this.nativeShare(), { "data-share": "more" }));
           }
-          group.append(menu("share", "Share", named("Share", ", choose how"), "share-2", items));
+          group.append(menu("share", named("Share", ", choose how"), "share-2", items));
         } else if (action === "bookmark") {
-          const bookmark = button("bookmark", "Bookmark", "Bookmark this page", "bookmark");
+          const bookmark = button("bookmark", "Bookmark this page", "bookmark");
           bookmark.addEventListener("click", () => this.say(bookmarkSteps()));
           group.append(bookmark);
         } else if (action === "print") {
-          const print = button("print", "Print", "Print or save as PDF", "printer");
+          const print = button("print", "Print or save as PDF", "printer");
           print.addEventListener("click", () => {
             this.clearMessages();
             try {
@@ -3222,11 +3178,9 @@
           link.setAttribute("aria-label", "RSS feed (opens in a new tab)");
           link.title = "RSS feed";
           link.append(createLucideIcon("rss"));
-          if (labeled) link.append(actionLabel("RSS"));
           group.append(link);
         } else if (action === "expand") {
-          const expand = button("expand", "Fullscreen", "Fullscreen", "maximize");
-          expand.dataset.labeled = String(labeled);
+          const expand = button("expand", "Fullscreen", "maximize");
           expand.marinExpandTarget = expandTarget;
           expand.addEventListener("click", () => {
             this.clearMessages();
@@ -3355,6 +3309,277 @@
     return element;
   }
   window.marinActions = marinActions;
+
+  // ---- Sort ------------------------------------------------------------------------------------------------------------
+  // <marin-sort> draws the Sort group of a list's toolbar: icon buttons, one pressed. It keeps the choice in the address
+  // (?sort=), says "Sorted by Name, A to Z." to screen readers, sends a `marin-sort` event and, when the list's items carry
+  // the values (data-sort-name, data-sort-value, data-sort-date or data-sort-{key}), sorts them itself. See "Sort" in
+  // docs/components.md.
+  const SORT_CHOICES = Object.freeze({
+    newest: { icon: "calendar-arrow-down", label: () => "Newest first", by: "date", order: -1 },
+    oldest: { icon: "calendar-arrow-up", label: () => "Oldest first", by: "date", order: 1 },
+    high: { icon: "arrow-down-wide-narrow", label: (field) => `${field}, high to low`, by: "value", order: -1 },
+    low: { icon: "arrow-up-narrow-wide", label: (field) => `${field}, low to high`, by: "value", order: 1 },
+    az: { icon: "arrow-down-a-z", label: () => "Name, A to Z", by: "name", order: 1 },
+    za: { icon: "arrow-down-z-a", label: () => "Name, Z to A", by: "name", order: -1 },
+  });
+  // "Sorted by name, A to Z." and "Sorted newest first." The first word goes lower case unless it is an acronym ("CSV").
+  const sortMessage = (label) => {
+    const words = /^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+    return /^\S+ first$/.test(words) ? `Sorted ${words}.` : `Sorted by ${words}.`;
+  };
+  const compareSortValues = (a, b) => {
+    const numberA = Number(a);
+    const numberB = Number(b);
+    if (a !== "" && b !== "" && Number.isFinite(numberA) && Number.isFinite(numberB)) return numberA - numberB;
+    return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+  };
+
+  /** Keep `value` as `name` in the address (left out when it is `fallback`), leaving every other parameter and the hash. */
+  function rememberInAddress(name, value, fallback) {
+    const params = new URLSearchParams(location.search);
+    if (!value || value === fallback) params.delete(name);
+    else params.set(name, value);
+    const query = params.toString();
+    history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
+  }
+
+  class MarinSort extends HTMLElement {
+    static get observedAttributes() {
+      return ["choices", "for", "field", "label", "default", "param"];
+    }
+
+    constructor() {
+      super();
+      this.marinOptions = {};
+    }
+
+    connectedCallback() {
+      if (!this.dataset.rendered) this.marinValue = this.fromAddress();
+      this.render();
+      if (this.marinValue !== this.defaultKey) this.sortTarget();
+    }
+
+    attributeChangedCallback() {
+      if (this.isConnected && this.dataset.rendered) this.render();
+    }
+
+    option(name, attribute = name) {
+      return this.marinOptions[name] ?? this.getAttribute(attribute);
+    }
+
+    get param() {
+      return this.option("param") || "sort";
+    }
+
+    /** The choices as { key, label, icon, by, order }, in the order given. An app's own: { key, label, icon, by?, order? }. */
+    get choices() {
+      const given = this.option("choices");
+      const list = Array.isArray(given) ? given : String(given || "").split(/\s+/).filter(Boolean);
+      const field = this.option("field") || "Value";
+      return list.map((choice) => {
+        if (choice && typeof choice === "object") {
+          if (!choice.key || !choice.label) { componentWarning(this, "A choice needs a key and a label."); return null; }
+          return { by: choice.key, order: 1, icon: "list-ordered", ...choice };
+        }
+        const preset = SORT_CHOICES[choice];
+        if (!preset) { componentWarning(this, `Unknown sort choice "${choice}".`); return null; }
+        return { key: choice, label: preset.label(field), icon: preset.icon, by: preset.by, order: preset.order };
+      }).filter(Boolean);
+    }
+
+    get defaultKey() {
+      const choices = this.choices;
+      const given = this.option("default");
+      return choices.some((choice) => choice.key === given) ? given : choices[0]?.key || "";
+    }
+
+    fromAddress() {
+      const asked = new URLSearchParams(location.search).get(this.param);
+      return this.choices.some((choice) => choice.key === asked) ? asked : this.defaultKey;
+    }
+
+    /** The pressed choice's key. Setting it presses that choice and keeps it in the address, without a message or event. */
+    get value() {
+      return this.marinValue || this.defaultKey;
+    }
+
+    set value(key) {
+      if (!this.choices.some((choice) => choice.key === key)) return;
+      this.marinValue = key;
+      this.press();
+      rememberInAddress(this.param, key, this.defaultKey);
+      this.sortTarget();
+    }
+
+    labelOf(key = this.value) {
+      return this.choices.find((choice) => choice.key === key)?.label || "";
+    }
+
+    press() {
+      this.querySelectorAll(":scope > .action-group > [data-sort]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.sort === this.value));
+      });
+    }
+
+    /** Sort the list the group is for, when its items carry the values. Otherwise the app sorts on `marin-sort`. */
+    sortTarget() {
+      const target = this.option("for");
+      let list = null;
+      try { list = target instanceof Element ? target : target ? document.querySelector(target) : null; } catch { componentWarning(this, `"${target}" is not a selector.`); }
+      const choice = this.choices.find((one) => one.key === this.value);
+      if (!list || !choice) return;
+      const items = [...list.children];
+      const attribute = `data-sort-${choice.by}`;
+      if (!items.length || !items.every((item) => item.hasAttribute(attribute))) return;
+      items.sort((a, b) => choice.order * compareSortValues(a.getAttribute(attribute), b.getAttribute(attribute)));
+      list.append(...items);
+    }
+
+    choose(key) {
+      if (key === this.value) return;
+      this.marinValue = key;
+      this.press();
+      rememberInAddress(this.param, key, this.defaultKey);
+      this.sortTarget();
+      const status = this.querySelector(":scope > .sort-status");
+      if (status) status.textContent = sortMessage(this.labelOf(key));
+      this.dispatchEvent(new CustomEvent("marin-sort", { bubbles: true, detail: { key, label: this.labelOf(key) } }));
+    }
+
+    render() {
+      const choices = this.choices;
+      if (!choices.some((choice) => choice.key === this.marinValue)) this.marinValue = this.defaultKey;
+      const group = document.createElement("div");
+      group.className = "action-group";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", this.option("label") || "Sort");
+      choices.forEach((choice) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "action-button";
+        button.dataset.sort = choice.key;
+        button.setAttribute("aria-label", choice.label);
+        button.title = choice.label;
+        button.setAttribute("aria-pressed", String(choice.key === this.value));
+        button.append(createLucideIcon(choice.icon));
+        button.addEventListener("click", () => this.choose(choice.key));
+        group.append(button);
+      });
+      // The list itself shows the new order; the words are for screen readers.
+      const status = document.createElement("p");
+      status.className = "sort-status visually-hidden";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      this.replaceChildren(...(choices.length ? [group] : []), status);
+      this.dataset.rendered = "true";
+    }
+  }
+
+  if (!customElements.get("marin-sort")) customElements.define("marin-sort", MarinSort);
+  componentDefinitions.push(["marin-sort", MarinSort]);
+
+  /** Draw or update a Sort group from script. `container` is a <marin-sort> to update, or the element to add one to.
+   * Options: choices (keys of the shell's set, or { key, label, icon, by, order } for an app's own), for, field, label,
+   * default, param. */
+  function marinSort(container, options = {}) {
+    const element = container instanceof MarinSort ? container : document.createElement("marin-sort");
+    element.marinOptions = { ...element.marinOptions, ...options };
+    if (element === container) {
+      if (!element.choices.some((choice) => choice.key === element.marinValue) || options.choices) element.marinValue = element.fromAddress();
+      element.render();
+      if (element.marinValue !== element.defaultKey) element.sortTarget();
+    } else container.append(element);
+    return element;
+  }
+  window.marinSort = marinSort;
+
+  // Sortable table columns: a <thead> button.sort-button[data-sort-key="foo"] sorts the tbody's rows by their
+  // data-sort-foo attribute. The first press sorts A to Z (low to high, oldest first), the next the other way. The
+  // header's aria-sort follows, screen readers hear "Sorted by name, A to Z.", the table sends `marin-sort`
+  // ({ key, direction }), and on a page with one sortable table and no <marin-sort> the address keeps it (?sort=name-desc).
+  // A table whose rows carry no values (an app that draws them from its data) is sorted by the app on `marin-sort`.
+  function tableSortWords(button, values, ascending) {
+    const filled = values.filter((value) => value !== "");
+    const type = button?.dataset.sortType
+      || (filled.length && filled.every((value) => /^\d{4}-\d{2}(-\d{2})?/.test(value)) ? "date"
+        : filled.length && filled.every((value) => Number.isFinite(Number(value))) ? "number" : "text");
+    if (type === "date") return ascending ? "oldest first" : "newest first";
+    if (type === "number") return ascending ? "low to high" : "high to low";
+    return ascending ? "A to Z" : "Z to A";
+  }
+
+  const tableSortButtons = (table) => [...table.querySelectorAll("thead button[data-sort-key]")];
+  // The address keeps a table's column only for the one sortable table of a page with no <marin-sort>, so two never share ?sort=.
+  const soleSortableTable = (table) => tableSortButtons(table).length > 0 && !document.querySelector("marin-sort")
+    && [...document.querySelectorAll("table")].filter((one) => tableSortButtons(one).length).length === 1;
+
+  function sortTableRows(table, announce) {
+    const state = table.marinSortState;
+    const buttons = tableSortButtons(table);
+    const tbody = table.querySelector(":scope > tbody");
+    buttons.forEach((button) => button.closest("th")?.setAttribute("aria-sort", button.dataset.sortKey === state.key ? state.direction : "none"));
+    const rows = tbody ? [...tbody.children] : [];
+    const attribute = `data-sort-${state.key}`;
+    const values = rows.length && rows.every((row) => row.hasAttribute(attribute)) ? rows.map((row) => row.getAttribute(attribute)) : null;
+    if (values) {
+      rows.sort((a, b) => {
+        const result = compareSortValues(a.getAttribute(attribute), b.getAttribute(attribute));
+        return state.direction === "ascending" ? result : -result;
+      });
+      tbody.append(...rows);
+    }
+    if (soleSortableTable(table)) rememberInAddress("sort", state.direction === "descending" ? `${state.key}-desc` : state.key, "");
+    // The event goes out on load too (an order from the address), so a table that sorts its own data can follow it.
+    table.dispatchEvent(new CustomEvent("marin-sort", { bubbles: true, detail: { key: state.key, direction: state.direction } }));
+    if (!announce) return;
+    const button = buttons.find((one) => one.dataset.sortKey === state.key);
+    let line = table.marinSortStatus;
+    if (!line?.isConnected) {
+      line = document.createElement("p");
+      line.className = "sort-status visually-hidden";
+      line.setAttribute("role", "status");
+      line.setAttribute("aria-live", "polite");
+      (table.closest(".table-scroll") || table).after(line);
+      table.marinSortStatus = line;
+    }
+    line.textContent = sortMessage(`${(button?.textContent || state.key).trim()}, ${tableSortWords(button, values || [], state.direction === "ascending")}`);
+  }
+
+  /** Wire a table's sort headers (the shell does every table on the page when it loads; call this for one drawn later, or
+   * after drawing its header again: it keeps the column and the direction). `{ reset: true }` forgets them, for a table
+   * drawn again with other data. A table that sorts its own data listens for `marin-sort` before calling this. */
+  function marinSortTable(table, options = {}) {
+    const buttons = tableSortButtons(table);
+    if (!buttons.length) return;
+    if (options.reset && table.marinSortState?.key) {
+      Object.assign(table.marinSortState, { key: null, direction: "ascending" });
+      if (soleSortableTable(table)) rememberInAddress("sort", "", "");
+      buttons.forEach((button) => button.closest("th")?.setAttribute("aria-sort", "none"));
+    }
+    const first = !table.marinSortState;
+    const state = table.marinSortState || (table.marinSortState = { key: null, direction: "ascending" });
+    if (first) {
+      const marked = buttons.find((button) => /^(ascending|descending)$/.test(button.closest("th")?.getAttribute("aria-sort") || ""));
+      if (marked) Object.assign(state, { key: marked.dataset.sortKey, direction: marked.closest("th").getAttribute("aria-sort") });
+      const asked = soleSortableTable(table) ? new URLSearchParams(location.search).get("sort") || "" : "";
+      const key = asked.replace(/-desc$/, "");
+      if (buttons.some((button) => button.dataset.sortKey === key)) {
+        Object.assign(state, { key, direction: asked.endsWith("-desc") ? "descending" : "ascending" });
+        sortTableRows(table, false);
+      }
+      table.addEventListener("click", (event) => {
+        const button = event.target.closest("thead button[data-sort-key]");
+        if (!button || !table.contains(button)) return;
+        const pressed = button.dataset.sortKey;
+        Object.assign(state, { direction: state.key === pressed && state.direction === "ascending" ? "descending" : "ascending", key: pressed });
+        sortTableRows(table, true);
+      });
+    }
+    if (state.key) tableSortButtons(table).forEach((button) => button.closest("th")?.setAttribute("aria-sort", button.dataset.sortKey === state.key ? state.direction : "none"));
+  }
+  window.marinSortTable = marinSortTable;
+  document.querySelectorAll("table").forEach(marinSortTable);
 
   // Every page has actions. A page whose app placed no page group (and has none of the older hand-built ones) gets one
   // below its H1 with Share, Bookmark and Print. An app that draws its page group with script marks <main
