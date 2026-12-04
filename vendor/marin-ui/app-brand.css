@@ -2331,7 +2331,20 @@ mark.search-hit {
   }
 }
 
+/* Print: every page prints as its content and nothing else (Print or save as PDF in the action buttons). The paper
+   leaves off the navigation, the search, the action buttons and their messages, the section anchors and "On this
+   page"; it keeps the title, the text, the lists and the tables in black on white across the page. The browser adds
+   the address, the date and the page numbers. */
 @media print {
+  @page {
+    margin: 2cm 1.8cm;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
   .skip-link,
   .marinos-banner,
   .app-header,
@@ -2342,6 +2355,11 @@ mark.search-hit {
   .app-footer,
   .toc,
   .doc-actions,
+  marin-actions,
+  .action-toolbar,
+  .action-copy-box,
+  .heading-anchor,
+  .app-test-banner,
   .topic-filters,
   .app-inspector-overlay {
     display: none !important;
@@ -2357,9 +2375,45 @@ mark.search-hit {
     display: block;
   }
 
+  main article.content {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  p,
+  li,
+  dd {
+    orphans: 3;
+    widows: 3;
+  }
+
   a {
     color: inherit;
     text-decoration: none;
+  }
+
+  /* Paper has no links: a link to another site shows its address. Links inside the app do not. */
+  main a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
+  mark.search-hit {
+    padding: 0;
+    background: none;
   }
 }
 

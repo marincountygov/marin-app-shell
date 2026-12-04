@@ -82,7 +82,7 @@ def run(page):
     require(page.locator("#dl > svg[data-shell-icon=start]").count() == 1, "Emptying an icon button keeps its icon")
     box = page.locator("#dl svg").bounding_box()
     require(abs(box["width"] - 16) < 1 and abs(box["height"] - 16) < 1, f"Icons are 16 px: {box}")
-    require(page.locator("#dl").bounding_box()["height"] >= 35, "Action buttons are at least 36 px tall")
+    require(page.locator("#dl").bounding_box()["height"] >= 43.9, "Action buttons are at least 44 px tall")
 
     page.hover("#del")
     page.wait_for_timeout(400)  # Pico eases colors in over 0.2 s

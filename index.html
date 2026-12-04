@@ -36,6 +36,7 @@
       <section id="start" class="app-page-heading" data-tab-section="start">
         <p class="demo-kicker">Shell version <strong data-shell-version>loading</strong></p>
         <h2>Shared structure without template migrations</h2>
+        <marin-actions context="page" for="#start" file-name="marin-app-shell" feed="https://github.com/marincountygov/marin-app-shell/releases.atom"></marin-actions>
         <p class="demo-lede">
           Applications vendor a pinned release of this shell. Header, navigation, standard information pages,
           footer, shared styling, and common behavior are generated from a stable component API.
@@ -63,7 +64,7 @@
         <article class="app-card">
           <div class="demo-code-heading">
             <h3>Minimal integration</h3>
-            <button type="button" class="secondary copy-button" data-demo-copy>Copy</button>
+            <marin-actions context="section" for="#integration-example" item="the minimal integration" copy="text" actions="copy"></marin-actions>
           </div>
           <pre><code id="integration-example">&lt;link rel="stylesheet" href="vendor/marinos/marinos.css"&gt;
 &lt;link rel="stylesheet" href="assets/app.css"&gt;
@@ -95,14 +96,42 @@
           <p class="app-help-text">The application loads its own CSS after the shell so app-specific rules remain local.</p>
         </article>
 
+        <section class="app-card" id="actions-demo">
+          <h3>Action buttons</h3>
+          <p>Every group below is one <code>&lt;marin-actions&gt;</code> element. The shell draws the buttons in one order, with the same sizes, spacing, words and messages.</p>
+          <div class="search-results">
+            <h4>A list and its cards</h4>
+            <marin-actions context="results" for="#demo-cards" file-name="demo-apps" actions="copy share bookmark"></marin-actions>
+            <ul id="demo-cards" class="search-results-list">
+              <li class="app-card mm-card"><div class="mm-card__body"><h5 class="mm-card__title"><a href="#start">Marin Docs</a></h5><p class="mm-card__text">Marin County operational information</p></div>
+                <marin-actions context="card" item="Marin Docs" url="https://marincountygov.github.io/marin-docs/"></marin-actions></li>
+              <li class="app-card mm-card"><div class="mm-card__body"><h5 class="mm-card__title"><a href="#start">Marin Pulse</a></h5><p class="mm-card__text">Marin County at a glance</p></div>
+                <marin-actions context="card" item="Marin Pulse" url="https://marincountygov.github.io/marin-pulse/"></marin-actions></li>
+            </ul>
+          </div>
+          <div class="table-block" id="demo-table-block">
+            <h4>A table</h4>
+            <marin-actions context="table" for="#demo-table" expand="#demo-table-block" file-name="demo-releases"></marin-actions>
+            <table id="demo-table"><caption class="visually-hidden">Shell releases</caption>
+              <thead><tr><th scope="col">Release</th><th scope="col">What it added</th></tr></thead>
+              <tbody><tr><td>2.21.0</td><td>Action buttons</td></tr><tr><td>2.20.0</td><td>Link context</td></tr><tr><td>2.19.0</td><td>Steps the app completes</td></tr></tbody>
+            </table>
+          </div>
+          <figure id="demo-image">
+            <marin-actions context="image" for="#demo-image" expand="#demo-image" file-name="shell-icon"></marin-actions>
+            <img src="demo/icon.svg" alt="The Marin App Shell icon, a grid of four squares" width="96" height="96">
+            <figcaption>An image</figcaption>
+          </figure>
+        </section>
+
         <article class="app-card">
           <h3>Distribution contract</h3>
           <p>Run <code>scripts/install.sh</code> to install <code>vendor/marinos/</code> and synchronize the required local fonts. Do not edit vendored files inside an app.</p>
           <dl class="details">
             <dt>Shell release</dt>
-            <dd><code>2.20.0</code></dd>
+            <dd><code>2.21.0</code></dd>
             <dt>Marin UI baseline</dt>
-            <dd><code>1.53.0</code></dd>
+            <dd><code>1.54.0</code></dd>
             <dt>Runtime</dt>
             <dd>Static HTML, CSS, and JavaScript</dd>
             <dt>Rendering</dt>

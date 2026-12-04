@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Unit test of scripts/audit-actions.py: what it lists and what it lets through."""
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+SPEC = importlib.util.spec_from_file_location("audit_actions", Path(__file__).resolve().parents[1] / "scripts/audit-actions.py")
+audit_actions = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(audit_actions)
+
+PAGE = '<html><head><script src="vendor/marinos/marinos.js" defer></script></head><body><main id="main">{}</main></body></html>'
+
+
+class AuditActionsTests(unittest.TestCase):
+    def audit(self, html: str = "", js: str = "", css: str = "") -> list:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "index.html").write_text(html)
+            (root / "app.js").write_text(js)
+            (root / "app.css").write_text(css)
+            return [problem for _, _, problem in audit_actions.audit(root)]
+
+    def test_a_page_with_its_group_passes(self):
+        self.assertEqual(self.audit(PAGE.format('<h1>Roads</h1><marin-actions context="page" for="main"></marin-actions>')), [])
+        self.assertEqual(self.audit(PAGE.format('<h1>Roads</h1><marin-actions></marin-actions>')), [])
+
+    def test_a_page_without_a_group_is_listed(self):
+        found = self.audit(PAGE.format("<h1>Roads</h1>"))
+        self.assertEqual(len(found), 1)
+        self.assertIn("no page actions", found[0])
+
+    def test_a_page_that_draws_its_group_in_script_passes(self):
+        html = '<script src="vendor/marinos/marinos.js"></script><main id="main" data-page-actions="script"><h1>Roads</h1></main>'
+        self.assertEqual(self.audit(html), [])
+
+    def test_hand_built_pieces_are_listed(self):
+        html = PAGE.format('<marin-actions></marin-actions>'
+                           '<button class="action-button" data-action="share">Link</button>'
+                           '<button class="copy-button" data-copy-value="1">Copy</button>'
+                           '<div class="doc-actions" data-formats-for="main"></div>'
+                           '<button class="action-button" data-fullscreen-target="#t">Full</button>'
+                           '<div class="action-group action-group--spaced"></div>')
+        found = self.audit(html)
+        for words in ("Copy link", ".copy-button", "Copy or Download menu", "Fullscreen", "action-group--spaced"):
+            self.assertTrue(any(words in problem for problem in found), f"{words} not listed: {found}")
+
+    def test_script_that_prints_shares_or_expands_is_listed(self):
+        js = "window.print();\nnavigator.share({ url });\nel.requestFullscreen();\nstatus.textContent = 'Link copied.';\n"
+        found = self.audit(js=js)
+        self.assertEqual(len(found), 4, found)
+
+    def test_bookmark_tricks_and_grey_rss_are_listed(self):
+        js = "window.external.AddFavorite(url, title);\nlocalStorage.setItem('bookmarks', x);\nrssLink.setAttribute('aria-disabled', 'true');\n"
+        self.assertEqual(len(self.audit(js=js)), 3)
+        self.assertEqual(len(self.audit(PAGE.format('<marin-actions></marin-actions><a id="rss-feed" aria-disabled="true">RSS</a>'))), 1)
+
+    def test_print_as_a_menu_item_is_listed(self):
+        found = self.audit(PAGE.format('<marin-actions></marin-actions><button data-button-kind="menu-item">Print or save as PDF</button>'))
+        self.assertTrue(any("Print" in problem for problem in found))
+
+    def test_css_that_resizes_action_buttons_is_listed(self):
+        self.assertEqual(len(self.audit(css=".tools .action-button { min-height: 2rem; }")), 1)
+        self.assertEqual(self.audit(css=".tools .action-button { color: red; }"), [])
+
+    def test_unknown_context_and_action_are_listed(self):
+        found = self.audit(PAGE.format('<marin-actions context="page"></marin-actions><marin-actions context="box" actions="copy fax"></marin-actions>'))
+        self.assertEqual(found, ['<marin-actions> has an unknown context "box"', '<marin-actions> has an unknown action "fax"'])
+
+    def test_comments_and_allowed_lines_are_skipped(self):
+        js = "// window.print();\n/* navigator.share() */\nwindow.print(); // audit-actions: allow\n"
+        self.assertEqual(self.audit(js=js), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

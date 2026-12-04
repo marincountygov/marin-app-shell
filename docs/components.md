@@ -289,14 +289,102 @@ Name the panel with its visible heading, not a hidden label: put `<div class="se
 
 ## Action buttons
 
-A secondary button that does something other than submit a form (Copy, Link, CSV, RSS, Reset, PNG download) uses `.action-button`: an icon, with or without a short visible label ("Copy text", "Download HTML"), no fill, muted, with a visible border that turns accent when pointed at (inside an `.action-group` the buttons share the group's border instead), the same quiet look as the `.copy-button` on a listing. Name it with `aria-label` and `title`. Only a button that submits a form is solid blue or dark. Pressed state is `aria-pressed="true"`; an inert link is `aria-disabled="true"`.
+Every Copy, Download, Share, Bookmark, Print, RSS and Expand button is drawn by `<marin-actions>` (App Shell 2.21.0 and later). The app says what it wants and what it acts on; the shell draws the buttons, menus, words, messages, spacing and keyboard behavior. Do not write these buttons by hand. The rules (where each group goes and what it shows) are "Action buttons" in Marin UI's `docs/components.md` and `marin-digital-standards/product-design/interaction-design.md`.
+
+```html
+<h1>Road maintenance</h1>
+<marin-actions context="page" for="article.content" file-name="road-maintenance"></marin-actions>
+
+<div class="table-block" id="miles">
+  <marin-actions context="table" for="#miles-table" expand="#miles" file-name="miles-paved"></marin-actions>
+  <table id="miles-table">…</table>
+</div>
+```
+
+**The order is always** Copy, Download, Share, Bookmark, Print, RSS, Expand, whatever order `actions` lists them in.
+
+| Attribute | What it does |
+|---|---|
+| `context` | `page` (default), `results`, `card`, `table`, `chart`, `image`, `presentation`, `map`, `section` or `event`. Picks the actions, the formats, the size and the name of the group. An unknown value is a console warning and reads as `page`. |
+| `actions` | Which actions to show, in any order (`"copy share"`). Leave it out for the context's own list. An unknown name is a console warning and is left out. |
+| `for` | A selector (or, from script, an element) for what Copy and Download read. A card and a section default to the card or section the group is in. |
+| `copy`, `download` | The formats, in order (`download="csv json"`). Leave them out for the context's own. |
+| `expand` | Shows Expand. The value is a selector for what opens (the group and what it acts on together, so the buttons stay above it); empty means the group's parent. |
+| `feed` | The address of an RSS feed. Shows RSS. |
+| `item` | The name of the thing a card or section acts on. It goes into every button's name ("Copy Road maintenance, choose a format") and every message ("Link to Road maintenance copied."), and the group is named "Actions for Road maintenance". |
+| `url`, `share-title` | What Share sends: the address (default: this page's, or for a section, this page's with the section's id) and the email subject (default: `item`, then the page title). |
+| `file-name` | The name of downloaded files, without the extension (default: from `item` or the H1). |
+| `label` | The group's name for screen readers, when the default does not say enough. |
+| `skip` | A selector for parts of `for` to leave out of Copy and Download, as `data-formats-skip` does. |
+
+**What each context shows.** A button whose action has nothing to act on is left out, never greyed out: no `for` (or no format it can make), no Copy or Download; no `feed`, no RSS; no `expand`, no Expand. Bookmark is not on a card or a section (a browser bookmark is for the page that is open).
+
+| Context | Actions | Copy formats | Download formats | Words beside icons |
+|---|---|---|---|---|
+| page | Copy, Download, Share, Bookmark, Print, RSS, Expand | Text, HTML, Markdown | Text, HTML, Markdown | Yes, at 768 px and wider |
+| results | Copy, Download, Share, Bookmark, RSS, Expand | Text, HTML, Markdown | CSV, JSON | Yes, at 768 px and wider |
+| card | Copy, Share | Text, HTML, Markdown | none | No |
+| table | Copy, Download, Expand | Text (tab-separated), HTML, Markdown | CSV, JSON | No |
+| chart | Copy, Download, Expand | Image, Text | PNG, SVG, CSV | No |
+| image | Copy, Download, Expand | Image | Original file | No |
+| presentation | Copy, Download, Print, Expand | Text, Markdown | HTML | No |
+| map | Copy, Download, Expand | Text | CSV, GeoJSON | No |
+| section | Copy, Share | Text, HTML, Markdown | none | No |
+| event | Copy, Download | Text | Calendar file | No |
+
+**Formats the shell makes itself** from the element `for` names: Text, HTML and Markdown from its content (`marinContentFormats`); tab-separated Text, CSV and JSON from a table in it; Image and PNG from a canvas or image in it; SVG from an SVG in it; the original file of an image in it. Any other format (a results CSV, a chart's data, Citation, a calendar file, GeoJSON), or a replacement for one of these, comes from the app through `formats`. One format is a plain button named for it ("Copy image", "Download PNG"); several are a menu.
+
+**From script,** `marinActions(container, options)` adds a group to `container` (or updates the `<marin-actions>` it is given) and returns it. The options are the attributes in camel case (`context`, `for`, `item`, `url`, `shareTitle`, `fileName`, `feed`, `expand`, `label`, `actions`, `copy`, `download`, `skip`), with elements where a selector would go, and `formats`: an object of format name to a string, a Blob, or a function that returns one (or a promise of one). `formats["copy:extra"]` and `formats["download:extra"]` add formats to the end of the context's own list.
+
+```js
+marinActions(card, { context: "card", item: record.name, url: record.href });
+marinActions(section, {
+  context: "section", item: "24.3",
+  formats: { citation: () => citationFor("24-3"), "copy:extra": ["citation"] },
+});
+marinActions(toolbar, { context: "results", for: list, fileName: "contracts",
+  formats: { csv: () => toCsv(filtered), json: () => JSON.stringify(filtered) } });
+```
+
+A group re-draws when one of its attributes changes or `formats` is set. A group whose content is not there yet is added (or given its `for`) once the content is.
+
+**Every page has a page group** directly below its H1 (after a `.doc-updated` or `.doc-description` line right under it). When a page loads with none, and with none of the older hand-built ones, the shell adds one with Share, Bookmark and Print; without an H1 in `main`, it goes at the top of `main`. An app that draws its page group with script marks `<main data-page-actions="script">` so the shell does not add one first.
+
+**What each action does.**
+
+- **Copy** copies the chosen format. Text from content is rich text for pasting into a visual editor, with the HTML beside it; the other formats are their source.
+- **Download** saves `{file-name}.{extension}` through `marinDownload`; a CSV is UTF-8 with a byte-order mark.
+- **Share** is a menu: **Copy link** (the address, which already holds filters, sort and layout), **Email** (a `mailto:` link with the title as the subject and the address as the body), and on a touch screen whose browser has one, **More ways to share** (the phone's own share sheet).
+- **Bookmark** tells the person how to bookmark the page in the browser they are using: "Press Command and D to bookmark this page." on a Mac, "Press Control and D…" on Windows, Linux and ChromeOS, "Tap Share, then Add Bookmark." on an iPhone or iPad, "Tap the menu, then the star." on Android, and "Use your browser's menu to bookmark this page." otherwise. No browser lets a page add a bookmark itself, and the app saves nothing. The bookmark's name is the page's title, so the title names the page first.
+- **Print** opens the browser's print dialog (Print or save as PDF). Marin UI's print styles leave the navigation, the action buttons and their messages off the paper.
+- **RSS** is a link to the feed that opens in a new tab and says so.
+- **Expand** opens what `expand` names at the size of the screen, with the browser's fullscreen where there is one and covering the page where there is not. While open it is a modal dialog named "Fullscreen: {its caption or heading}", Tab stays inside, Escape closes it (after closing an open menu inside it), focus returns to the button, and the button reads "Exit fullscreen" with the `minimize` icon. Only one thing is open at a time.
+
+**Messages.** Each group has a status line beside its buttons that everyone sees and screen readers hear. A success goes to a polite status (`role="status"`); a failure goes to an alert (`role="alert"`), read at once, with the `circle-alert` icon and its words. A message stays until the next action in that group. A card's messages go to the status line of its list's `results` group (or the page group) and name the item. When something is written to the console for whoever fixes it, it starts with `[Marin App Shell]`.
+
+| Action | Success | Failure |
+|---|---|---|
+| Copy | Copied as text. / Copied as HTML. / Copied as Markdown. / Image copied. / Citation copied. | Couldn't copy. Select the text below and copy it yourself. (The text shows in a box, selected, with focus on it.) For an image: Couldn't copy the image. Download it instead. |
+| Download | CSV file downloaded. (and so on for each format) / File downloaded. | Couldn't download the file. Try again, or use Copy instead. |
+| Copy link | Link copied. / Link to {item} copied. | Couldn't copy the link. Select it below and copy it yourself. (The link shows in a box.) |
+| Email | Opening your email app. If nothing opened, use Copy link. | |
+| More ways to share | (the phone's sheet opens; nothing said, and nothing said if the person closes it) | Couldn't open sharing. Link copied instead. |
+| Bookmark | The steps for the device | |
+| Print | (the dialog opens; nothing said) | Couldn't open printing. Use your browser's Print command. |
+| Expand | Fullscreen. Press Escape to exit. / Exited fullscreen. | |
+
+**Spacing and size.** Every button stands on its own with its own border, at least 44 by 44 pixels (`--action-size`), at least 8 pixels from the next side to side and between rows (`--action-gap`), with 16 pixels between groups in a toolbar (`--action-group-gap`) and 6 pixels between an icon and its word. The focus ring sits 2 pixels outside the button. Menu items are 44 pixels high. Pico's joined `role="group"` look (buttons pulled together, inner corners square) is undone for `.action-group`. An app does not change these sizes; `audit-actions.py` lists CSS that does.
+
+**Keyboard.** Every action is a real button or link in the Tab order. A menu opens with Enter, Space or Down (Up opens it at the last item); Up, Down, Home and End move between its items; Escape closes it and puts focus back on its button; choosing an item closes the menu and keeps focus on its button. A menu never opens on hover. No single-key shortcuts.
+
+The older pieces keep working until every app has moved: `.action-toolbar` and `.action-group` for other buttons (Sort, layout, Previous and Next), and for one more minor release `data-action="share"`, `[data-copy-value]`, `.doc-actions` with `data-formats-for`, and `marinFormatMenus`. `action-group--spaced` is no longer needed (every group is spaced) and has no styles of its own. `.action-button` is still the class for any other quiet button.
 
 ```html
 <div class="action-toolbar">
-  <div class="action-group" role="group" aria-label="Page actions">
-    <button type="button" class="action-button" aria-label="Copy" title="Copy"><svg aria-hidden="true" viewBox="0 0 24 24">…</svg></button>
-    <button type="button" class="action-button" aria-label="Copy link" title="Copy link"><svg aria-hidden="true" viewBox="0 0 24 24">…</svg></button>
+  <div class="action-group" role="group" aria-label="Sort">
+    <button type="button" class="action-button" data-icon="arrow-down-a-z" aria-pressed="true" aria-label="Name, A to Z" title="Name, A to Z"></button>
   </div>
+  <marin-actions context="results" for=".search-results-list" file-name="engagements"></marin-actions>
   <div class="action-search" role="search" aria-label="Search engagements">
     <label class="visually-hidden" for="filter-search">Search</label>
     <input type="search" id="filter-search" placeholder="Search engagements…">
@@ -304,7 +392,11 @@ A secondary button that does something other than submit a form (Copy, Link, CSV
 </div>
 ```
 
-A group whose buttons are all `hidden` hides itself. Add `action-group--spaced` for controls pressed often or on touch, such as Previous and Next: the buttons become separate, bordered, 44 px targets with a gap, so people with limited fine motor control or wide fingers can press the right one. The label of `.action-search` stays in the markup, visually hidden, so the field keeps its name.
+A group whose buttons are all `hidden` hides itself. The label of `.action-search` stays in the markup, visually hidden, so the field keeps its name.
+
+### Auditing action buttons
+
+`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `data-copy-format`, `data-download-format`, `data-formats-for`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
 
 ## Icons for buttons
 
@@ -324,7 +416,7 @@ Write `data-icon="name"` on a button (or any element) and the shell draws that b
 - **Sort headers.** `.sort-button` inside a `th` that carries `aria-sort`; the arrow follows the attribute.
 - **Dialog buttons.** `.dialog-actions` right-aligns quiet word buttons (`.action-button`) and at most one solid button, the one that submits.
 - **Step list.** An app whose whole workflow is a sequence of steps lists them in the collapsible left column and shows one step at a time: `nav.steps[data-steps]` in `.search-sidebar`, one `section.step` per link, the toggle labeled with `data-filter-label="Steps"`, and `.steps-progress` as the first child of `.search-results` (App Shell 2.5.0 and later). Put `data-filter-column-exempt="steps"` on the `aside` so `audit-filter-column.py` does not list it as a hand-written filter column, and run `python3 vendor/marinos/audit-steps.py . --fail` in the app's check (and `audit-cards.py` for cards, "Cards" in Marin UI's `docs/components.md`): it lists a hand-written step list, hand-written Previous and Next buttons and the app's own `aria-current="step"` code. The shell ends every step with Previous and Next buttons (write none), marks the current link `aria-current="step"`, writes "Completed", "Current" or "Up next" under each step, sets the page title to "App: Analyze (step 2 of 6)", describes the step heading by its position, builds "Step 2 of 6: Analyze" with a progress bar and the "On this page" list from the step's `.step-box` headings (`[data-steps-toc]`), and shows the buttons. The full markup, the rules and the event are in Marin UI's `docs/components.md`, "Steps layout". A short flow inside one feature uses a row of `.tab-button` items above the content.
-- **Step flow.** In a step-by-step flow, Next is the main action: `<button type="button" class="primary" data-icon-end="arrow-right">Next: coverage</button>`. Keep the words, name the next step in lowercase, and let the shell draw the arrow. Previous sits to its left as a quiet icon button, the same as Copy, Print and Download: `<button type="button" class="action-button" data-icon="arrow-left" aria-label="Previous: details" title="Previous: details"></button>`, 44 px square. The first step has no Previous and the last has no Next. The shell sizes the arrow at 1rem beside the words (App Shell 1.23.0 and later); an app on an older release sizes it itself.
+- **Step flow.** In a step-by-step flow, Next is the main action: `<button type="button" class="primary" data-icon-end="arrow-right">Next: coverage</button>`. Keep the words, name the next step in lowercase, and let the shell draw the arrow. Previous sits to its left as a quiet icon button: `<button type="button" class="action-button" data-icon="arrow-left" aria-label="Previous: details" title="Previous: details"></button>`, 44 px square. The first step has no Previous and the last has no Next. The shell sizes the arrow at 1rem beside the words (App Shell 1.23.0 and later); an app on an older release sizes it itself.
 - **Danger.** Add `.is-danger` to an `.action-button` that deletes or discards: it turns red on hover and focus.
 - **Menu button.** An icon `.action-button.menu-toggle` with `aria-expanded` and `aria-controls`, and the shell's caret (`.menu-toggle__caret`), opens a `.menu-panel`.
 
@@ -370,7 +462,7 @@ Apps call these helpers (App Shell 1.21.0 and later) instead of writing their ow
 </div>
 ```
 
-A menu built after the page loads is wired by `marinFormatMenus` (or `marinWireMenus(container)`). A page whose content is data (a note, a report) builds its own three strings and calls `marinFormatMenus(container, () => ({ text, html, markdown }), { fileName, status, onFail })`; `onFail(text)` is called when a copy fails, so the app can show that text in a box for the person to copy by hand. Every Copy button, including the one on a card, offers these three formats; the one button that copies a link is **Copy link**, a lone icon button with the `link` icon (`data-action="share"`).
+A menu built after the page loads is wired by `marinFormatMenus` (or `marinWireMenus(container)`). A page whose content is data (a note, a report) builds its own three strings and calls `marinFormatMenus(container, () => ({ text, html, markdown }), { fileName, status, onFail })`; `onFail(text)` is called when a copy fails, so the app can show that text in a box for the person to copy by hand. Every Copy button, including the one on a card, offers these three formats. `<marin-actions>` ("Action buttons") draws Copy and Download from them; the address is copied by Share's **Copy link**.
 
 **Rich copy puts exactly the HTML you give it on the clipboard.** Do not copy a rendered element (a hidden `contenteditable` that you select and `execCommand("copy")`): the browser then adds this page's fonts, sizes, colors and bold weights as inline styles, and a CMS turns a bold heading into `<strong>`. Build clean HTML (`h2`, `p`, `ul`, `li`, `a`, no classes, no styles) and pass it to `marinCopyRich`. `marinCopyRich` uses the browser's copy event, which puts exactly the HTML you give it on the clipboard (the asynchronous Clipboard API sanitizes HTML, and one app found a title losing its link that way), then falls back to the asynchronous Clipboard API. When both fail, show the text in a box for the person to copy by hand. Show the result in the page's status line ("Copied.") and say nothing when nothing was wrong.
 
