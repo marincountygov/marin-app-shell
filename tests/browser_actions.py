@@ -154,6 +154,8 @@ def run(page):
     copy.click()
     page.click("#page-group .menu-panel button[data-format=markdown]")
     page.wait_for_function("document.querySelector('#page-group .action-status').textContent === 'Copied as Markdown.'")
+    copied = page.evaluate("navigator.clipboard.readText()")
+    require("Keeps County roads" in copied and "Bookmark" not in copied and "Copied as" not in copied, f"Copied content leaves out the action buttons and their messages: {copied[:200]}")
     require(page.evaluate("document.activeElement.dataset.marinAction") == "copy", "Focus returns to the menu button after an item")
     page.evaluate("navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); document.execCommand = () => false")
     copy.click()

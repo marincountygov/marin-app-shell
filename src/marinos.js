@@ -2473,10 +2473,10 @@
   // of ordinary headings, paragraphs, lists, tables and links, marinContentFormats(root) reads them from the page. The
   // output is clean (no classes, styles or scripts), so it pastes into a CMS or Word without the page's look. A page whose
   // content is data (a note, a report) builds its own three strings and passes them to marinFormatMenus.
-  const FORMAT_SKIP = ".doc-actions, .doc-updated, .heading-anchor, script, style, nav, [data-no-copy]";
+  const FORMAT_SKIP = "marin-actions, .doc-actions, .doc-updated, .heading-anchor, script, style, nav, [data-no-copy]";
 
   /** { text, html, markdown } of `root`. `extraSkip` is a selector for parts to leave out (the shell already leaves out
-   * .doc-actions, .doc-updated, .heading-anchor, nav, script, style and [data-no-copy]). */
+   * <marin-actions>, .doc-actions, .doc-updated, .heading-anchor, nav, script, style and [data-no-copy]). */
   function contentFormats(root, extraSkip) {
     const SKIP = extraSkip ? `${FORMAT_SKIP}, ${extraSkip}` : FORMAT_SKIP;
     const BLOCKS = new Set(["H1", "H2", "H3", "H4", "H5", "H6", "P", "UL", "OL", "TABLE", "DL", "BLOCKQUOTE", "PRE", "DIV", "SECTION", "ASIDE"]);
@@ -3448,7 +3448,7 @@
     if (!hit || hit.path !== location.pathname || !Array.isArray(hit.terms) || !hit.terms.length || Date.now() - hit.at > 120000) return;
     const root = document.querySelector("[data-search-highlight]") || document.getElementById("start") || document.getElementById("main");
     if (!root) return;
-    const skip = "script, style, nav, aside, .doc-actions, .doc-pager, mark, [data-no-copy], search, template";
+    const skip = "script, style, nav, aside, marin-actions, .doc-actions, .doc-pager, mark, [data-no-copy], search, template";
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.parentElement && !n.parentElement.closest(skip) && n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
     });

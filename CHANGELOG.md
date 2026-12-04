@@ -2,7 +2,8 @@
 
 ## 2.21.2 - 2026-12-04
 - An app's own format for `<marin-actions>` can be described as `{ label, as, fileName, make }`: its words in the menu ("CSV, Programs", "JSON (whole guide)"), the kind it is for its file extension and message, and its own file name. Why: Marin Docs, Pulse and Budget offer two of the same kind in one menu (a CSV for each table, the JSON of a page and of a whole guide), which the format name alone could not tell apart.
-- `tests/browser_actions.py` checks a described format's words, file name and message.
+- Copy and Download of a page's content, and the marking of searched words, leave out `<marin-actions>`. Why: with words beside the icons, a page's copied text began with "Copy Download Share Bookmark Print" and its last message.
+- `tests/browser_actions.py` checks a described format's words, file name and message, and that copied content has no button words.
 
 ## 2.21.1 - 2026-12-04
 - Take Marin UI 1.54.1: every tinted state meets WCAG 2.2 AAA contrast (7:1) from one tint. Focused and hovered menu items, the current app tab, topic and step, and the Beta badge were 6.5:1 (Beta 5:1 in light mode); the Alpha and Live badges were 6.7:1 and 5.3:1. `--app-tint`, `--app-tint-soft` and a stronger `--app-accent-on-tint` now carry them all.
