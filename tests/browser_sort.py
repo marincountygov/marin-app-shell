@@ -202,6 +202,16 @@ def run_table(page):
     require(page.locator("#late th").get_attribute("aria-sort") == "ascending", "A header drawn again keeps its column")
     page.click("#late .sort-button")
     require(page.get_attribute("#late", "data-sorted-by") == "count descending", "and its direction")
+    page.evaluate("marinSortTable(document.getElementById('late'), { reset: true })")
+    require(page.locator("#late th").get_attribute("aria-sort") == "none", "reset forgets the column")
+    page.click("#late .sort-button")
+    require(page.get_attribute("#late", "data-sorted-by") == "count ascending", "and the direction")
+
+    # An order from the address reaches a table that sorts its own data.
+    page.goto(f"{ORIGIN}/table/?sort=opened-desc")
+    page.wait_for_selector("#t .sort-button")
+    require(page.evaluate("window.sortEvents") == [{"key": "opened", "direction": "descending"}], "The event comes on load from the address")
+    require(page.locator(".sort-status").count() == 0, "but nothing is said")
 
 
 def main():

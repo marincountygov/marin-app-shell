@@ -3542,6 +3542,8 @@
       tbody.append(...rows);
     }
     if (soleSortableTable(table)) rememberInAddress("sort", state.direction === "descending" ? `${state.key}-desc` : state.key, "");
+    // The event goes out on load too (an order from the address), so a table that sorts its own data can follow it.
+    table.dispatchEvent(new CustomEvent("marin-sort", { bubbles: true, detail: { key: state.key, direction: state.direction } }));
     if (!announce) return;
     const button = buttons.find((one) => one.dataset.sortKey === state.key);
     let line = table.marinSortStatus;
@@ -3554,14 +3556,19 @@
       table.marinSortStatus = line;
     }
     line.textContent = sortMessage(`${(button?.textContent || state.key).trim()}, ${tableSortWords(button, values || [], state.direction === "ascending")}`);
-    table.dispatchEvent(new CustomEvent("marin-sort", { bubbles: true, detail: { key: state.key, direction: state.direction } }));
   }
 
   /** Wire a table's sort headers (the shell does every table on the page when it loads; call this for one drawn later, or
-   * after drawing its header again: it keeps the column and the direction). */
-  function marinSortTable(table) {
+   * after drawing its header again: it keeps the column and the direction). `{ reset: true }` forgets them, for a table
+   * drawn again with other data. A table that sorts its own data listens for `marin-sort` before calling this. */
+  function marinSortTable(table, options = {}) {
     const buttons = tableSortButtons(table);
     if (!buttons.length) return;
+    if (options.reset && table.marinSortState?.key) {
+      Object.assign(table.marinSortState, { key: null, direction: "ascending" });
+      if (soleSortableTable(table)) rememberInAddress("sort", "", "");
+      buttons.forEach((button) => button.closest("th")?.setAttribute("aria-sort", "none"));
+    }
     const first = !table.marinSortState;
     const state = table.marinSortState || (table.marinSortState = { key: null, direction: "ascending" });
     if (first) {
