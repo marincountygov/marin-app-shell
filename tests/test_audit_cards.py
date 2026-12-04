@@ -44,8 +44,8 @@ class AuditCardsTests(unittest.TestCase):
     def test_a_part_of_a_card_may_have_a_surface(self):
         self.assertEqual(self.audit(".logo-card__preview { border: 1px solid #ccc; background: #fafafa; }"), [])
 
-    def test_the_learn_editor_is_left_out(self):
-        self.assertEqual(self.audit(".editor-task-card { border: 1px solid #ccc; padding: 1.5rem; }"), [])
+    def test_an_editor_card_is_not_left_out(self):
+        self.assertEqual(len(self.audit(".editor-task-card { border: 1px solid #ccc; padding: 1.5rem; }")), 1)
 
     def test_an_exempt_comment_lets_a_rule_stay(self):
         self.assertEqual(self.audit("/* audit-cards: exempt (a brand's own logo card) */\n.logo-card { border: 1px solid #ccc; }"), [])

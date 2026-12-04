@@ -273,8 +273,8 @@
       "sha256": "7d9e9ed92ca27e78b64526c635301bb49f5302c0281bb71fe6dbe4b0aacaaba8"
     },
     "audit-cards.py": {
-      "bytes": 4898,
-      "sha256": "eee6d9d56e4480bc96a5b1a6231daa1d800697a4a91bd1e0db0d5fafed6b3a1d"
+      "bytes": 4733,
+      "sha256": "e7a6dfc414e77a764c92e8562d3114f6e2876841841b955b103696fdcc17750b"
     },
     "audit-filter-column.py": {
       "bytes": 10522,
