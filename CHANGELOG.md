@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.2 - 2026-12-04
+- An app's own format for `<marin-actions>` can be described as `{ label, as, fileName, make }`: its words in the menu ("CSV, Programs", "JSON (whole guide)"), the kind it is for its file extension and message, and its own file name. Why: Marin Docs, Pulse and Budget offer two of the same kind in one menu (a CSV for each table, the JSON of a page and of a whole guide), which the format name alone could not tell apart.
+- `tests/browser_actions.py` checks a described format's words, file name and message.
+
 ## 2.21.1 - 2026-12-04
 - Take Marin UI 1.54.1: every tinted state meets WCAG 2.2 AAA contrast (7:1) from one tint. Focused and hovered menu items, the current app tab, topic and step, and the Beta badge were 6.5:1 (Beta 5:1 in light mode); the Alpha and Live badges were 6.7:1 and 5.3:1. `--app-tint`, `--app-tint-soft` and a stronger `--app-accent-on-tint` now carry them all.
 - Pressed action buttons and chips, and hovered buttons in a group, use `--app-tint` and `--app-tint-soft` instead of mixing their own tint. `tests/test_contrast_tokens.py` fails a rule that mixes its own.

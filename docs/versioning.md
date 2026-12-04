@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.21.2 lets an app describe its own action formats (`{ label, as, fileName, make }`) without changing anything an existing app relies on.
+
 Version 2.21.1 takes Marin UI 1.54.1: every tinted state (focused and hovered menu items, pressed buttons and chips, the current tab, topic and step, the status badges) meets 7:1, and every `.menu` closes when focus leaves it. An app that mixed its own accent tint uses `var(--app-tint)` or `var(--app-tint-soft)` instead.
 
 Version 2.21.0 takes Marin UI 1.54.0 and adds `<marin-actions>` and `marinActions`, which draw every Copy, Download, Share, Bookmark, Print, RSS and Expand button. Every page now has an action group below its H1: the shell adds one with Share, Bookmark and Print to a page that has none (and none of the older hand-built ones). Every `.action-group` now shows separate 44-pixel buttons 8 pixels apart instead of one joined bar, and `.action-button` is 44 pixels tall (it was 36). The older pieces (`data-action="share"`, `[data-copy-value]`, `.doc-actions` with `data-formats-for`, `marinFormatMenus`) keep working until the next minor release. An app adds `python3 vendor/marinos/audit-actions.py . --fail` to `scripts/check.sh` and moves what it lists to `<marin-actions>`; an app that draws its page group with script marks `<main data-page-actions="script">`.

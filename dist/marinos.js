@@ -6,7 +6,7 @@
     return;
   }
 
-  const SHELL_VERSION = "2.21.1";
+  const SHELL_VERSION = "2.21.2";
   const MARIN_UI_VERSION = "1.54.1";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
@@ -3014,7 +3014,24 @@
       return list.filter((format) => format in this.formats || BUILT_IN_FORMATS[format]?.has(root));
     }
 
+    /** An app's own format can be described: { label, as, fileName, make }. `label` is its words in the menu ("CSV, Programs"),
+     * `as` the kind it is (csv, json…) for its file extension and message, `fileName` its file's name without the extension. */
+    described(format) {
+      const own = this.formats[format];
+      return own && typeof own === "object" && !(own instanceof Blob) && typeof own.make === "function" ? own : null;
+    }
+
+    kindOf(format) {
+      return this.described(format)?.as || format;
+    }
+
+    labelOf(format) {
+      return this.described(format)?.label || ACTION_FORMATS[format]?.label || format;
+    }
+
     async produce(format) {
+      const described = this.described(format);
+      if (described) return described.make(format);
       const own = this.formats[format];
       if (own !== undefined) return typeof own === "function" ? own(format) : own;
       return BUILT_IN_FORMATS[format].make(this.target, this.option("skip"));
@@ -3090,7 +3107,8 @@
       const item = this.item;
       const named = (verb, rest = "") => (item ? `${verb} ${item}${rest}` : `${verb}${rest}`);
       // One format: a plain button named for it ("Copy image", "Download PNG"; on a card "Copy Road maintenance as text").
-      const single = (verb, format) => (item ? `${verb} ${item} as ${formatWord(format)}` : `${verb} ${formatWord(format)}`);
+      const word = (format) => (this.described(format) ? this.labelOf(format) : formatWord(format));
+      const single = (verb, format) => (item ? `${verb} ${item} as ${word(format)}` : `${verb} ${word(format)}`);
 
       const group = document.createElement("div");
       group.className = "action-group";
@@ -3148,7 +3166,7 @@
             group.append(only);
           } else {
             group.append(menu("copy", "Copy", named("Copy", ", choose a format"), "copy",
-              copyFormats.map((format) => menuItem(ACTION_FORMATS[format]?.label || format, run(format), { "data-format": format }))));
+              copyFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "download") {
           const run = (format) => () => this.download(format, copyFormats.length > 0);
@@ -3159,7 +3177,7 @@
             group.append(only);
           } else {
             group.append(menu("download", "Download", named("Download", ", choose a format"), "download",
-              downloadFormats.map((format) => menuItem(ACTION_FORMATS[format]?.label || format, run(format), { "data-format": format }))));
+              downloadFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "share") {
           const items = [menuItem("Copy link", () => this.copyLink(), { "data-share": "link" })];
@@ -3236,14 +3254,15 @@
       group.querySelectorAll(".menu").forEach(wireMenu);
     }
 
-    async copy(format) {
+    async copy(name) {
       this.clearMessages();
       const item = this.item;
+      const format = this.kindOf(name);
       let content;
       try {
-        content = await this.produce(format);
+        content = await this.produce(name);
       } catch (error) {
-        console.error(`[Marin App Shell] Copy ${format}:`, error);
+        console.error(`[Marin App Shell] Copy ${name}:`, error);
         content = null;
       }
       if (format === "image") {
@@ -3266,7 +3285,7 @@
       }
       const text = String(content);
       let copied;
-      if (format === "text") {
+      if (format === "text" && name === "text") {
         const own = this.formats.html;
         const html = own !== undefined ? String(typeof own === "function" ? await own("html") : own) : this.target ? contentFormats(this.target, this.option("skip")).html : text;
         copied = await copyRich(text, html);
@@ -3277,12 +3296,13 @@
       else this.fail(ACTION_MESSAGES.copyFailed, text);
     }
 
-    async download(format, canCopy) {
+    async download(given, canCopy) {
       this.clearMessages();
+      const format = this.kindOf(given);
       try {
-        const content = await this.produce(format);
+        const content = await this.produce(given);
         if (content == null) throw new Error("Nothing to download.");
-        let name = `${this.fileName}.${ACTION_FORMATS[format]?.ext || format}`;
+        let name = `${this.described(given)?.fileName || this.fileName}.${ACTION_FORMATS[format]?.ext || format}`;
         if (format === "original") {
           const source = imageOf(this.target);
           name = decodeURIComponent((source?.currentSrc || source?.src || "").split(/[?#]/)[0].split("/").pop() || "") || this.fileName;
@@ -3290,7 +3310,7 @@
         downloadFile({ content, name, type: content instanceof Blob ? content.type || undefined : undefined });
         this.say(ACTION_MESSAGES.downloaded(format));
       } catch (error) {
-        console.error(`[Marin App Shell] Download ${format}:`, error);
+        console.error(`[Marin App Shell] Download ${given}:`, error);
         this.fail(ACTION_MESSAGES.downloadFailed(canCopy));
       }
     }
@@ -3321,7 +3341,8 @@
 
   /** Draw or update a group of action buttons from script. `container` is a <marin-actions> to update, or the element
    * to add one to. Options: context, for (element or selector), item, url, shareTitle, fileName, feed, expand (element
-   * or selector), label, actions, copy, download (lists), formats ({ csv: () => …, "copy:extra": ["citation"] }). */
+   * or selector), label, actions, copy, download (lists), formats ({ csv: () => …, "copy:extra": ["citation"] }; a format may be
+   * described as { label, as, fileName, make }). */
   function marinActions(container, options = {}) {
     const element = container instanceof MarinActions ? container : document.createElement("marin-actions");
     element.marinOptions = { ...element.marinOptions, ...options };
