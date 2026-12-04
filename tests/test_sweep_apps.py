@@ -13,7 +13,7 @@ SPEC.loader.exec_module(sweep_apps)
 
 GOOD = ('<html><head><title>A | Marin County</title></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header>'
         '<main></main><marin-app-info app-name="A"></marin-app-info><marin-app-footer app-name="A"></marin-app-footer></body></html>')
-CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\n'
+CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\n'
 
 
 class SweepTests(unittest.TestCase):
@@ -31,7 +31,8 @@ class SweepTests(unittest.TestCase):
     def test_a_missing_audit_line_and_old_code_are_listed(self):
         found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK.splitlines()[0] + "\n",
                             "a/assets/app.css": "marin-app-feedback { display: none; }\n"})
-        self.assertEqual(len(found["a"]), 2)
+        # The header and links lines are missing from check.sh, and the CSS names the retired tag.
+        self.assertEqual(len(found["a"]), 3)
 
 
     def test_a_page_description_with_a_link_is_listed(self):

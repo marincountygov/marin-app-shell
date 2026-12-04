@@ -332,6 +332,14 @@ Write `data-icon="name"` on a button (or any element) and the shell draws that b
 
 `python3 vendor/marinos/audit-buttons.py .` (from inside an app that has installed shell 1.18.0 or later; from this repo, `python3 scripts/audit-buttons.py ../your-app`) lists every button that does not follow the standard: Pico's `secondary`, `outline` and `contrast` classes, `link-button`, and bare buttons. It reads buttons written in HTML, built with `h('button', …)`, and built with `createElement("button")` and a class name. Content that happens to be a button (a calendar event, a name that opens its record) is marked `data-button-kind="content"` and passes. Comments in script are ignored. Add `--fail` to make it exit 1, for a check script. Requirement: `marin-digital-standards/product-design/interaction-design.md`.
 
+## Link context
+
+The shell gives every link an icon and words that say what it does, with no app code: phone, text message, email, file (with its type, and its size when the link has `data-link-size`), calendar, feed, map, or another site. It runs on the page and on every link added later, and again on a link whose words an app rewrites. Links to other sites open in the same tab; only feeds and maps keep a new tab, and say so. MarinOS apps and marincounty.gov count as this site. The full list, the words, and what is left alone (buttons, header, footer, `nav`, tabs, menus, links with their own icon, `data-link-context="off"`) are in Marin UI's `docs/components.md` ("Link context"). `marinLinkContext(container)` is there for a page that needs to run it by hand.
+
+Set `data-link-kind` when the address does not show what the link is (`download?id=4` is `data-link-kind="pdf"`).
+
+An app runs `python3 vendor/marinos/audit-links.py . --fail` in its own check. It lists a `tel:` address that is not `+1` and ten digits, a plain link that says "opens in a new tab" itself, `target="_blank"` on a link in HTML that is not a feed or map, a line of the app's code that sets `target` to `_blank` (a feed or map link ends the line with `audit-links: allow`), and a phone, email or file link that draws its own icon.
+
 ## Copy, download, file reading, text cleaning and upload
 
 Apps call these helpers (App Shell 1.21.0 and later) instead of writing their own. All are on `window`. Use them for anything the person copies out, saves, or brings in.

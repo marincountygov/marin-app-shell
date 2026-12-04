@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.20.0 takes Marin UI 1.53.0: every link says what it does with an icon and words (phone, email, file type and size, another site). Links to other sites now open in the same tab; only feeds and maps keep a new tab. An app adds `python3 vendor/marinos/audit-links.py . --fail` to `scripts/check.sh` and fixes what it lists: its own "opens in a new tab" words, `target="_blank"` on outside links, hand-drawn icons in phone, email and file links, and `tel:` addresses that are not `+1` and ten digits. Review each app's pages once: an icon now sits beside its phone, email, file and outside links.
+
 Version 2.19.0 takes Marin UI 1.52.0: a steps nav with `data-steps-complete="app"` lets the app mark each step completed (`marinSteps(nav).setComplete(id)`), and a step with `data-step-needs` shows its `.step-empty` message until those steps are completed. `marinSteps(nav)` called on a started nav now returns its object instead of nothing. `audit-steps.py` checks the new markup. Nothing changes for a nav without the attribute (Marin Spec).
 
 Version 2.18.0 makes `audit-header.py` list a home page whose `<title>` does not end in " | Marin County". An app whose home page title says something else changes it before it installs this release.

@@ -88,7 +88,7 @@ To see which apps still need the new release, run this from the shell repo. It r
 bash scripts/check.sh --apps
 ```
 
-`--apps` also runs `scripts/sweep-apps.py --fail`: this release's `audit-footer.py` and `audit-header.py` against every repo checked out next to this one, plus a check that each repo's `scripts/check.sh` runs them, and for a repo with a `home.json`, `build-home.py --check` and its line in `scripts/check.sh`. It also lists a workflow that runs `playwright install --with-deps` instead of using Playwright's container, a container job with no `timeout-minutes`, and a container tag that differs from the repo's `playwright==` pin. Run `python3 scripts/sweep-apps.py` on its own before a roll-out to get the whole list of fixes at once, and again at the end: done means it lists nothing.
+`--apps` also runs `scripts/sweep-apps.py --fail`: this release's `audit-footer.py`, `audit-header.py` and `audit-links.py` against every repo checked out next to this one, plus a check that each repo's `scripts/check.sh` runs them, and for a repo with a `home.json`, `build-home.py --check` and its line in `scripts/check.sh`. It also lists a workflow that runs `playwright install --with-deps` instead of using Playwright's container, a container job with no `timeout-minutes`, and a container tag that differs from the repo's `playwright==` pin. Run `python3 scripts/sweep-apps.py` on its own before a roll-out to get the whole list of fixes at once, and again at the end: done means it lists nothing.
 
 A damaged install, a `marin.yml` that names a different shell than the one installed, or an app
 newer than this checkout still fails. It does not

@@ -666,8 +666,6 @@
           const reportParagraph = document.createElement("p");
           const reportLink = document.createElement("a");
           reportLink.href = FEEDBACK_URL;
-          reportLink.target = "_blank";
-          reportLink.rel = "noreferrer";
           reportLink.textContent = "Report an accessibility issue";
           reportParagraph.append(reportLink);
 
@@ -3129,7 +3127,7 @@
                 : "");
             return (
               `<article class="app-card">` +
-              `<h3><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(title)}</a></h3>` +
+              `<h3><a href="${escapeHtml(url)}">${escapeHtml(title)}</a></h3>` +
               `<p class="app-help-text">${escapeHtml(date)}</p>` +
               body +
               `<button type="button" class="copy-button" data-copy-value="${escapeHtml(copyText)}" data-copy-html="${escapeHtml(copyHtml)}" data-copy-announce="Update copied" aria-label="Copy this update">` +
@@ -3341,8 +3339,6 @@
         if (isWebAddress(address)) {
           const anchor = document.createElement("a");
           anchor.href = address;
-          anchor.target = "_blank";
-          anchor.rel = "noreferrer";
           anchor.textContent = field(record, list.dataset.title);
           heading.append(anchor);
         } else {
@@ -3420,8 +3416,6 @@
             if (isWebAddress(address)) {
               const anchor = document.createElement("a");
               anchor.href = address;
-              anchor.target = "_blank";
-              anchor.rel = "noreferrer";
               anchor.textContent = entry.value;
               heading.append(anchor);
             } else {
@@ -3973,8 +3967,6 @@
         const report = document.createElement("p");
         const link = document.createElement("a");
         link.href = `https://pagespeed.web.dev/analysis?url=${encodeURIComponent(tested)}&form_factor=mobile`;
-        link.target = "_blank";
-        link.rel = "noreferrer";
         link.textContent = "Lighthouse results";
         report.append(link);
         content.append(report);
@@ -4118,8 +4110,6 @@
       if (entry.repository) {
         const link = el("a", entry.repository);
         link.href = entry.url || `https://github.com/${entry.repository}`;
-        link.target = "_blank";
-        link.rel = "noreferrer";
         frag.append(labelled("Repository", link));
       }
       if (data && data.primary) frag.append(labelled("Primary language", data.primary));
@@ -4198,8 +4188,6 @@
       frag.append(labelled("Source", sbom.source));
       const link = el("a", "SBOM file (SPDX JSON)");
       link.href = `${base}${sbom.path}`;
-      link.target = "_blank";
-      link.rel = "noreferrer";
       const p = document.createElement("p");
       p.append(link);
       frag.append(p);
@@ -4341,14 +4329,230 @@
       });
     });
   }
+  // ---- Link context ------------------------------------------------------------------------------------------------
+  // A link says what it does before it is used: call, email, open a file (and which kind), or leave the site. Each kind
+  // gets a Lucide icon people see (hidden from screen readers) and words everyone gets: a file's type and size are part
+  // of the visible link text ("Budget (PDF, 4 MB)"); phone, email, map, feed and outside-site words are visually hidden.
+  // Outside links open in the same tab; only feeds and maps keep a new tab, and say so. Other MarinOS apps and
+  // marincounty.gov (with its subdomains) count as this site. Running it twice changes nothing.
+  const LINK_FILE_TYPES = Object.freeze({
+    pdf: ["PDF", "file-text", "application/pdf"],
+    doc: ["Word", "file-text", "application/msword"],
+    docx: ["Word", "file-text", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    odt: ["OpenDocument text", "file-text", "application/vnd.oasis.opendocument.text"],
+    rtf: ["Rich text", "file-text", "application/rtf"],
+    txt: ["Text file", "file-text", "text/plain"],
+    xls: ["Excel", "file-spreadsheet", "application/vnd.ms-excel"],
+    xlsx: ["Excel", "file-spreadsheet", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+    ods: ["OpenDocument spreadsheet", "file-spreadsheet", "application/vnd.oasis.opendocument.spreadsheet"],
+    csv: ["CSV", "file-spreadsheet", "text/csv"],
+    tsv: ["TSV", "file-spreadsheet", "text/tab-separated-values"],
+    ppt: ["PowerPoint", "presentation", "application/vnd.ms-powerpoint"],
+    pptx: ["PowerPoint", "presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+    odp: ["OpenDocument slides", "presentation", "application/vnd.oasis.opendocument.presentation"],
+    json: ["JSON", "file-braces", "application/json"],
+    geojson: ["GeoJSON", "file-braces", "application/geo+json"],
+    xml: ["XML", "file-code", "application/xml"],
+    kml: ["KML", "file-code", "application/vnd.google-earth.kml+xml"],
+    md: ["Markdown", "file-code", "text/markdown"],
+    zip: ["ZIP", "file-archive", "application/zip"],
+    png: ["PNG image", "file-image", "image/png"],
+    jpg: ["JPEG image", "file-image", "image/jpeg"],
+    jpeg: ["JPEG image", "file-image", "image/jpeg"],
+    gif: ["GIF image", "file-image", "image/gif"],
+    webp: ["WebP image", "file-image", "image/webp"],
+    svg: ["SVG image", "file-image", "image/svg+xml"],
+    ics: ["Calendar file", "calendar-plus", "text/calendar"],
+  });
+  const LINK_KINDS = Object.freeze({
+    phone: ["phone", "phone"],
+    sms: ["message-square", "text message"],
+    email: ["mail", "email"],
+    feed: ["rss", "RSS feed"],
+    map: ["signpost", "map"],
+    calendar: ["calendar-plus", "calendar"],
+  });
+  const LINK_SKIP_INSIDE = "[data-link-context='off'], header, footer, nav, [role='tablist'], [role='menu'], .menu, .doc-actions";
+  const LINK_SKIP_SELF = "[role='button'], [role='tab'], [role='menuitem'], .action-button, .copy-button, .primary, .secondary, .skip-link, .feedback-link, .app-link";
+
+  function linkIsOurHost(host) {
+    const name = String(host || "").toLowerCase();
+    return !name || name === window.location.hostname.toLowerCase() || name === "marincountygov.github.io" ||
+      name === "localhost" || name === "127.0.0.1" || name === "marincounty.gov" || name.endsWith(".marincounty.gov");
+  }
+
+  function linkIsMap(url) {
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    return host === "maps.google.com" || host === "maps.apple.com" || host === "openstreetmap.org" ||
+      (/^google\.[a-z.]+$/.test(host) && url.pathname.startsWith("/maps")) || (host === "bing.com" && url.pathname.startsWith("/maps"));
+  }
+
+  function linkFileSize(value) {
+    const text = String(value || "").trim();
+    if (!/^\d+$/.test(text)) return text;
+    const bytes = Number(text);
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${Number((bytes / 1024 / 1024).toFixed(1))} MB`;
+  }
+
+  /** What a link is: { icon, words (hidden), file ([label, icon, mime]), external, newTab }, or null to leave it alone. */
+  function linkContextOf(link) {
+    const href = link.getAttribute("href");
+    if (!href || href.startsWith("#") || link.closest(LINK_SKIP_INSIDE) || link.matches(LINK_SKIP_SELF)) return null;
+    if (!link.textContent.trim() || link.querySelector("svg:not([data-link-icon]), img, canvas, video, picture")) return null;
+    let url;
+    try { url = new URL(href, document.baseURI); } catch { return null; }
+    const scheme = url.protocol.replace(/:$/, "").toLowerCase();
+    const extension = (url.pathname.match(/\.([a-z0-9]+)$/i)?.[1] || "").toLowerCase();
+    const type = (link.getAttribute("type") || "").toLowerCase();
+    let kind = (link.dataset.linkKind || "").toLowerCase();
+    if (!kind) {
+      if (scheme === "tel") kind = "phone";
+      else if (scheme === "sms") kind = "sms";
+      else if (scheme === "mailto") kind = "email";
+      else if (scheme === "geo") kind = "map";
+      else if (scheme === "webcal") kind = "calendar";
+      else if (scheme !== "http" && scheme !== "https") return null;
+      else if (/rss|atom/.test(type) || /^(rss|atom)$/.test(extension) || /\/(rss|feed|atom)(\.xml)?$/i.test(url.pathname)) kind = "feed";
+      else if (linkIsMap(url)) kind = "map";
+      else if (LINK_FILE_TYPES[extension]) kind = extension;
+      else kind = Object.keys(LINK_FILE_TYPES).find((key) => LINK_FILE_TYPES[key][2] === type) || "";
+    }
+    const web = scheme === "http" || scheme === "https";
+    const external = kind === "external" || (web && !linkIsOurHost(url.hostname));
+    const keepsNewTab = kind === "feed" || kind === "map";
+    return {
+      kind,
+      icon: LINK_KINDS[kind]?.[0] || LINK_FILE_TYPES[kind]?.[1] || "",
+      words: LINK_KINDS[kind]?.[1] || "",
+      file: LINK_FILE_TYPES[kind] || null,
+      external,
+      newTab: link.target === "_blank" && (keepsNewTab || !external),
+    };
+  }
+
+  function linkTextNodes(link) {
+    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => node.textContent.trim() && !node.parentElement.closest(".visually-hidden") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+  }
+
+  // Keeps an icon on the same line as the word beside it, so it never wraps onto a line alone.
+  function linkGlueIcon(link, icon, position) {
+    const nodes = linkTextNodes(link);
+    const node = position === "start" ? nodes[0] : nodes[nodes.length - 1];
+    const glue = document.createElement("span");
+    glue.className = "link-context-nowrap";
+    glue.dataset.linkContextPart = "";
+    if (!node) {
+      glue.append(icon);
+      if (position === "start") link.prepend(glue); else link.append(glue);
+      return;
+    }
+    const text = node.textContent;
+    let word;
+    if (position === "start") {
+      const lead = text.match(/^\s*/)[0].length;
+      word = lead ? node.splitText(lead) : node;
+      const end = word.textContent.search(/\s/);
+      if (end > 0) word.splitText(end);
+    } else {
+      const kept = text.replace(/\s+$/, "").length;
+      if (kept < text.length) node.splitText(kept);
+      const start = node.textContent.search(/\S+$/);
+      word = start > 0 ? node.splitText(start) : node;
+    }
+    word.replaceWith(glue);
+    if (position === "start") glue.append(icon, word); else glue.append(word, icon);
+  }
+
+  function linkMentions(text, names) {
+    return names.some((name) => name && new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(text));
+  }
+
+  /** Adds the icon, words and rel/type attributes to every link inside `root` (or to `root` when it is a link). */
+  function marinLinkContext(root) {
+    root = root || document;
+    const links = root.matches?.("a[href]") ? [root] : [...(root.querySelectorAll?.("a[href]") || [])];
+    links.forEach((link) => {
+      if (link.querySelector("[data-link-context-part]")) return;
+      const context = linkContextOf(link);
+      if (!context) return;
+      const rel = link.relList;
+      if (context.external) rel.add("external");
+      if (link.target === "_blank" && !context.newTab) link.removeAttribute("target");
+      if (link.target === "_blank") rel.add("noopener", "noreferrer");
+      if (context.file && !link.hasAttribute("type")) link.setAttribute("type", context.file[2]);
+      if (!context.icon && !context.file && !context.external && !context.newTab) return;
+      const labelled = link.hasAttribute("aria-label");
+      const said = [];
+      // The file's type and size are visible words, unless the link text already names the type.
+      if (context.file) {
+        const size = linkFileSize(link.dataset.linkSize);
+        const named = linkMentions(link.textContent, [context.file[0], context.kind]);
+        const words = named ? size : [context.file[0], size].filter(Boolean).join(", ");
+        if (words) {
+          const type = document.createElement("span");
+          type.className = "link-context-type";
+          type.dataset.linkContextPart = "";
+          type.textContent = ` (${words})`;
+          link.append(type);
+          said.push(words);
+        }
+      }
+      const hidden = [context.words, context.external && "external site", context.newTab && "opens in a new tab"].filter(Boolean);
+      if (context.icon) {
+        const icon = linkContextIcon(context.icon);
+        icon.dataset.linkIcon = "start";
+        linkGlueIcon(link, icon, "start");
+      }
+      if (context.external || context.newTab) {
+        const icon = linkContextIcon("external-link");
+        icon.dataset.linkIcon = "end";
+        linkGlueIcon(link, icon, "end");
+      }
+      if (hidden.length) {
+        const words = `(${hidden.join(", ")})`;
+        if (!labelled) {
+          const span = document.createElement("span");
+          span.className = "visually-hidden";
+          span.dataset.linkContextPart = "";
+          span.textContent = ` ${words}`;
+          link.append(span);
+        }
+        said.push(hidden.join(", "));
+      }
+      // aria-label replaces the link's content, so the same words go into it.
+      if (labelled && said.length) {
+        const label = link.getAttribute("aria-label");
+        const add = said.filter((words) => !label.includes(words)).map((words) => `(${words})`).join(" ");
+        if (add) link.setAttribute("aria-label", `${label} ${add}`);
+      }
+    });
+  }
+  window.marinLinkContext = marinLinkContext;
+
+  function linkContextIcon(name) {
+    return createLucideIcon(name, "link-context-icon");
+  }
   applyDeclarativeIcons(document);
+  marinLinkContext(document);
   new MutationObserver((records) => {
     records.forEach((record) => {
       // An app that rewrites a button's words (textContent) removes the icon with them: draw it again.
       if (record.removedNodes.length && record.target.matches?.("[data-icon], [data-icon-end]")) applyDeclarativeIcons(record.target);
       record.addedNodes.forEach((node) => {
-        if (node.nodeType === 1) applyDeclarativeIcons(node);
+        if (node.nodeType === 1) {
+          applyDeclarativeIcons(node);
+          marinLinkContext(node);
+        }
       });
+      // A link whose words an app rewrote lost its icon and words with them: add them again.
+      const link = record.target.nodeType === 1 ? record.target.closest("a[href]") : null;
+      if (link && record.addedNodes.length) marinLinkContext(link);
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
