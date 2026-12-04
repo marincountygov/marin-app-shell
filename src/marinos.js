@@ -2816,7 +2816,14 @@
     if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "-1");
     element.classList.add("is-expanded");
     document.documentElement.classList.add("has-expanded");
-    if (element.requestFullscreen) element.requestFullscreen().catch(() => {}); // refused: it still covers the page
+    if (element.requestFullscreen) {
+      element.requestFullscreen()
+        // Closed before the browser finished going fullscreen: leave it again, so the page and the browser agree.
+        .then(() => {
+          if (expandedElement !== element && document.fullscreenElement === element) document.exitFullscreen().catch(() => {});
+        })
+        .catch(() => {}); // refused: it still covers the page
+    }
     syncExpandButtons();
     button.focus();
     button.marinSay?.(ACTION_MESSAGES.expanded);
@@ -3153,7 +3160,8 @@
           const email = document.createElement("a");
           email.dataset.share = "email";
           email.href = `mailto:?subject=${encodeURIComponent(this.shareTitle)}&body=${encodeURIComponent(this.shareUrl)}`;
-          email.textContent = "Email";
+          // The words say what the link does on their own (WCAG 2.4.9), not just "Email".
+          email.textContent = item ? `Email a link to ${item}` : "Email a link to this page";
           email.addEventListener("click", () => {
             email.href = `mailto:?subject=${encodeURIComponent(this.shareTitle)}&body=${encodeURIComponent(this.shareUrl)}`;
             this.say(ACTION_MESSAGES.email);
