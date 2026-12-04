@@ -980,6 +980,12 @@
       panel.hidden = !open;
     });
 
+    // Focus leaving the menu (Tab past its last item, Shift+Tab before its button) closes it, so the open panel never
+    // covers what gets focus next (WCAG 2.4.12). A click on the page is handled below.
+    menu.addEventListener("focusout", (event) => {
+      if (toggle.getAttribute("aria-expanded") === "true" && event.relatedTarget && !menu.contains(event.relatedTarget)) closeMenuPanel();
+    });
+
     panel.addEventListener("click", (event) => {
       if (!event.target.closest("a, button")) return;
       // The item is about to be hidden: keep focus on the menu's button, not lost on the page.

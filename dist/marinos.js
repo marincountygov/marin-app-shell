@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "2.21.0";
-  const MARIN_UI_VERSION = "1.54.0";
+  const SHELL_VERSION = "2.21.1";
+  const MARIN_UI_VERSION = "1.54.1";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -978,6 +978,12 @@
       });
       toggle.setAttribute("aria-expanded", String(open));
       panel.hidden = !open;
+    });
+
+    // Focus leaving the menu (Tab past its last item, Shift+Tab before its button) closes it, so the open panel never
+    // covers what gets focus next (WCAG 2.4.12). A click on the page is handled below.
+    menu.addEventListener("focusout", (event) => {
+      if (toggle.getAttribute("aria-expanded") === "true" && event.relatedTarget && !menu.contains(event.relatedTarget)) closeMenuPanel();
     });
 
     panel.addEventListener("click", (event) => {

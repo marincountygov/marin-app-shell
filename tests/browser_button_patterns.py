@@ -37,6 +37,16 @@ HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 </main></body></html>"""
 
 
+CONTRAST = r"""el => {
+  const rgb = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const lum = (c) => c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  let back = el;
+  while (back && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(back).backgroundColor)) back = back.parentElement;
+  const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(back ? getComputedStyle(back).backgroundColor : 'white'))].sort((p, q) => q - p);
+  return (a + 0.05) / (b + 0.05);
+}"""
+
+
 def require(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -88,6 +98,13 @@ def run(page):
     page.wait_for_timeout(400)  # Pico eases colors in over 0.2 s
     require(style(page, "#del", "color") != style(page, "#dl", "color") and style(page, "#del", "borderTopColor") != "rgba(0, 0, 0, 0)",
             "The danger button turns red on hover")
+    page.evaluate("() => { const b = document.getElementById('dl'); b.setAttribute('aria-pressed', 'true'); }")
+    page.mouse.move(0, 0)
+    page.wait_for_timeout(400)
+    for selector in ("#chip-on", "#dl"):
+        ratio = page.locator(selector).evaluate(CONTRAST)
+        require(ratio >= 7, f"Pressed {selector} text is {ratio:.2f}:1 on its tint, below 7:1 (WCAG 2.2 AAA)")
+    page.evaluate("() => document.getElementById('dl').removeAttribute('aria-pressed')")
     require(page.locator(".tab-button[aria-selected=true]").evaluate("e => getComputedStyle(e).fontWeight") in ("700", "bold"), "The chosen tab is bold")
     require(style(page, "#t1", "backgroundColor") != style(page, "#t2", "backgroundColor"), "The chosen tab is solid")
     require(style(page, "#chip-on", "fontWeight") in ("700", "bold") and style(page, "#chip-off", "fontWeight") not in ("700", "bold"), "A pressed chip is bold")
