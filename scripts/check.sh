@@ -59,6 +59,7 @@ python3 "$ROOT_DIR/tests/test_audit_h1.py"
 python3 "$ROOT_DIR/tests/test_audit_footer.py"
 python3 "$ROOT_DIR/tests/test_audit_header.py"
 python3 "$ROOT_DIR/tests/test_audit_links.py"
+python3 "$ROOT_DIR/tests/test_audit_actions.py"
 python3 "$ROOT_DIR/tests/test_sweep_apps.py"
 python3 "$ROOT_DIR/tests/test_build_home.py"
 # Release notes live in CHANGELOG.md only; a version list in the README drifts.
@@ -77,6 +78,7 @@ if [[ "$BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_button_patterns.py"
   python3 "$ROOT_DIR/tests/browser_steps.py"
   python3 "$ROOT_DIR/tests/browser_link_context.py"
+  python3 "$ROOT_DIR/tests/browser_actions.py"
   python3 "$ROOT_DIR/tests/browser_header_menu.py"
   python3 "$ROOT_DIR/tests/browser_first_paint.py"
 else

@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Browser test of <marin-actions>: the order, the sizes and spacing, the words beside the icons, the menus and their
+keys, every message and failure, Share, Bookmark, Print, RSS, Expand, a card's group, and the page group the shell adds.
+
+Serves the built shell (dist/marinos.js and dist/marinos.css) from a fake https origin through Playwright routes.
+Needs Playwright for Python and Chromium.  Run: python3 tests/browser_actions.py
+"""
+from __future__ import annotations
+
+import mimetypes
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = "https://example.test"
+HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
+<link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>"""
+PAGES = {
+    "/app/": HEAD.format(title="Road maintenance | Actions fixture") + """
+<body data-app-id="fixture"><main id="main" class="container app-main"><article class="content">
+<h1>Road maintenance</h1>
+<marin-actions id="page-group" context="page" for="article.content" file-name="road-maintenance"
+  actions="expand rss print bookmark share download copy" feed="feeds/roads.xml" expand="article.content"></marin-actions>
+<p>Keeps County roads safe and open.</p>
+<div class="search-results">
+  <marin-actions id="list-group" context="results" for="#cards" actions="share"></marin-actions>
+  <ul id="cards" class="search-results-list">
+    <li class="app-card mm-card"><div class="mm-card__body"><h3 class="mm-card__title"><a href="road.html">Road maintenance</a></h3><p class="mm-card__text">Fixes potholes.</p></div>
+      <marin-actions id="card-group" context="card" item="Road maintenance" url="road.html"></marin-actions></li>
+  </ul>
+</div>
+<div class="table-block" id="table-block">
+  <marin-actions id="table-group" context="table" for="#numbers" expand="#table-block" file-name="numbers"></marin-actions>
+  <table id="numbers"><caption>Miles paved</caption><thead><tr><th>Year</th><th>Miles, "paved"</th></tr></thead>
+  <tbody><tr><td>2025</td><td>12</td></tr><tr><td>2026</td><td>15</td></tr></tbody></table>
+</div>
+<marin-actions id="odd-group" context="page" actions="share nonsense"></marin-actions>
+</article></main></body></html>""",
+    "/plain/": HEAD.format(title="Plain | Actions fixture") + """
+<body data-app-id="fixture"><main id="main" class="container app-main"><h1>Plain page</h1><p class="doc-updated">Updated today</p><p>Text.</p></main></body></html>""",
+    "/legacy/": HEAD.format(title="Legacy | Actions fixture") + """
+<body data-app-id="fixture"><main id="main" class="container app-main"><h1>Legacy page</h1>
+<div class="doc-actions"><button type="button" class="action-button" data-action="share" data-icon="link" aria-label="Copy link" title="Copy link"></button><span class="doc-action-status" role="status" aria-live="polite"></span></div>
+</main></body></html>""",
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def serve(route):
+    path = route.request.url[len(ORIGIN):].split("?")[0].split("#")[0]
+    if path in PAGES:
+        route.fulfill(status=200, content_type="text/html", body=PAGES[path])
+        return
+    if path.endswith("/marin.yml"):
+        route.fulfill(status=200, content_type="text/yaml", body="project:\n  status: alpha\n")
+        return
+    mapping = {"/vendor/marinos/marinos.css": ROOT / "dist/marinos.css", "/vendor/marinos/marinos.js": ROOT / "dist/marinos.js"}
+    target = mapping.get(path)
+    if target is None and path.startswith("/vendor/fonts/"):
+        target = ROOT / "fonts" / path[len("/vendor/fonts/"):]
+    if target is not None and target.is_file():
+        route.fulfill(status=200, content_type=mimetypes.guess_type(str(target))[0] or "application/octet-stream", body=target.read_bytes())
+    else:
+        route.fulfill(status=404, body="")
+
+
+def actions_of(page, group):
+    return page.eval_on_selector_all(f"#{group} .action-group > *", "els => els.map(e => (e.querySelector('[data-marin-action]') || e).dataset.marinAction)")
+
+
+def status(page, group):
+    return page.locator(f"#{group} .action-status:not(.action-status--alert)").inner_text().strip()
+
+
+def alert(page, group):
+    return page.locator(f"#{group} .action-status--alert").inner_text().strip()
+
+
+def run(page):
+    page.goto(f"{ORIGIN}/app/")
+    page.wait_for_selector("#page-group .action-group")
+    page.evaluate("document.fonts.ready.then(() => true)")
+
+    # Order, whatever order the app listed them in.
+    require(actions_of(page, "page-group") == ["copy", "download", "share", "bookmark", "print", "rss", "expand"],
+            f"Page actions in the standard order: {actions_of(page, 'page-group')}")
+    require(page.locator("main marin-actions[data-marin-inserted]").count() == 0, "A page with its own page group gets no second one")
+    require(actions_of(page, "odd-group") == ["share"], "An unknown action is left out")
+
+    # Sizes and spacing: 44 by 44 at least, 8 px apart.
+    boxes = page.eval_on_selector_all("#page-group .action-group .action-button:not(.menu-panel *)",
+                                      "els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })")
+    require(all(w >= 43.9 and h >= 43.9 for _, _, w, h in boxes), f"Every button is at least 44 by 44: {boxes}")
+    gaps = [b[0] - (a[0] + a[2]) for a, b in zip(boxes, boxes[1:]) if abs(a[1] - b[1]) < 1]
+    require(gaps and all(g >= 7.9 for g in gaps), f"Buttons on a row are at least 8 px apart: {gaps}")
+    page.locator("#page-group [data-marin-action=bookmark]").focus()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    ring = page.evaluate("[document.activeElement.dataset.marinAction, getComputedStyle(document.activeElement).outlineOffset, getComputedStyle(document.activeElement).outlineStyle]")
+    require(ring == ["bookmark", "2px", "solid"], f"The focus ring sits 2 px outside: {ring}")
+
+    # Words beside the icons on wide screens, and the name starts with the word.
+    words = page.eval_on_selector_all("#page-group .action-button__label", "els => els.map(e => [e.textContent, e.closest('.action-button').getAttribute('aria-label'), getComputedStyle(e).display])")
+    require(len(words) == 7 and all(name.startswith(word) and display != "none" for word, name, display in words), f"Words show and start each name: {words}")
+    require(page.locator("#table-group .action-button__label").count() == 0, "A table's group is icon-only")
+
+    # Copy menu: open, arrow keys, Escape back to the button.
+    copy = page.locator("#page-group [data-marin-action=copy]")
+    require(copy.get_attribute("aria-label") == "Copy, choose a format", "Copy is named for its menu")
+    copy.focus()
+    page.keyboard.press("ArrowDown")
+    require(copy.get_attribute("aria-expanded") == "true", "Down opens the menu")
+    items = page.eval_on_selector_all("#page-group [data-marin-action=copy] + .menu-panel button", "els => els.map(e => e.textContent)")
+    require(items == ["Text", "HTML", "Markdown"], f"Copy lists Text, HTML, Markdown: {items}")
+    require(page.evaluate("document.activeElement.textContent") == "Text", "Down moves to the first item")
+    page.keyboard.press("ArrowDown")
+    require(page.evaluate("document.activeElement.textContent") == "HTML", "Down moves to the next item")
+    page.keyboard.press("End")
+    require(page.evaluate("document.activeElement.textContent") == "Markdown", "End moves to the last item")
+    page.keyboard.press("Escape")
+    require(copy.get_attribute("aria-expanded") == "false" and page.evaluate("document.activeElement.dataset.marinAction") == "copy", "Escape closes and returns focus")
+    heights = page.eval_on_selector_all("#page-group .menu-panel button", "els => els.map(e => { e.closest('.menu-panel').hidden = false; const h = e.getBoundingClientRect().height; e.closest('.menu-panel').hidden = true; return h; })")
+    require(all(h >= 43.9 for h in heights), f"Menu items are 44 px: {heights}")
+
+    # Copy: success, then a failure with the box to copy by hand.
+    copy.click()
+    page.click("#page-group .menu-panel button[data-format=markdown]")
+    page.wait_for_function("document.querySelector('#page-group .action-status').textContent === 'Copied as Markdown.'")
+    require(page.evaluate("document.activeElement.dataset.marinAction") == "copy", "Focus returns to the menu button after an item")
+    page.evaluate("navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); document.execCommand = () => false")
+    copy.click()
+    page.click("#page-group .menu-panel button[data-format=markdown]")
+    page.wait_for_selector("#page-group .action-copy-box textarea")
+    require(alert(page, "page-group") == "Couldn't copy. Select the text below and copy it yourself.", f"Copy failure says what to do: {alert(page, 'page-group')}")
+    require(status(page, "page-group") == "", "A failure replaces the earlier success")
+    require(page.locator("#page-group .action-status--alert svg").count() == 1, "A failure shows its icon as well as words")
+    require(page.evaluate("document.activeElement.tagName") == "TEXTAREA" and "Road maintenance" in page.evaluate("document.activeElement.value"),
+            "Focus moves to the text to copy by hand")
+    require(page.evaluate("document.activeElement.labels[0].textContent") == "Text to copy", "The box has a label")
+
+    # Share: Copy link fails with a box; Email is a mailto link.
+    page.click("#page-group [data-marin-action=share]")
+    email = page.locator("#page-group a[data-share=email]")
+    require(email.get_attribute("href").startswith("mailto:?subject=Road%20maintenance") and "body=https%3A%2F%2Fexample.test%2Fapp%2F" in email.get_attribute("href"),
+            f"Email fills the subject and the link: {email.get_attribute('href')}")
+    page.click("#page-group button[data-share=link]")
+    page.wait_for_selector("#page-group .action-copy-box textarea")
+    require(alert(page, "page-group").startswith("Couldn't copy the link.") and page.evaluate("document.activeElement.value") == f"{ORIGIN}/app/",
+            "A link that can't be copied shows in a box")
+    require(page.locator("#page-group .action-copy-box").count() == 1, "The next action replaces the earlier box")
+
+    # Bookmark, Print, RSS.
+    page.click("#page-group [data-marin-action=bookmark]")
+    require(status(page, "page-group") in ("Press Control and D to bookmark this page.", "Press Command and D to bookmark this page."), f"Bookmark gives the steps: {status(page, 'page-group')}")
+    page.evaluate("() => { window.print = () => { throw new Error('blocked'); }; }")
+    page.click("#page-group [data-marin-action=print]")
+    require(alert(page, "page-group") == "Couldn't open printing. Use your browser's Print command.", "Print says when it can't open")
+    rss = page.locator("#page-group a[data-marin-action=rss]")
+    require(rss.get_attribute("href") == "feeds/roads.xml" and rss.get_attribute("target") == "_blank" and "new tab" in rss.get_attribute("aria-label"), "RSS is a link that says it opens a new tab")
+    require(page.locator("#table-group [data-marin-action=rss]").count() == 0, "No feed, no RSS")
+
+    # Download a CSV from the table.
+    with page.expect_download() as info:
+        page.click("#table-group [data-marin-action=download]")
+        page.click("#table-group .menu-panel button[data-format=csv]")
+    download = info.value
+    require(download.suggested_filename == "numbers.csv", f"The file is named: {download.suggested_filename}")
+    csv = Path(download.path()).read_text(encoding="utf-8-sig")
+    require(csv.splitlines()[0] == 'Year,"Miles, ""paved"""', f"CSV quotes what needs it: {csv.splitlines()[0]}")
+    require(status(page, "table-group") == "CSV file downloaded.", "Download says what it saved")
+
+    # A card's group: names carry the item, its message goes to the list's status line.
+    require(page.locator("#card-group [data-marin-action=copy]").get_attribute("aria-label") == "Copy Road maintenance, choose a format", "A card's names carry the item")
+    require(actions_of(page, "card-group") == ["copy", "share"], "A card has Copy and Share only")
+    page.evaluate("navigator.clipboard.writeText = (t) => { window.copiedText = t; return Promise.resolve(); }")
+    page.click("#card-group [data-marin-action=share]")
+    page.click("#card-group button[data-share=link]")
+    page.wait_for_function("document.querySelector('#list-group .action-status').textContent === 'Link to Road maintenance copied.'")
+    require(page.evaluate("window.copiedText") == f"{ORIGIN}/app/road.html", "A card shares its own page")
+
+    # Expand: a dialog, focus kept inside, Escape out, focus back.
+    expand = page.locator("#table-group [data-marin-action=expand]")
+    require(expand.get_attribute("aria-label") == "Fullscreen", "Expand is named Fullscreen")
+    expand.click()
+    block = page.locator("#table-block")
+    require(block.get_attribute("role") == "dialog" and block.get_attribute("aria-modal") == "true" and block.get_attribute("aria-label") == "Fullscreen: Miles paved",
+            "Expanded, the block is a named modal dialog")
+    require(expand.get_attribute("aria-label") == "Exit fullscreen", "The button becomes Exit fullscreen")
+    require(status(page, "table-group") == "Fullscreen. Press Escape to exit.", "Expand says how to leave")
+    for _ in range(8):
+        page.keyboard.press("Tab")
+        require(page.evaluate("document.getElementById('table-block').contains(document.activeElement)"), "Tab stays inside")
+    page.keyboard.press("Escape")
+    page.wait_for_function("!document.getElementById('table-block').classList.contains('is-expanded') && !document.fullscreenElement")
+    page.wait_for_timeout(300)  # the window leaves the browser's fullscreen after the page does
+    require(block.get_attribute("role") is None and page.evaluate("document.activeElement.dataset.marinAction") == "expand", "Escape closes and focus returns")
+    require(status(page, "table-group") == "Exited fullscreen.", "Closing says so")
+
+    # Narrow screens: icons only, names kept.
+    page.set_viewport_size({"width": 600, "height": 800})
+    require(page.evaluate("getComputedStyle(document.querySelector('#page-group .action-button__label')).display") == "none", "Narrow screens show icons only")
+    page.set_viewport_size({"width": 1100, "height": 800})
+
+    # A page with no group gets one below its H1 (after the updated line), with Share, Bookmark and Print.
+    page.goto(f"{ORIGIN}/plain/")
+    page.wait_for_selector("marin-actions[data-marin-inserted] .action-group")
+    require(page.evaluate("document.querySelector('.doc-updated').nextElementSibling.tagName") == "MARIN-ACTIONS", "The added group sits below the H1 and its updated line")
+    require(page.eval_on_selector_all("marin-actions .action-group > *", "els => els.map(e => (e.querySelector('[data-marin-action]') || e).dataset.marinAction)") == ["share", "bookmark", "print"],
+            "The added group has Share, Bookmark and Print")
+
+    # A page with an older hand-built group is left as it is.
+    page.goto(f"{ORIGIN}/legacy/")
+    page.wait_for_selector("[data-action=share] svg", state="attached")
+    require(page.locator("marin-actions").count() == 0, "An older group is not doubled")
+
+
+def main():
+    problems = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for scheme in ("light", "dark"):
+            context = browser.new_context(color_scheme=scheme, viewport={"width": 1100, "height": 800}, accept_downloads=True)
+            context.grant_permissions(["clipboard-read", "clipboard-write"], origin=ORIGIN)
+            context.route(f"{ORIGIN}/**", serve)
+            page = context.new_page()
+            page.on("pageerror", lambda e: problems.append(str(e)))
+            page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "[Marin App Shell]" not in m.text else None)
+            run(page)
+            context.close()
+        browser.close()
+    require(not problems, f"Console or page errors: {problems}")
+    print("Shell action buttons browser test (light and dark): PASS")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except AssertionError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        sys.exit(1)

@@ -2311,7 +2311,20 @@ mark.search-hit {
   }
 }
 
+/* Print: every page prints as its content and nothing else (Print or save as PDF in the action buttons). The paper
+   leaves off the navigation, the search, the action buttons and their messages, the section anchors and "On this
+   page"; it keeps the title, the text, the lists and the tables in black on white across the page. The browser adds
+   the address, the date and the page numbers. */
 @media print {
+  @page {
+    margin: 2cm 1.8cm;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
   .skip-link,
   .marinos-banner,
   .app-header,
@@ -2322,6 +2335,11 @@ mark.search-hit {
   .app-footer,
   .toc,
   .doc-actions,
+  marin-actions,
+  .action-toolbar,
+  .action-copy-box,
+  .heading-anchor,
+  .app-test-banner,
   .topic-filters,
   .app-inspector-overlay {
     display: none !important;
@@ -2337,9 +2355,45 @@ mark.search-hit {
     display: block;
   }
 
+  main article.content {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  p,
+  li,
+  dd {
+    orphans: 3;
+    widows: 3;
+  }
+
   a {
     color: inherit;
     text-decoration: none;
+  }
+
+  /* Paper has no links: a link to another site shows its address. Links inside the app do not. */
+  main a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
+  mark.search-hit {
+    padding: 0;
+    background: none;
   }
 }
 
@@ -2653,7 +2707,7 @@ mark.search-hit {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 2.20.0: component integration only.
+/* Marin App Shell 2.21.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
@@ -2894,23 +2948,51 @@ marin-app-footer {
   color: inherit;
 }
 
-/* Action buttons: secondary buttons that do something other than submit a form (Copy, Link, CSV, RSS, Reset, PNG).
-   Same quiet treatment as the .copy-button on a listing: no fill, muted text, a border only on hover. Only a button
-   that submits a form is the solid blue or dark one. A row of them is a .action-toolbar made of .action-group
-   clusters, like a Bootstrap button toolbar; the .action-search field can sit at the end of the row. */
+/* Action buttons: secondary buttons that do something other than submit a form (Copy, Download, Share, Reset).
+   No fill, muted text, a border of their own. Only a button that submits a form is the solid blue or dark one. A row
+   of them is a .action-toolbar made of .action-group clusters; the .action-search field can sit at the end of the row.
+   Spacing: every button stands on its own, at least 44 by 44 pixels (WCAG 2.5.5), at least 8 pixels from the next one
+   side to side and between rows when a group wraps, 16 pixels between groups, so a person with a tremor, a stylus or
+   a wide finger presses the one they mean and a focus ring is never covered by the next button. The sizes grow with
+   the text (rem). An app does not change them. */
+:root {
+  --action-size: 2.75rem;
+  --action-gap: 0.5rem;
+  --action-group-gap: 1rem;
+}
+
 .action-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--action-gap) var(--action-group-gap);
   margin: 0 0 1rem;
 }
 
 .action-group {
   display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--action-gap);
   width: auto;
   margin: 0;
-  border: 1px solid var(--app-border);
+}
+
+/* Pico draws a role="group" as one joined bar (each button pulled 1 px left, inner corners square, one focus ring
+   round the whole group). Action groups are separate buttons, so that is undone here. */
+.action-group[role="group"] {
+  box-shadow: none;
+}
+
+/* Pico's rule for a button in a group weighs three attributes and classes, so this one names the class twice to win. */
+.action-group.action-group[role="group"] > *,
+.action-group.action-group[role="group"] .menu-panel > * {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.action-group[role="group"] > .action-button,
+.action-group[role="group"] > .copy-button {
   border-radius: var(--pico-border-radius);
 }
 
@@ -2926,9 +3008,10 @@ a.action-button[role="button"] {
   justify-content: center;
   gap: 0.375rem;
   width: auto;
-  min-height: 2.25rem;
+  min-width: var(--action-size);
+  min-height: var(--action-size);
   margin: 0;
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.75rem;
   border: 1px solid var(--app-border);
   border-radius: var(--pico-border-radius);
   background: none;
@@ -2955,7 +3038,7 @@ a.action-button[role="button"][hidden] {
 
 .action-button:focus-visible {
   outline: 2px solid var(--app-accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .action-button[aria-pressed="true"] {
@@ -3005,45 +3088,22 @@ a.action-button[role="button"][hidden] {
 
 /* Action buttons carry an icon and no visible text; the name is the aria-label (and the title, for hover). */
 .action-button:has(> svg:only-child) {
-  min-width: 2.25rem;
   padding-inline: 0.5rem;
 }
 
-/* Inside a group the buttons share the group's border: no border of their own, a tint on hover, a line between. */
-.action-group > .action-button {
-  border-color: transparent;
-  border-radius: 0;
-}
-
-.action-group > .action-button:first-child {
-  border-top-left-radius: calc(var(--pico-border-radius) - 1px);
-  border-bottom-left-radius: calc(var(--pico-border-radius) - 1px);
-}
-
-.action-group > .action-button:last-child {
-  border-top-right-radius: calc(var(--pico-border-radius) - 1px);
-  border-bottom-right-radius: calc(var(--pico-border-radius) - 1px);
-}
-
-.action-group > :not([hidden]) ~ .action-button:not([hidden]) {
-  border-left-color: var(--app-border);
-}
-
+/* A button in a group hovers with a tint as well as the accent border. */
 .action-group > .action-button:hover {
   background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
   color: var(--app-accent-on-tint);
 }
 
-.action-group > .action-button:focus-visible {
-  outline-offset: -2px;
-}
-
-/* The icon buttons under a listing (.copy-button: Copy, Show on map, Directions) cluster the same way. */
+/* The older icon buttons under a listing (.copy-button: Copy, Show on map, Directions) take the same size and spacing
+   inside a group, until every app draws them with <marin-actions>. */
 .action-group > .copy-button {
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid transparent;
-  border-radius: 0;
+  width: var(--action-size);
+  height: var(--action-size);
+  border: 1px solid var(--app-border);
+  border-radius: var(--pico-border-radius);
   background: none;
   color: var(--app-muted);
 }
@@ -3053,66 +3113,26 @@ a.action-button[role="button"][hidden] {
   height: 1rem;
 }
 
-.action-group > .copy-button:first-child {
-  border-top-left-radius: calc(var(--pico-border-radius) - 1px);
-  border-bottom-left-radius: calc(var(--pico-border-radius) - 1px);
-}
-
-.action-group > .copy-button:last-child {
-  border-top-right-radius: calc(var(--pico-border-radius) - 1px);
-  border-bottom-right-radius: calc(var(--pico-border-radius) - 1px);
-}
-
-.action-group > :not([hidden]) ~ .copy-button {
-  border-left-color: var(--app-border);
-}
-
 .action-group > .copy-button:hover {
-  border-color: transparent;
+  border-color: var(--app-accent);
   background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
   color: var(--app-accent-on-tint);
 }
 
-.action-group > :not([hidden]) ~ .copy-button:hover {
-  border-left-color: var(--app-border);
-}
-
 .action-group > .copy-button:focus-visible {
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 .action-group > .copy-button.is-copied {
   color: var(--app-success);
 }
 
-/* A spaced group: separate bordered buttons with a gap and a 44 px target, for controls pressed often or on touch
-   (a Previous and Next pair). Use it instead of a joined group when people with limited fine motor control, or
-   wide fingers, could press the wrong one. */
-.action-group.action-group--spaced {
-  gap: 0.75rem;
-  border: 0;
-  border-radius: 0;
-}
-
-.action-group.action-group--spaced > .action-button,
-.action-group.action-group--spaced > :not([hidden]) ~ .action-button:not([hidden]) {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  border: 1px solid var(--app-border);
-  border-radius: var(--pico-border-radius);
-}
-
-.action-group.action-group--spaced > .action-button:hover {
-  border-color: var(--app-accent);
-}
-
-/* A select that belongs to the group (a format picker beside Copy) is borderless and as tall as the buttons. */
+/* A select that belongs to the group (a format picker beside Copy) is as tall as the buttons. */
 .action-group select {
   width: auto;
-  min-height: 2.25rem;
+  min-height: var(--action-size);
   margin: 0;
   padding-block: 0.25rem;
-  border-color: transparent;
   background-color: transparent;
   box-shadow: none;
   color: var(--app-muted);
@@ -3131,7 +3151,7 @@ a.action-button[role="button"][hidden] {
 
 .action-search input[type="search"] {
   width: 100%;
-  height: calc(2.25rem + 2px);
+  height: var(--action-size);
   margin: 0;
   padding-block: 0;
 }
@@ -3357,4 +3377,136 @@ textarea.visually-hidden {
   border-radius: var(--pico-border-radius);
   background: rgba(0, 0, 0, 0.7);
   font-weight: 700;
+}
+
+/* <marin-actions>: the action buttons of a page, a list, a card, a table, a chart, an image, a presentation, a map, a
+   section or an event, with the status line that says what each did. See "Action buttons" in docs/components.md. */
+marin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--action-gap) var(--action-group-gap);
+  margin: 0.75rem 0 1.25rem;
+}
+
+marin-actions:not(:has(> .action-group)) {
+  display: none;
+}
+
+marin-actions[context="card"] {
+  justify-content: flex-end;
+  margin: 0.75rem 0 0;
+}
+
+marin-actions:is([context="table"], [context="chart"], [context="image"], [context="map"], [context="presentation"]) {
+  margin: 0 0 1rem;
+}
+
+/* A chart's or an image's buttons sit at its top right. */
+marin-actions:is([context="chart"], [context="image"]) {
+  justify-content: flex-end;
+}
+
+marin-actions .menu-toggle .menu-toggle__caret {
+  margin-left: 0.125rem;
+}
+
+/* The page and list groups show a word beside each icon on wide screens; narrower, every group is icons only and each
+   button keeps its name (aria-label). */
+.action-button__label {
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .action-button__label {
+    display: none;
+  }
+}
+
+/* Messages stay until the next action in the group (no timer). A failure is read at once and shows an icon with its
+   words, so color is not the only sign. */
+.action-messages {
+  display: contents;
+}
+
+.action-status {
+  margin: 0;
+  color: var(--app-text);
+  font-size: 0.9375rem;
+}
+
+.action-status:empty {
+  display: none;
+}
+
+.action-status--alert {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--app-danger-text);
+  font-weight: 600;
+}
+
+.action-status--alert svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.125rem;
+}
+
+.action-copy-box {
+  flex-basis: 100%;
+}
+
+.action-copy-box label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.action-copy-box textarea {
+  width: 100%;
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.9375rem;
+}
+
+/* Every item of an action menu is a 44 pixel target, the full width of the menu. */
+.menu-panel a,
+.menu-panel button {
+  min-height: var(--action-size);
+}
+
+/* Expand: one element at the size of the screen, its action buttons still above what it shows, what scrolls scrolling
+   inside. The same look with the browser's fullscreen or without it. */
+html.has-expanded {
+  overflow: hidden;
+}
+
+.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 1.5rem;
+  background: var(--pico-background-color, #fff);
+}
+
+@media (forced-colors: active) {
+  .action-button,
+  .action-group > .copy-button {
+    border-color: ButtonText;
+  }
+
+  .action-status--alert {
+    color: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-toggle__caret {
+    transition: none;
+  }
 }

@@ -981,7 +981,34 @@
     });
 
     panel.addEventListener("click", (event) => {
-      if (event.target.closest("a, button")) closeMenuPanel();
+      if (!event.target.closest("a, button")) return;
+      // The item is about to be hidden: keep focus on the menu's button, not lost on the page.
+      const hadFocus = panel.contains(document.activeElement);
+      closeMenuPanel();
+      if (hadFocus) toggle.focus();
+    });
+
+    // Arrow keys, Home and End move between the items of an open menu; Down (or Up) on the button opens it and moves to
+    // the first (or last) item. Tab leaves the menu as usual. A menu never opens on hover.
+    const menuItems = () => [...panel.querySelectorAll("a[href], button:not([disabled])")].filter((item) => !item.hidden);
+    toggle.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      if (toggle.getAttribute("aria-expanded") !== "true") toggle.click();
+      const items = menuItems();
+      (event.key === "ArrowDown" ? items[0] : items[items.length - 1])?.focus();
+    });
+    panel.addEventListener("keydown", (event) => {
+      const items = menuItems();
+      const index = items.indexOf(document.activeElement);
+      let next;
+      if (event.key === "ArrowDown") next = items[(index + 1) % items.length];
+      else if (event.key === "ArrowUp") next = items[(index - 1 + items.length) % items.length];
+      else if (event.key === "Home") next = items[0];
+      else if (event.key === "End") next = items[items.length - 1];
+      else return;
+      event.preventDefault();
+      next?.focus();
     });
 
     document.addEventListener("click", (event) => {
@@ -2250,6 +2277,7 @@
   const DOWNLOAD_TYPES = Object.freeze({
     csv: "text/csv", tsv: "text/tab-separated-values", txt: "text/plain", html: "text/html",
     md: "text/markdown", json: "application/json", svg: "image/svg+xml", png: "image/png",
+    ics: "text/calendar", geojson: "application/geo+json",
   });
 
   /** Save a file. `content` is a string, Blob or typed array; `type` defaults from the file name.
@@ -2666,6 +2694,651 @@
 
   window.marinContentFormats = contentFormats;
   window.marinFormatMenus = formatMenus;
+
+  // ---- Action buttons: <marin-actions> -------------------------------------------------------------------------------
+  // One component draws every Copy, Download, Share, Bookmark, Print, RSS and Expand button, in one order, with one set
+  // of words, messages, sizes and keyboard behavior. An app says what it wants and what it acts on:
+  //   <marin-actions context="page" for="article.content" file-name="road-maintenance"></marin-actions>
+  // Script that builds cards calls marinActions(container, { context: "card", for: card, item, url }). The rules are
+  // "Action buttons" in docs/components.md. Every page has a page group: the shell adds one when the app has none.
+  const ACTION_ORDER = Object.freeze(["copy", "download", "share", "bookmark", "print", "rss", "expand"]);
+  const ACTION_CONTEXTS = Object.freeze({
+    page: { actions: ACTION_ORDER, labeled: true, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown"] },
+    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], labeled: true, label: "List actions", copy: ["text", "html", "markdown"], download: ["csv", "json"] },
+    card: { actions: ["copy", "share"], label: "Actions", copy: ["text", "html", "markdown"], download: [] },
+    table: { actions: ["copy", "download", "expand"], label: "Table actions", copy: ["tsv", "html", "markdown"], download: ["csv", "json"] },
+    chart: { actions: ["copy", "download", "expand"], label: "Chart actions", copy: ["image", "text"], download: ["png", "svg", "csv"] },
+    image: { actions: ["copy", "download", "expand"], label: "Image actions", copy: ["image"], download: ["original"] },
+    presentation: { actions: ["copy", "download", "print", "expand"], label: "Presentation actions", copy: ["text", "markdown"], download: ["html"] },
+    map: { actions: ["copy", "download", "expand"], label: "Map actions", copy: ["text"], download: ["csv", "geojson"] },
+    section: { actions: ["copy", "share"], label: "Section actions", copy: ["text", "html", "markdown"], download: [] },
+    event: { actions: ["copy", "download"], label: "Event actions", copy: ["text"], download: ["ics"] },
+  });
+  const ACTION_FORMATS = Object.freeze({
+    text: { label: "Text", ext: "txt" }, html: { label: "HTML", ext: "html" }, markdown: { label: "Markdown", ext: "md" },
+    tsv: { label: "Text", ext: "tsv" }, csv: { label: "CSV", ext: "csv" }, json: { label: "JSON", ext: "json" },
+    image: { label: "Image", ext: "png" }, png: { label: "PNG", ext: "png" }, svg: { label: "SVG", ext: "svg" },
+    original: { label: "Original file", ext: "" }, citation: { label: "Citation", ext: "txt" },
+    ics: { label: "Calendar file", ext: "ics" }, geojson: { label: "GeoJSON", ext: "geojson" },
+  });
+  // Format names read as words in a sentence ("Copy image"), except names that are written as they are.
+  const formatWord = (format) => {
+    const label = (ACTION_FORMATS[format] || { label: format }).label;
+    return ["text", "tsv", "image", "original", "citation", "ics"].includes(format) ? label.toLowerCase() : label;
+  };
+
+  // Every word an action says, in one place. A success is short; a failure says what went wrong and what to do.
+  const ACTION_MESSAGES = Object.freeze({
+    copied: (format, item) => {
+      if (format === "image") return item ? `Image of ${item} copied.` : "Image copied.";
+      if (["text", "html", "markdown", "tsv"].includes(format)) return `Copied ${item ? `${item} ` : ""}as ${formatWord(format)}.`;
+      return `${(ACTION_FORMATS[format] || { label: format }).label}${item ? ` of ${item}` : ""} copied.`;
+    },
+    copyFailed: "Couldn't copy. Select the text below and copy it yourself.",
+    imageCopyFailed: "Couldn't copy the image. Download it instead.",
+    downloaded: (format) => (format === "original" ? "File downloaded." : `${(ACTION_FORMATS[format] || { label: format }).label} file downloaded.`),
+    downloadFailed: (canCopy) => (canCopy ? "Couldn't download the file. Try again, or use Copy instead." : "Couldn't download the file. Try again."),
+    linkCopied: (item) => (item ? `Link to ${item} copied.` : "Link copied."),
+    linkCopyFailed: "Couldn't copy the link. Select it below and copy it yourself.",
+    email: "Opening your email app. If nothing opened, use Copy link.",
+    shareFailed: "Couldn't open sharing. Link copied instead.",
+    printFailed: "Couldn't open printing. Use your browser's Print command.",
+    expanded: "Fullscreen. Press Escape to exit.",
+    collapsed: "Exited fullscreen.",
+  });
+
+  /** The steps to bookmark this page in the browser the person is using. No browser lets a page add a bookmark itself. */
+  function bookmarkSteps() {
+    const agent = navigator.userAgent || "";
+    const platform = navigator.userAgentData?.platform || navigator.platform || "";
+    const touchMac = /Mac/i.test(platform) && navigator.maxTouchPoints > 1;
+    if (/iPhone|iPad|iPod/i.test(agent) || touchMac) return "Tap Share, then Add Bookmark.";
+    if (/Android/i.test(agent)) return "Tap the menu, then the star.";
+    if (/Mac/i.test(platform)) return "Press Command and D to bookmark this page.";
+    if (/Win|Linux|CrOS|X11/i.test(platform) || /Windows|Linux|CrOS/i.test(agent)) return "Press Control and D to bookmark this page.";
+    return "Use your browser's menu to bookmark this page.";
+  }
+
+  // Expand: one element at a time opens at the size of the screen, with its own action buttons still in it. The browser's
+  // fullscreen is used where there is one; otherwise the element covers the page and looks the same. It is a modal dialog
+  // while open: Tab goes round inside it, Escape closes it, and focus goes back to the button that opened it.
+  const EXPAND_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  let expandedElement = null;
+  let expandOpener = null;
+
+  function expandName(element) {
+    const caption = element.querySelector("caption, figcaption, h2, h3");
+    const heading = document.querySelector("main h1");
+    return `Fullscreen: ${(caption && caption.textContent.trim()) || (heading && heading.textContent.trim()) || document.title}`;
+  }
+
+  function drawExpandButton(button, open) {
+    const word = open ? "Exit fullscreen" : "Fullscreen";
+    button.replaceChildren(createLucideIcon(open ? "minimize" : "maximize"));
+    if (button.dataset.labeled === "true") button.append(actionLabel(word));
+    button.setAttribute("aria-label", word);
+    button.title = word;
+  }
+
+  function syncExpandButtons() {
+    document.querySelectorAll('[data-marin-action="expand"]').forEach((button) => {
+      drawExpandButton(button, expandedElement !== null && button.marinExpandTarget === expandedElement);
+    });
+  }
+
+  function closeExpanded(say) {
+    if (!expandedElement) return;
+    const element = expandedElement;
+    if (document.fullscreenElement === element && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    element.classList.remove("is-expanded");
+    ["role", "aria-modal", "aria-label"].forEach((name) => element.removeAttribute(name));
+    if (element.dataset.marinExpandTabindex !== "kept") element.removeAttribute("tabindex");
+    delete element.dataset.marinExpandTabindex;
+    document.documentElement.classList.remove("has-expanded");
+    const back = expandOpener;
+    expandedElement = null;
+    expandOpener = null;
+    syncExpandButtons();
+    if (back && back.isConnected) {
+      back.focus();
+      (say || back.marinSay)?.(ACTION_MESSAGES.collapsed);
+    }
+  }
+
+  function openExpanded(element, button) {
+    if (expandedElement) closeExpanded();
+    expandedElement = element;
+    expandOpener = button;
+    element.setAttribute("role", "dialog");
+    element.setAttribute("aria-modal", "true");
+    element.setAttribute("aria-label", expandName(element));
+    element.dataset.marinExpandTabindex = element.hasAttribute("tabindex") ? "kept" : "added";
+    if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "-1");
+    element.classList.add("is-expanded");
+    document.documentElement.classList.add("has-expanded");
+    if (element.requestFullscreen) element.requestFullscreen().catch(() => {}); // refused: it still covers the page
+    syncExpandButtons();
+    button.focus();
+    button.marinSay?.(ACTION_MESSAGES.expanded);
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    if (expandedElement && document.fullscreenElement !== expandedElement) closeExpanded();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!expandedElement) return;
+    if (event.key === "Escape") {
+      // A menu open inside closes first; the next Escape closes the fullscreen.
+      if (expandedElement.querySelector(".menu-toggle[aria-expanded='true']")) return;
+      closeExpanded();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const items = [...expandedElement.querySelectorAll(EXPAND_FOCUSABLE)].filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!expandedElement.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+    else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+
+  function actionLabel(word) {
+    const span = document.createElement("span");
+    span.className = "action-button__label";
+    span.textContent = word;
+    return span;
+  }
+
+  // Built-in formats read from the element the group acts on. An app adds or replaces any format with `formats`.
+  function tableOf(root) {
+    return root ? (root.matches("table") ? root : root.querySelector("table")) : null;
+  }
+  function tableRows(table) {
+    return [...table.rows].map((row) => [...row.cells].map((cell) => cell.innerText.replace(/\s+/g, " ").trim()));
+  }
+  const csvCell = (value) => (/[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+  function canvasOf(root) {
+    return root ? (root.matches("canvas") ? root : root.querySelector("canvas")) : null;
+  }
+  function imageOf(root) {
+    return root ? (root.matches("img") ? root : root.querySelector("img")) : null;
+  }
+  function svgOf(root) {
+    return root ? (root.matches("svg") ? root : root.querySelector(":scope svg:not(.link-context-icon):not([data-shell-icon])")) : null;
+  }
+  function pngOf(root) {
+    const canvas = canvasOf(root);
+    if (canvas) return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob)));
+    const img = imageOf(root);
+    if (!img) return Promise.resolve(null);
+    const draw = document.createElement("canvas");
+    draw.width = img.naturalWidth;
+    draw.height = img.naturalHeight;
+    try {
+      draw.getContext("2d").drawImage(img, 0, 0);
+      return new Promise((resolve) => draw.toBlob((blob) => resolve(blob)));
+    } catch {
+      return Promise.resolve(null);
+    }
+  }
+  const BUILT_IN_FORMATS = Object.freeze({
+    text: { has: (root) => Boolean(root), make: (root, skip) => contentFormats(root, skip).text },
+    html: { has: (root) => Boolean(root), make: (root, skip) => contentFormats(root, skip).html },
+    markdown: { has: (root) => Boolean(root), make: (root, skip) => contentFormats(root, skip).markdown },
+    tsv: { has: (root) => Boolean(tableOf(root)), make: (root) => tableRows(tableOf(root)).map((row) => row.join("\t")).join("\n") },
+    csv: { has: (root) => Boolean(tableOf(root)), make: (root) => tableRows(tableOf(root)).map((row) => row.map(csvCell).join(",")).join("\r\n") },
+    json: {
+      has: (root) => Boolean(tableOf(root)),
+      make: (root) => {
+        const [head = [], ...rows] = tableRows(tableOf(root));
+        return JSON.stringify(rows.map((row) => Object.fromEntries(head.map((name, i) => [name || `Column ${i + 1}`, row[i] ?? ""]))), null, 2);
+      },
+    },
+    image: { has: (root) => Boolean(canvasOf(root) || imageOf(root)), make: (root) => pngOf(root) },
+    png: { has: (root) => Boolean(canvasOf(root) || imageOf(root)), make: (root) => pngOf(root) },
+    svg: { has: (root) => Boolean(svgOf(root)), make: (root) => new XMLSerializer().serializeToString(svgOf(root)) },
+    original: {
+      has: (root) => Boolean(imageOf(root)?.currentSrc || imageOf(root)?.src),
+      make: async (root) => {
+        const response = await fetch(imageOf(root).currentSrc || imageOf(root).src);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.blob();
+      },
+    },
+  });
+
+  let actionCount = 0;
+
+  class MarinActions extends HTMLElement {
+    static get observedAttributes() {
+      return ["context", "actions", "for", "copy", "download", "feed", "expand", "item", "url", "share-title", "file-name", "label", "skip"];
+    }
+
+    constructor() {
+      super();
+      this.marinOptions = {};
+    }
+
+    connectedCallback() {
+      this.render();
+    }
+
+    attributeChangedCallback() {
+      if (this.isConnected && this.dataset.rendered) this.render();
+    }
+
+    /** Extra or replacement formats: { csv: () => string|Blob|Promise, citation: "…" }. */
+    set formats(value) {
+      this.marinOptions.formats = value || {};
+      if (this.isConnected) this.render();
+    }
+
+    get formats() {
+      return this.marinOptions.formats || {};
+    }
+
+    option(name, attribute = name) {
+      return this.marinOptions[name] ?? this.getAttribute(attribute);
+    }
+
+    get context() {
+      const value = this.option("context");
+      if (value && !ACTION_CONTEXTS[value]) componentWarning(this, `Unknown context "${value}"; using "page".`);
+      return ACTION_CONTEXTS[value] ? value : "page";
+    }
+
+    resolve(value) {
+      if (!value) return null;
+      if (value instanceof Element) return value;
+      try {
+        return this.closest(value) || document.querySelector(value);
+      } catch {
+        componentWarning(this, `"${value}" is not a selector.`);
+        return null;
+      }
+    }
+
+    get target() {
+      const given = this.resolve(this.option("for"));
+      if (given) return given;
+      if (this.context === "card") return this.closest(".app-card, .mm-card, li, article");
+      if (this.context === "section") return this.closest("section");
+      return null;
+    }
+
+    get item() {
+      return this.option("item") || "";
+    }
+
+    get shareUrl() {
+      const given = this.option("url");
+      if (given) return new URL(given, document.baseURI).href;
+      if (this.context === "section" && this.target?.id) return `${location.href.split("#")[0]}#${this.target.id}`;
+      return location.href;
+    }
+
+    get shareTitle() {
+      return this.option("shareTitle", "share-title") || this.item || document.title;
+    }
+
+    get fileName() {
+      const name = this.option("fileName", "file-name");
+      if (name) return name;
+      const words = (this.item || document.querySelector("main h1")?.textContent || document.title || "page").toLowerCase();
+      return words.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page";
+    }
+
+    formatList(kind) {
+      const given = this.marinOptions[kind] ?? this.getAttribute(kind);
+      const list = Array.isArray(given) ? given : given != null ? String(given).split(/\s+/).filter(Boolean) : [...ACTION_CONTEXTS[this.context][kind]];
+      if (given == null) {
+        // An app's own extra format (Citation) joins the end of the menu it belongs to.
+        const extras = this.formats[`${kind}:extra`] || [];
+        extras.forEach((format) => { if (!list.includes(format)) list.push(format); });
+      }
+      const root = this.target;
+      return list.filter((format) => format in this.formats || BUILT_IN_FORMATS[format]?.has(root));
+    }
+
+    async produce(format) {
+      const own = this.formats[format];
+      if (own !== undefined) return typeof own === "function" ? own(format) : own;
+      return BUILT_IN_FORMATS[format].make(this.target, this.option("skip"));
+    }
+
+    /** Where this group's messages go: its own status line, or for a card, the status line of its list (or page). */
+    messageGroup() {
+      if (this.context !== "card") return this;
+      const list = this.closest(".search-results, main")?.querySelector('marin-actions[context="results"]');
+      return list || document.querySelector('main marin-actions:not([context]), main marin-actions[context="page"]') || this;
+    }
+
+    clearMessages() {
+      const group = this.messageGroup();
+      group.querySelectorAll(":scope > .action-messages > p").forEach((line) => { line.replaceChildren(); });
+      group.querySelector(":scope > .action-copy-box")?.remove();
+    }
+
+    say(message) {
+      const group = this.messageGroup();
+      this.clearMessages();
+      const line = group.querySelector(":scope > .action-messages > .action-status");
+      if (line) line.textContent = message;
+      else { const status = document.querySelector("#app-status-message"); if (status) status.textContent = message; }
+    }
+
+    fail(message, textToCopy, boxLabel = "Text to copy") {
+      const group = this.messageGroup();
+      this.clearMessages();
+      const line = group.querySelector(":scope > .action-messages > .action-status--alert");
+      if (!line) {
+        const status = document.querySelector("#app-status-message");
+        revealInsertedStatus(status);
+        if (status) status.textContent = message;
+        return;
+      }
+      line.append(createLucideIcon("circle-alert"), Object.assign(document.createElement("span"), { textContent: message }));
+      if (textToCopy == null) return;
+      const box = document.createElement("div");
+      box.className = "action-copy-box";
+      const id = `action-copy-box-${++actionCount}`;
+      const label = Object.assign(document.createElement("label"), { htmlFor: id, textContent: boxLabel });
+      const area = Object.assign(document.createElement("textarea"), { id, readOnly: true, rows: 4, value: String(textToCopy) });
+      box.append(label, area);
+      group.append(box);
+      area.focus();
+      area.select();
+    }
+
+    render() {
+      const context = this.context;
+      const settings = ACTION_CONTEXTS[context];
+      const wanted = this.marinOptions.actions ?? this.getAttribute("actions");
+      const asked = wanted ? (Array.isArray(wanted) ? wanted : String(wanted).split(/\s+/).filter(Boolean)) : settings.actions;
+      asked.filter((name) => !ACTION_ORDER.includes(name)).forEach((name) => componentWarning(this, `Unknown action "${name}".`));
+      const copyFormats = this.formatList("copy");
+      const downloadFormats = this.formatList("download");
+      const feed = this.option("feed");
+      const expandTarget = this.hasAttribute("expand") || this.marinOptions.expand
+        ? this.resolve(this.option("expand")) || this.parentElement
+        : null;
+      const works = {
+        copy: copyFormats.length > 0,
+        download: downloadFormats.length > 0,
+        share: true,
+        bookmark: context !== "card" && context !== "section",
+        print: true,
+        rss: Boolean(feed),
+        expand: Boolean(expandTarget),
+      };
+      const actions = ACTION_ORDER.filter((name) => asked.includes(name) && works[name]);
+      const labeled = Boolean(settings.labeled);
+      const item = this.item;
+      const named = (verb, rest = "") => (item ? `${verb} ${item}${rest}` : `${verb}${rest}`);
+      // One format: a plain button named for it ("Copy image", "Download PNG"; on a card "Copy Road maintenance as text").
+      const single = (verb, format) => (item ? `${verb} ${item} as ${formatWord(format)}` : `${verb} ${formatWord(format)}`);
+
+      const group = document.createElement("div");
+      group.className = "action-group";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", this.option("label") || (item ? `Actions for ${item}` : settings.label));
+
+      const button = (action, word, name, icon) => {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = "action-button";
+        element.dataset.marinAction = action;
+        element.setAttribute("aria-label", name);
+        element.title = name;
+        element.append(createLucideIcon(icon));
+        if (labeled) element.append(actionLabel(word));
+        element.marinSay = (message) => this.say(message);
+        return element;
+      };
+
+      const menu = (action, word, name, icon, items) => {
+        const holder = document.createElement("div");
+        holder.className = "menu";
+        const toggle = button(action, word, name, icon);
+        toggle.classList.add("menu-toggle");
+        const panelId = `${action}-actions-${++actionCount}`;
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-controls", panelId);
+        toggle.append(createLucideIcon("chevron-down", "menu-toggle__caret"));
+        const panel = document.createElement("div");
+        panel.id = panelId;
+        panel.className = "menu-panel";
+        panel.hidden = true;
+        panel.append(...items);
+        holder.append(toggle, panel);
+        return holder;
+      };
+
+      const menuItem = (words, run, attributes = {}) => {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.dataset.buttonKind = "menu-item";
+        Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+        element.textContent = words;
+        element.addEventListener("click", run);
+        return element;
+      };
+
+      actions.forEach((action) => {
+        if (action === "copy") {
+          const run = (format) => () => this.copy(format);
+          if (copyFormats.length === 1) {
+            const only = button("copy", "Copy", single("Copy", copyFormats[0]), "copy");
+            only.dataset.format = copyFormats[0];
+            only.addEventListener("click", run(copyFormats[0]));
+            group.append(only);
+          } else {
+            group.append(menu("copy", "Copy", named("Copy", ", choose a format"), "copy",
+              copyFormats.map((format) => menuItem(ACTION_FORMATS[format]?.label || format, run(format), { "data-format": format }))));
+          }
+        } else if (action === "download") {
+          const run = (format) => () => this.download(format, copyFormats.length > 0);
+          if (downloadFormats.length === 1) {
+            const only = button("download", "Download", single("Download", downloadFormats[0]), "download");
+            only.dataset.format = downloadFormats[0];
+            only.addEventListener("click", run(downloadFormats[0]));
+            group.append(only);
+          } else {
+            group.append(menu("download", "Download", named("Download", ", choose a format"), "download",
+              downloadFormats.map((format) => menuItem(ACTION_FORMATS[format]?.label || format, run(format), { "data-format": format }))));
+          }
+        } else if (action === "share") {
+          const items = [menuItem("Copy link", () => this.copyLink(), { "data-share": "link" })];
+          const email = document.createElement("a");
+          email.dataset.share = "email";
+          email.href = `mailto:?subject=${encodeURIComponent(this.shareTitle)}&body=${encodeURIComponent(this.shareUrl)}`;
+          email.textContent = "Email";
+          email.addEventListener("click", () => {
+            email.href = `mailto:?subject=${encodeURIComponent(this.shareTitle)}&body=${encodeURIComponent(this.shareUrl)}`;
+            this.say(ACTION_MESSAGES.email);
+          });
+          items.push(email);
+          if (typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches) {
+            items.push(menuItem("More ways to share", () => this.nativeShare(), { "data-share": "more" }));
+          }
+          group.append(menu("share", "Share", named("Share", ", choose how"), "share-2", items));
+        } else if (action === "bookmark") {
+          const bookmark = button("bookmark", "Bookmark", "Bookmark this page", "bookmark");
+          bookmark.addEventListener("click", () => this.say(bookmarkSteps()));
+          group.append(bookmark);
+        } else if (action === "print") {
+          const print = button("print", "Print", "Print or save as PDF", "printer");
+          print.addEventListener("click", () => {
+            this.clearMessages();
+            try {
+              window.print();
+            } catch (error) {
+              console.error("[Marin App Shell] Print:", error);
+              this.fail(ACTION_MESSAGES.printFailed);
+            }
+          });
+          group.append(print);
+        } else if (action === "rss") {
+          const link = document.createElement("a");
+          link.className = "action-button";
+          link.dataset.marinAction = "rss";
+          link.href = feed;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.type = "application/rss+xml";
+          link.setAttribute("aria-label", "RSS feed (opens in a new tab)");
+          link.title = "RSS feed";
+          link.append(createLucideIcon("rss"));
+          if (labeled) link.append(actionLabel("RSS"));
+          group.append(link);
+        } else if (action === "expand") {
+          const expand = button("expand", "Fullscreen", "Fullscreen", "maximize");
+          expand.dataset.labeled = String(labeled);
+          expand.marinExpandTarget = expandTarget;
+          expand.addEventListener("click", () => {
+            this.clearMessages();
+            if (expandedElement === expandTarget) closeExpanded((message) => this.say(message));
+            else openExpanded(expandTarget, expand);
+          });
+          drawExpandButton(expand, expandedElement === expandTarget);
+          group.append(expand);
+        }
+      });
+
+      const messages = document.createElement("div");
+      messages.className = "action-messages";
+      const status = document.createElement("p");
+      status.className = "action-status";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      const alert = document.createElement("p");
+      alert.className = "action-status action-status--alert";
+      alert.setAttribute("role", "alert");
+      messages.append(status, alert);
+
+      this.replaceChildren(...(actions.length ? [group] : []), messages);
+      this.dataset.rendered = "true";
+      group.querySelectorAll(".menu").forEach(wireMenu);
+    }
+
+    async copy(format) {
+      this.clearMessages();
+      const item = this.item;
+      let content;
+      try {
+        content = await this.produce(format);
+      } catch (error) {
+        console.error(`[Marin App Shell] Copy ${format}:`, error);
+        content = null;
+      }
+      if (format === "image") {
+        let copied = false;
+        if (content instanceof Blob && typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ [content.type || "image/png"]: content })]);
+            copied = true;
+          } catch (error) {
+            console.error("[Marin App Shell] Copy image:", error);
+          }
+        }
+        if (copied) this.say(ACTION_MESSAGES.copied(format, item));
+        else this.fail(ACTION_MESSAGES.imageCopyFailed);
+        return;
+      }
+      if (content == null) {
+        this.fail(ACTION_MESSAGES.copyFailed, "");
+        return;
+      }
+      const text = String(content);
+      let copied;
+      if (format === "text") {
+        const own = this.formats.html;
+        const html = own !== undefined ? String(typeof own === "function" ? await own("html") : own) : this.target ? contentFormats(this.target, this.option("skip")).html : text;
+        copied = await copyRich(text, html);
+      } else {
+        copied = await copyText(text);
+      }
+      if (copied) this.say(ACTION_MESSAGES.copied(format, item));
+      else this.fail(ACTION_MESSAGES.copyFailed, text);
+    }
+
+    async download(format, canCopy) {
+      this.clearMessages();
+      try {
+        const content = await this.produce(format);
+        if (content == null) throw new Error("Nothing to download.");
+        let name = `${this.fileName}.${ACTION_FORMATS[format]?.ext || format}`;
+        if (format === "original") {
+          const source = imageOf(this.target);
+          name = decodeURIComponent((source?.currentSrc || source?.src || "").split(/[?#]/)[0].split("/").pop() || "") || this.fileName;
+        }
+        downloadFile({ content, name, type: content instanceof Blob ? content.type || undefined : undefined });
+        this.say(ACTION_MESSAGES.downloaded(format));
+      } catch (error) {
+        console.error(`[Marin App Shell] Download ${format}:`, error);
+        this.fail(ACTION_MESSAGES.downloadFailed(canCopy));
+      }
+    }
+
+    async copyLink() {
+      this.clearMessages();
+      const url = this.shareUrl;
+      if (await copyText(url)) this.say(ACTION_MESSAGES.linkCopied(this.item));
+      else this.fail(ACTION_MESSAGES.linkCopyFailed, url, "Link to copy");
+    }
+
+    async nativeShare() {
+      this.clearMessages();
+      try {
+        await navigator.share({ title: this.shareTitle, url: this.shareUrl });
+      } catch (error) {
+        if (error?.name === "AbortError") return; // the person closed the share sheet: nothing to say
+        console.error("[Marin App Shell] Share:", error);
+        const url = this.shareUrl;
+        if (await copyText(url)) this.say(ACTION_MESSAGES.shareFailed);
+        else this.fail(ACTION_MESSAGES.linkCopyFailed, url, "Link to copy");
+      }
+    }
+  }
+
+  if (!customElements.get("marin-actions")) customElements.define("marin-actions", MarinActions);
+  componentDefinitions.push(["marin-actions", MarinActions]);
+
+  /** Draw or update a group of action buttons from script. `container` is a <marin-actions> to update, or the element
+   * to add one to. Options: context, for (element or selector), item, url, shareTitle, fileName, feed, expand (element
+   * or selector), label, actions, copy, download (lists), formats ({ csv: () => …, "copy:extra": ["citation"] }). */
+  function marinActions(container, options = {}) {
+    const element = container instanceof MarinActions ? container : document.createElement("marin-actions");
+    element.marinOptions = { ...element.marinOptions, ...options };
+    if (options.context) element.setAttribute("context", options.context);
+    if (element === container) element.render();
+    else container.append(element);
+    return element;
+  }
+  window.marinActions = marinActions;
+
+  // Every page has actions. A page whose app placed no page group (and has none of the older hand-built ones) gets one
+  // below its H1 with Share, Bookmark and Print. An app that draws its page group with script marks <main
+  // data-page-actions="script">. audit-actions.py lists pages that rely on this, so each app places its own.
+  function ensurePageActions() {
+    const main = document.querySelector("main#main");
+    if (!main || main.dataset.pageActions === "script") return;
+    if (main.querySelector('marin-actions:not([context]), marin-actions[context="page"], .doc-actions, [data-action="share"]')) return;
+    const group = document.createElement("marin-actions");
+    group.setAttribute("context", "page");
+    group.dataset.marinInserted = "";
+    const heading = main.querySelector("h1");
+    if (heading) {
+      const after = heading.nextElementSibling?.matches(".doc-updated, .doc-description, .app-description") ? heading.nextElementSibling : heading;
+      after.after(group);
+    } else {
+      const status = main.querySelector(":scope > #app-status-message");
+      if (status) status.after(group);
+      else main.prepend(group);
+    }
+  }
+  ensurePageActions();
 
   // ---- Reports: the report model and what is made from it (window.marinReports) ------------------------------------------
   // The core is src/reports-core.js, inlined here by scripts/build.py. It has no DOM access. See docs/reports.md.
