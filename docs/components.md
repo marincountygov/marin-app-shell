@@ -317,20 +317,22 @@ Every Copy, Download, Share, Bookmark, Print, RSS and Expand button is drawn by 
 | `label` | The group's name for screen readers, when the default does not say enough. |
 | `skip` | A selector for parts of `for` to leave out of Copy and Download, as `data-formats-skip` does. |
 
+**Icons only.** Every action button is an icon with no visible word, in every group and at every width. Its name is its `aria-label` and `title` ("Copy, choose a format", "Bookmark this page"), so screen readers say it and a pointer shows it.
+
 **What each context shows.** A button whose action has nothing to act on is left out, never greyed out: no `for` (or no format it can make), no Copy or Download; no `feed`, no RSS; no `expand`, no Expand. Bookmark is not on a card or a section (a browser bookmark is for the page that is open).
 
-| Context | Actions | Copy formats | Download formats | Words beside icons |
-|---|---|---|---|---|
-| page | Copy, Download, Share, Bookmark, Print, RSS, Expand | Text, HTML, Markdown | Text, HTML, Markdown | Yes, at 768 px and wider |
-| results | Copy, Download, Share, Bookmark, RSS, Expand | Text, HTML, Markdown | CSV, JSON | Yes, at 768 px and wider |
-| card | Copy, Share | Text, HTML, Markdown | none | No |
-| table | Copy, Download, Expand | Text (tab-separated), HTML, Markdown | CSV, JSON | No |
-| chart | Copy, Download, Expand | Image, Text | PNG, SVG, CSV | No |
-| image | Copy, Download, Expand | Image | Original file | No |
-| presentation | Copy, Download, Print, Expand | Text, Markdown | HTML | No |
-| map | Copy, Download, Expand | Text | CSV, GeoJSON | No |
-| section | Copy, Share | Text, HTML, Markdown | none | No |
-| event | Copy, Download | Text | Calendar file | No |
+| Context | Actions | Copy formats | Download formats |
+|---|---|---|---|
+| page | Copy, Download, Share, Bookmark, Print, RSS, Expand | Text, HTML, Markdown | Text, HTML, Markdown |
+| results | Copy, Download, Share, Bookmark, RSS, Expand | Text, HTML, Markdown | CSV, JSON |
+| card | Copy, Share | Text, HTML, Markdown | none |
+| table | Copy, Download, Expand | Text (tab-separated), HTML, Markdown | CSV, JSON |
+| chart | Copy, Download, Expand | Image, Text | PNG, SVG, CSV |
+| image | Copy, Download, Expand | Image | Original file |
+| presentation | Copy, Download, Print, Expand | Text, Markdown | HTML |
+| map | Copy, Download, Expand | Text | CSV, GeoJSON |
+| section | Copy, Share | Text, HTML, Markdown | none |
+| event | Copy, Download | Text | Calendar file |
 
 **Formats the shell makes itself** from the element `for` names: Text, HTML and Markdown from its content (`marinContentFormats`); tab-separated Text, CSV and JSON from a table in it; Image and PNG from a canvas or image in it; SVG from an SVG in it; the original file of an image in it. Any other format (a results CSV, a chart's data, Citation, a calendar file, GeoJSON), or a replacement for one of these, comes from the app through `formats`. One format is a plain button named for it ("Copy image", "Download PNG"); several are a menu.
 
@@ -373,7 +375,7 @@ A group re-draws when one of its attributes changes or `formats` is set. A group
 | Print | (the dialog opens; nothing said) | Couldn't open printing. Use your browser's Print command. |
 | Expand | Fullscreen. Press Escape to exit. / Exited fullscreen. | |
 
-**Spacing and size.** Every button stands on its own with its own border, at least 44 by 44 pixels (`--action-size`), at least 8 pixels from the next side to side and between rows (`--action-gap`), with 16 pixels between groups in a toolbar (`--action-group-gap`) and 6 pixels between an icon and its word. The focus ring sits 2 pixels outside the button. Menu items are 44 pixels high. Pico's joined `role="group"` look (buttons pulled together, inner corners square) is undone for `.action-group`. An app does not change these sizes; `audit-actions.py` lists CSS that does.
+**Spacing and size.** Every button stands on its own with its own border, at least 44 by 44 pixels (`--action-size`), at least 8 pixels from the next side to side and between rows (`--action-gap`), with 16 pixels between groups in a toolbar (`--action-group-gap`). The focus ring sits 2 pixels outside the button. Menu items are 44 pixels high. Pico's joined `role="group"` look (buttons pulled together, inner corners square) is undone for `.action-group`. An app does not change these sizes; `audit-actions.py` lists CSS that does.
 
 **Keyboard.** Every action is a real button or link in the Tab order. A menu opens with Enter, Space or Down (Up opens it at the last item); Up, Down, Home and End move between its items; Escape closes it and puts focus back on its button; choosing an item closes the menu and keeps focus on its button; focus leaving the menu (Tab past its last item, Shift+Tab before its button) closes it, so the open panel never covers what gets focus next (WCAG 2.4.12). A menu never opens on hover. This is true of every `.menu`, not only action buttons.
 

@@ -10,7 +10,7 @@ Step 4 added to the shell (2.21.2): a format an app describes (`{ label, as, fil
 
 - Share is a menu (Copy link, Email, and the phone's share sheet where there is one). It replaces the lone Copy link button. This reverses the "never Share" rule.
 - Print is its own button. "Print or save as PDF" comes out of every Download menu.
-- Page and search-results groups show a short word beside each icon on wide screens. Cards, tables, charts and maps stay icon-only.
+- Every action button is an icon only, in every group and at every width (changed in step 5; the page and results groups first had a word beside each icon on wide screens).
 - Bookmark adds the page to the browser's own bookmarks by giving the steps for the device. The app saves nothing.
 - View is Expand: Budget's fullscreen, moved into the shell.
 - Every page has an action group below its H1.
@@ -236,7 +236,7 @@ Every button stands on its own with space around it, so a person with a tremor, 
 - **Real controls.** Actions are `<button type="button">`. RSS and Email go somewhere, so they are `<a href>`.
 - **Named groups.** Each row is `role="group"` with an `aria-label` that says what it acts on ("Actions for Road maintenance").
 - **Names.** Every icon button has `aria-label` and `title`. A card's buttons name the item ("Copy: Road maintenance"). If a word shows, the name starts with that word (2.5.3).
-- **Visible words.** Page and results groups show a short word beside each icon on wide screens. Cards, tables, charts and maps stay icon-only. Below 768 pixels wide all groups are icon-only, and each button keeps its name.
+- **Icons only.** Every action button is an icon with no visible word; its name is its `aria-label` and `title`. WCAG 2.2 AAA asks for a name (1.1.1), 44-pixel targets (2.5.5), 3:1 icon contrast (1.4.11) and a clear focus ring (2.4.13), not visible words.
 - **Target size and spacing.** 44 by 44 pixels with at least 8 pixels between (2.5.5 AAA, 2.5.8). See "Spacing".
 - **Menus.** Use the shell's disclosure pattern (`aria-expanded`, `aria-controls`), not `role="menu"`. Escape closes the menu and puts focus back on its button. Arrow keys move between items. Tab leaves the menu. A menu never opens on hover.
 - **Expand.** A modal dialog with a name, focus kept inside, Escape to close, focus returned, and a spoken message both ways.

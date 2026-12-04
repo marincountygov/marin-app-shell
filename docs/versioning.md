@@ -18,7 +18,7 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
-Version 2.22.0 takes Marin UI 1.55.0 and adds `<marin-sort>`, `marinSort` and `marinSortTable`, which draw every list's Sort buttons and sort table headers, without changing anything an existing app relies on. A table header marked `aria-sort="ascending"` now sorts the other way on its first press, and the only sortable table on a page with no `<marin-sort>` keeps its column in the address. An app moves its hand-written Sort group to `<marin-sort>` and its own header code to the shell's; `audit-actions.py` lists both.
+Version 2.22.0 takes Marin UI 1.55.0 and adds `<marin-sort>`, `marinSort` and `marinSortTable`, which draw every list's Sort buttons and sort table headers, without changing anything an existing app relies on. Every action button is now an icon only: the page and list groups lose the word beside each icon, and `.action-button__label` is gone. A table header marked `aria-sort="ascending"` now sorts the other way on its first press, and the only sortable table on a page with no `<marin-sort>` keeps its column in the address. An app moves its hand-written Sort group to `<marin-sort>` and its own header code to the shell's; `audit-actions.py` lists both.
 
 Version 2.21.2 lets an app describe its own action formats (`{ label, as, fileName, make }`) without changing anything an existing app relies on.
 
