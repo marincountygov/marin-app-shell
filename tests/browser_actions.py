@@ -149,6 +149,7 @@ def run(page):
     email = page.locator("#page-group a[data-share=email]")
     require(email.get_attribute("href").startswith("mailto:?subject=Road%20maintenance") and "body=https%3A%2F%2Fexample.test%2Fapp%2F" in email.get_attribute("href"),
             f"Email fills the subject and the link: {email.get_attribute('href')}")
+    require(email.inner_text().strip() == "Email a link to this page", "The Email link's words say what it does on their own")
     page.click("#page-group button[data-share=link]")
     page.wait_for_selector("#page-group .action-copy-box textarea")
     require(alert(page, "page-group").startswith("Couldn't copy the link.") and page.evaluate("document.activeElement.value") == f"{ORIGIN}/app/",
@@ -178,6 +179,7 @@ def run(page):
     # A card's group: names carry the item, its message goes to the list's status line.
     require(page.locator("#card-group [data-marin-action=copy]").get_attribute("aria-label") == "Copy Road maintenance, choose a format", "A card's names carry the item")
     require(actions_of(page, "card-group") == ["copy", "share"], "A card has Copy and Share only")
+    require(page.locator("#card-group a[data-share=email]").inner_text().strip() == "Email a link to Road maintenance", "A card's Email link names the item")
     page.evaluate("navigator.clipboard.writeText = (t) => { window.copiedText = t; return Promise.resolve(); }")
     page.click("#card-group [data-marin-action=share]")
     page.click("#card-group button[data-share=link]")
