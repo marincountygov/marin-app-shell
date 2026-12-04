@@ -47,6 +47,16 @@ PAGES = {
 }
 
 
+CONTRAST = r"""el => {
+  const rgb = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const lum = (c) => c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  let back = el;
+  while (back && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(back).backgroundColor)) back = back.parentElement;
+  const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(back ? getComputedStyle(back).backgroundColor : 'white'))].sort((p, q) => q - p);
+  return (a + 0.05) / (b + 0.05);
+}"""
+
+
 def require(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -125,6 +135,18 @@ def run(page):
     require(page.evaluate("document.activeElement.textContent") == "Markdown", "End moves to the last item")
     page.keyboard.press("Escape")
     require(copy.get_attribute("aria-expanded") == "false" and page.evaluate("document.activeElement.dataset.marinAction") == "copy", "Escape closes and returns focus")
+    # Keyboard focus on a menu item: its text is at least 7:1 on the tint (WCAG 2.2 AAA); Tab past the last item closes it.
+    page.keyboard.press("ArrowDown")
+    page.wait_for_timeout(400)  # Pico fades colors in over 0.2 s
+    focused = page.evaluate("document.activeElement.textContent")
+    ratio = page.evaluate_handle("document.activeElement").evaluate(CONTRAST)
+    require(ratio >= 7, f"A focused menu item's text is {ratio:.2f}:1 on its tint, below 7:1 ({focused})")
+    page.keyboard.press("End")
+    page.keyboard.press("Tab")
+    require(copy.get_attribute("aria-expanded") == "false" and page.locator("#page-group [data-marin-action=copy] + .menu-panel").is_hidden(),
+            "Tab out of a menu closes it, so it cannot cover what gets focus next")
+    require(page.evaluate("document.activeElement.dataset.marinAction") == "download", "Tab moves on to the next button")
+    copy.focus()
     heights = page.eval_on_selector_all("#page-group .menu-panel button", "els => els.map(e => { e.closest('.menu-panel').hidden = false; const h = e.getBoundingClientRect().height; e.closest('.menu-panel').hidden = true; return h; })")
     require(all(h >= 43.9 for h in heights), f"Menu items are 44 px: {heights}")
 

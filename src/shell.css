@@ -333,7 +333,7 @@ a.action-button[role="button"][hidden] {
 }
 
 .action-button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
+  background: var(--app-tint);
   color: var(--app-accent-on-tint);
 }
 
@@ -384,7 +384,7 @@ a.action-button[role="button"][hidden] {
 
 /* A button in a group hovers with a tint as well as the accent border. */
 .action-group > .action-button:hover {
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+  background: var(--app-tint-soft);
   color: var(--app-accent-on-tint);
 }
 
@@ -406,7 +406,7 @@ a.action-button[role="button"][hidden] {
 
 .action-group > .copy-button:hover {
   border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+  background: var(--app-tint-soft);
   color: var(--app-accent-on-tint);
 }
 
@@ -567,7 +567,7 @@ a.action-button[role="button"][hidden] {
 }
 
 .chip-button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
+  background: var(--app-tint);
   color: var(--app-accent-on-tint);
   font-weight: 700;
 }

@@ -56,12 +56,16 @@
   --app-danger: var(--marin-red);
   --app-success: #4f5f2f;
 
-  /* Accent-colored TEXT on an accent-tinted background (a current nav link,
-     a hovered menu item, a pressed filter). Raw --app-accent on its own 14%
-     tint is only ~3.6-3.8:1 in light mode, short of AA's 4.5:1, so light mode
-     darkens it (~6.2-6.6:1 on that tint). Dark mode's accent is already a
-     light blue that clears AA on its tint (~7.3:1), so it reverts below. */
-  --app-accent-on-tint: color-mix(in srgb, var(--marin-blue) 70%, black);
+  /* The accent tints: the one background of every tinted state (a current nav link or step, a focused or hovered menu
+     item, a pressed button or chip, the current topic, the Beta badge) and its lighter hover. Every app uses these two
+     tokens and never mixes its own, so a change to the tint is made once. */
+  --app-tint: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
+  --app-tint-soft: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+
+  /* Accent-colored TEXT on a tint. It meets WCAG 2.2 AAA (7:1): 7.59:1 on --app-tint and 8.24:1 on --app-tint-soft
+     in light mode, where it darkens the blue; dark mode lightens its light blue below (7.69:1 and 8.88:1). Raw
+     --app-accent on its own tint is only about 3.8:1 in light mode and 6.5:1 in dark mode. */
+  --app-accent-on-tint: color-mix(in srgb, var(--marin-blue) 62%, black);
 
   /* Accessibility score bands (Lighthouse's own 90 / 50 cutoffs). Each clears
      4.5:1 as text and 3:1 as a graphic on --app-surface (#fff): good 5.08,
@@ -175,7 +179,7 @@
     --app-success: #b8d18b;
     --app-danger: #ffb4a8;
     --app-danger-text: #ffb4a8;
-    --app-accent-on-tint: var(--app-accent);
+    --app-accent-on-tint: color-mix(in srgb, var(--app-accent) 70%, white);
     /* On --app-surface (#1d252e): good 8.44, needs-improvement 8.78, poor 6.78. */
     --app-score-good: #5cd68a;
     --app-score-needs-improvement: #ffb454;
@@ -555,7 +559,7 @@ input[type="radio"] {
 .menu-panel a:focus-visible,
 .menu-panel button:hover,
 .menu-panel button:focus-visible {
-  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  background: var(--app-tint);
   color: var(--app-accent-on-tint);
 }
 
@@ -709,7 +713,7 @@ a.app-title-row {
 
 .app-nav a[aria-current="page"],
 .app-nav a:hover {
-  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  background: var(--app-tint);
   color: var(--app-accent-on-tint);
 }
 
@@ -959,19 +963,20 @@ a.app-title-row {
    at these background tints land at 4.3:1/3.8:1, short of AA's 4.5:1); see
    the dark-mode override block further down, where both revert to the raw
    token, since dark mode's own values already clear AA as plain text color. */
+/* Every status badge's text is at least 7:1 on its tint (WCAG 2.2 AAA). */
 .app-status[data-status="alpha"] {
   background: color-mix(in srgb, var(--app-warning) 20%, var(--app-surface));
-  color: color-mix(in srgb, var(--app-warning) 45%, black); /* ~6.7:1 on the line above */
+  color: color-mix(in srgb, var(--app-warning) 40%, black); /* 7.7:1 on the line above */
 }
 
 .app-status[data-status="beta"] {
-  background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
-  color: color-mix(in srgb, var(--app-accent) 85%, black); /* ~5:1 on the line above */
+  background: var(--app-tint);
+  color: var(--app-accent-on-tint);
 }
 
 .app-status[data-status="live"] {
   background: color-mix(in srgb, var(--app-success) 18%, var(--app-surface));
-  color: var(--app-success);
+  color: color-mix(in srgb, var(--app-success) 75%, black); /* 7.6:1 on the line above */
 }
 
 /* Dark-mode status badges. These sit after the base rules above on purpose: the
@@ -981,17 +986,16 @@ a.app-title-row {
 @media (prefers-color-scheme: dark) {
   /* alpha: the County-approved black-on-gold pairing (solid --app-warning
      background, black text, about 11:1) instead of gold text on a gold-tinted
-     dark surface; light mode darkens the gold text instead. beta: the raw
-     --app-accent (#8fcaff) already clears AA as text on its tint, so it reverts
-     to that rather than carrying over light mode's darkening. live needs no
-     override: its light-mode rule already uses the raw --app-success token. */
+     dark surface; light mode darkens the gold text instead. beta needs no
+     override: --app-accent-on-tint changes with the theme. live lightens its
+     green, which is 6:1 on its tint as it is (7.5:1). */
   .app-status[data-status="alpha"] {
     background: var(--app-warning);
     color: var(--marin-black);
   }
 
-  .app-status[data-status="beta"] {
-    color: var(--app-accent);
+  .app-status[data-status="live"] {
+    color: color-mix(in srgb, var(--app-success) 60%, white);
   }
 }
 
@@ -1435,7 +1439,8 @@ mark.search-hit {
 
 .filter-toggle:hover {
   border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+  background: var(--app-tint-soft);
+  color: var(--app-accent-on-tint); /* the muted text is 6.8:1 on this tint, below AAA's 7:1 */
 }
 
 .filter-toggle:focus-visible {
@@ -1526,7 +1531,7 @@ mark.search-hit {
 #updates .copy-button:hover {
   border-color: var(--app-accent);
   color: var(--app-accent-on-tint);
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+  background: var(--app-tint-soft);
 }
 
 #updates .copy-button svg {
@@ -2044,7 +2049,7 @@ mark.search-hit {
 
 .topic-filters a[aria-current="page"] {
   border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
+  background: var(--app-tint);
   color: var(--app-accent-on-tint);
   font-weight: 700;
 }
@@ -2475,7 +2480,7 @@ mark.search-hit {
 
 .steps a[aria-current="step"] {
   border-left-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
+  background: var(--app-tint);
   color: var(--app-accent-on-tint);
   font-weight: 700;
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.21.1 - 2026-12-04
+- Take Marin UI 1.54.1: every tinted state meets WCAG 2.2 AAA contrast (7:1) from one tint. Focused and hovered menu items, the current app tab, topic and step, and the Beta badge were 6.5:1 (Beta 5:1 in light mode); the Alpha and Live badges were 6.7:1 and 5.3:1. `--app-tint`, `--app-tint-soft` and a stronger `--app-accent-on-tint` now carry them all.
+- Pressed action buttons and chips, and hovered buttons in a group, use `--app-tint` and `--app-tint-soft` instead of mixing their own tint. `tests/test_contrast_tokens.py` fails a rule that mixes its own.
+- Every `.menu` (action button menus, the MarinOS banner menu, an app's own) closes when focus leaves it. Why: an open panel could cover what got focus next (WCAG 2.4.12, Focus Not Obscured).
+- `tests/browser_actions.py` checks that Tab out of a menu closes it and that a focused menu item is 7:1 as drawn; `tests/browser_button_patterns.py` checks a pressed chip and a pressed action button, in light and dark mode.
+
 ## 2.21.0 - 2026-12-04
 - Add `<marin-actions>` and `marinActions(container, options)`: one component draws every Copy, Download, Share, Bookmark, Print, RSS and Expand button, always in that order, for a page, a list, a card, a table, a chart, an image, a presentation, a map, a section or an event. It makes Text, HTML, Markdown, tab-separated Text, CSV, JSON, PNG, SVG and an image's original file itself; an app adds any other format through `formats`. `docs/components.md` ("Action buttons") has the attributes, what each context shows, the messages and the keyboard. Why: each app put these buttons together by hand, so their order, menus and messages drifted, and many pages had none.
 - Every page has actions: a page with no `<marin-actions>` page group (and none of the older hand-built ones) gets one below its H1 with Share, Bookmark and Print. An app that draws its own with script marks `<main data-page-actions="script">`.
