@@ -222,6 +222,13 @@ def run(page):
         page.click("#table-group .menu-panel button[data-format=csv-a]")
     require(info.value.suggested_filename == "programs.csv", f"A described format saves under its own name: {info.value.suggested_filename}")
     page.wait_for_function("document.querySelector('#table-group .action-status').textContent === 'CSV file downloaded.'")
+    # A format that cannot be made yet says what to do, as an alert, with no copy box.
+    page.evaluate("""marinActions(document.getElementById('table-group'), { formats: { ...document.getElementById('table-group').formats,
+      'pick': { label: 'Selection', as: 'text', make: () => { throw Object.assign(new Error('nothing picked'), { marinMessage: 'Select a row first.' }); } },
+      'copy:extra': ['pick'] } })""")
+    page.click("#table-group [data-marin-action=copy]")
+    page.click("#table-group [data-marin-action=copy] + .menu-panel button[data-format=pick]")
+    require(alert(page, "table-group") == "Select a row first." and page.locator("#table-group .action-copy-box").count() == 0, "A format's own message is the alert")
     page.click("#table-group [data-marin-action=download]")
     with page.expect_download() as info:
         page.click("#table-group .menu-panel button[data-format=json-all]")
