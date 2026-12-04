@@ -109,6 +109,8 @@ def run_group(page):
                       ["az", "Name, A to Z", "Name, A to Z", ""]], f"Names, titles, order and no words: {names}")
     sizes = buttons.evaluate_all("b => b.map(x => { const r = x.getBoundingClientRect(); return [r.width, r.height]; })")
     require(all(w >= 44 and h >= 44 for w, h in sizes), f"Every button is 44 by 44 or more: {sizes}")
+    tops = page.eval_on_selector_all("#sort > .action-group, #sort ~ marin-actions > .action-group", "g => g.map(x => Math.round(x.getBoundingClientRect().top))")
+    require(len(tops) == 2 and tops[0] == tops[1], f"Sort and the action group line up in the toolbar: {tops}")
     require(pressed(page, "sort") == ["high"], "The first choice is pressed")
     require(order(page, "#list") == ["Bayside", "acme", "Cobalt"], "The default order is left as written")
     require(query(page) == "", "The default is not in the address")
