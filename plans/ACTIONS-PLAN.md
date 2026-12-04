@@ -2,7 +2,9 @@
 
 One shared component draws every Copy, Download, Share, Bookmark, Print, RSS and Expand button in every app, on every page. Apps say what they want and where. The shell decides the order, the look, the menus, the wording, the messages and the accessibility. No app writes these buttons by hand.
 
-Status: steps 1 (marin-ui 1.54.0) and 2 (App Shell 2.21.0) built; steps 3 to 8 not started. Delete this file once every step is built.
+Status: steps 1 (marin-ui 1.54.0), 2 (App Shell 2.21.0), 3 (standards, skills, template) and 4 (marin-docs, marin-pulse, marin-budget, marin-brand on App Shell 2.21.2) built; steps 5 to 8 not started. Delete this file once every step is built.
+
+Step 4 added to the shell (2.21.2): a format an app describes (`{ label, as, fileName, make }`), a format's own failure words (`marinMessage`), and Copy that leaves the buttons out of copied content. A tool whose title is hidden makes its toolbar group the page group (Marin Budget's tools). The apps in steps 5 and 6 can use the same.
 
 ## Decisions
 
