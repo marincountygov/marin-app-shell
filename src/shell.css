@@ -684,6 +684,16 @@ marin-actions:not(:has(> .action-group)) {
   display: none;
 }
 
+/* <marin-sort>: the Sort group of a list's toolbar. Its group sits in the toolbar's row as the first cluster; the words
+   it says on a change are for screen readers only. See "Sort" in docs/components.md. */
+marin-sort {
+  display: contents;
+}
+
+marin-sort[hidden] {
+  display: none;
+}
+
 marin-actions[context="card"] {
   justify-content: flex-end;
   margin: 0.75rem 0 0;

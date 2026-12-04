@@ -79,6 +79,7 @@ if [[ "$BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_steps.py"
   python3 "$ROOT_DIR/tests/browser_link_context.py"
   python3 "$ROOT_DIR/tests/browser_actions.py"
+  python3 "$ROOT_DIR/tests/browser_sort.py"
   python3 "$ROOT_DIR/tests/browser_header_menu.py"
   python3 "$ROOT_DIR/tests/browser_first_paint.py"
 else

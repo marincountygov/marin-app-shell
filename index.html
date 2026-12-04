@@ -98,14 +98,17 @@
 
         <section class="app-card" id="actions-demo">
           <h3>Action buttons</h3>
-          <p>Every group below is one <code>&lt;marin-actions&gt;</code> element. The shell draws the buttons in one order, with the same sizes, spacing, words and messages.</p>
+          <p>Every group below is one <code>&lt;marin-actions&gt;</code> or <code>&lt;marin-sort&gt;</code> element. The shell draws the buttons in one order, with the same sizes, spacing, words and messages.</p>
           <div class="search-results">
             <h4>A list and its cards</h4>
-            <marin-actions context="results" for="#demo-cards" file-name="demo-apps" actions="copy share bookmark"></marin-actions>
+            <div class="action-toolbar">
+              <marin-sort for="#demo-cards" choices="az za newest oldest"></marin-sort>
+              <marin-actions context="results" for="#demo-cards" file-name="demo-apps" actions="copy share bookmark"></marin-actions>
+            </div>
             <ul id="demo-cards" class="search-results-list">
-              <li class="app-card mm-card"><div class="mm-card__body"><h5 class="mm-card__title"><a href="#start">Marin Docs</a></h5><p class="mm-card__text">Marin County operational information</p></div>
+              <li class="app-card mm-card" data-sort-name="Marin Docs" data-sort-date="2026-11-24"><div class="mm-card__body"><h5 class="mm-card__title"><a href="#start">Marin Docs</a></h5><p class="mm-card__text">Marin County operational information</p></div>
                 <marin-actions context="card" item="Marin Docs" url="https://marincountygov.github.io/marin-docs/"></marin-actions></li>
-              <li class="app-card mm-card"><div class="mm-card__body"><h5 class="mm-card__title"><a href="#start">Marin Pulse</a></h5><p class="mm-card__text">Marin County at a glance</p></div>
+              <li class="app-card mm-card" data-sort-name="Marin Pulse" data-sort-date="2026-12-02"><div class="mm-card__body"><h5 class="mm-card__title"><a href="#start">Marin Pulse</a></h5><p class="mm-card__text">Marin County at a glance</p></div>
                 <marin-actions context="card" item="Marin Pulse" url="https://marincountygov.github.io/marin-pulse/"></marin-actions></li>
             </ul>
           </div>
@@ -113,8 +116,8 @@
             <h4>A table</h4>
             <marin-actions context="table" for="#demo-table" expand="#demo-table-block" file-name="demo-releases"></marin-actions>
             <table id="demo-table"><caption class="visually-hidden">Shell releases</caption>
-              <thead><tr><th scope="col">Release</th><th scope="col">What it added</th></tr></thead>
-              <tbody><tr><td>2.21.0</td><td>Action buttons</td></tr><tr><td>2.20.0</td><td>Link context</td></tr><tr><td>2.19.0</td><td>Steps the app completes</td></tr></tbody>
+              <thead><tr><th scope="col" aria-sort="descending"><button type="button" class="sort-button" data-sort-key="release">Release</button></th><th scope="col" aria-sort="none"><button type="button" class="sort-button" data-sort-key="added">What it added</button></th></tr></thead>
+              <tbody><tr data-sort-release="2.22" data-sort-added="Sort"><td>2.22.0</td><td>Sort</td></tr><tr data-sort-release="2.21" data-sort-added="Action buttons"><td>2.21.0</td><td>Action buttons</td></tr><tr data-sort-release="2.20" data-sort-added="Link context"><td>2.20.0</td><td>Link context</td></tr><tr data-sort-release="2.19" data-sort-added="Steps the app completes"><td>2.19.0</td><td>Steps the app completes</td></tr></tbody>
             </table>
           </div>
           <figure id="demo-image">
@@ -129,9 +132,9 @@
           <p>Run <code>scripts/install.sh</code> to install <code>vendor/marinos/</code> and synchronize the required local fonts. Do not edit vendored files inside an app.</p>
           <dl class="details">
             <dt>Shell release</dt>
-            <dd><code>2.21.2</code></dd>
+            <dd><code>2.22.0</code></dd>
             <dt>Marin UI baseline</dt>
-            <dd><code>1.54.1</code></dd>
+            <dd><code>1.55.0</code></dd>
             <dt>Runtime</dt>
             <dd>Static HTML, CSS, and JavaScript</dd>
             <dt>Rendering</dt>

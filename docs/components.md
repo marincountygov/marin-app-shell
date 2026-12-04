@@ -379,13 +379,11 @@ A group re-draws when one of its attributes changes or `formats` is set. A group
 
 **Contrast.** Button and status text is at least 7:1 (WCAG 2.2 AAA). A focused or hovered menu item, a pressed button or chip and a hovered button in a group have Marin UI's `--app-tint` (or `--app-tint-soft` on hover) behind `--app-accent-on-tint` text, 7.6:1 or more in both themes; never mix an accent tint of your own. No single-key shortcuts.
 
-The older pieces keep working until every app has moved: `.action-toolbar` and `.action-group` for other buttons (Sort, layout, Previous and Next), and for one more minor release `data-action="share"`, `[data-copy-value]`, `.doc-actions` with `data-formats-for`, and `marinFormatMenus`. `action-group--spaced` is no longer needed (every group is spaced) and has no styles of its own. `.action-button` is still the class for any other quiet button.
+The older pieces keep working until every app has moved: `.action-toolbar` and `.action-group` for other buttons (layout, Previous and Next), and for one more minor release `data-action="share"`, `[data-copy-value]`, `.doc-actions` with `data-formats-for`, and `marinFormatMenus`. `action-group--spaced` is no longer needed (every group is spaced) and has no styles of its own. `.action-button` is still the class for any other quiet button.
 
 ```html
 <div class="action-toolbar">
-  <div class="action-group" role="group" aria-label="Sort">
-    <button type="button" class="action-button" data-icon="arrow-down-a-z" aria-pressed="true" aria-label="Name, A to Z" title="Name, A to Z"></button>
-  </div>
+  <marin-sort for=".search-results-list" choices="az za newest"></marin-sort>
   <marin-actions context="results" for=".search-results-list" file-name="engagements"></marin-actions>
   <div class="action-search" role="search" aria-label="Search engagements">
     <label class="visually-hidden" for="filter-search">Search</label>
@@ -400,6 +398,42 @@ A group whose buttons are all `hidden` hides itself. The label of `.action-searc
 
 `python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `data-copy-format`, `data-download-format`, `data-formats-for`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
 
+## Sort
+
+Every list's Sort buttons are drawn by `<marin-sort>` (App Shell 2.22.0 and later), the first group of the results toolbar. The app says which orders it offers; the shell draws the buttons, keeps the choice in the address, says the new order to screen readers and, where it can, sorts the list. Do not write Sort buttons by hand. Sort is its own group, not an action: it changes what the list shows, and Copy and Download give the list in the order on screen.
+
+```html
+<div class="action-toolbar">
+  <marin-sort for="#results" choices="high low az" field="Value" default="high"></marin-sort>
+  <div class="action-group" role="group" aria-label="Layout">…</div>
+  <marin-actions context="results" for="#results" file-name="contracts"></marin-actions>
+</div>
+<ul id="results">
+  <li data-sort-name="Acme Paving" data-sort-value="125000">…</li>
+</ul>
+```
+
+| Choice | Icon (Lucide) | Name | Sorts by |
+|---|---|---|---|
+| `newest` | `calendar-arrow-down` | Newest first | `data-sort-date` (ISO), last first |
+| `oldest` | `calendar-arrow-up` | Oldest first | `data-sort-date`, first first |
+| `high` | `arrow-down-wide-narrow` | {field}, high to low | `data-sort-value`, largest first |
+| `low` | `arrow-up-narrow-wide` | {field}, low to high | `data-sort-value`, smallest first |
+| `az` | `arrow-down-a-z` | Name, A to Z | `data-sort-name` |
+| `za` | `arrow-down-z-a` | Name, Z to A | `data-sort-name`, backwards |
+
+- `choices`: the orders, shown in the order given. `field` names what `high` and `low` mean ("Contract value"; "Value" when left out). `default`: the one a page opens on (the first when left out). `label`: the group's name ("Sort" when left out). `param`: the address parameter ("sort").
+- **An app's own order** comes from script, among the shell's: `marinSort(group, { choices: [{ key: "book", label: "Book order", icon: "list-ordered" }, "high", "az"] })`. `by` and `order` (1 or -1) let the shell sort it from `data-sort-{by}`; without them the app sorts it.
+- **The buttons** are icons only, each named by `aria-label` and `title`, 44 by 44 pixels, the chosen one `aria-pressed="true"` with the tint behind it.
+- **The address** keeps the choice (`?sort=high`; left out for the default), so Share's Copy link and a bookmark bring back the same order, and a link with `?sort=` opens on it.
+- **On a change** the group says "Sorted by name, A to Z." ("Sorted newest first.") in a status line only screen readers hear, since the list shows the new order, and sends `marin-sort` (`{ key, label }`, bubbling). When every item of the list named by `for` carries the value, the shell sorts the items itself and the app writes no code. Otherwise the app sorts on the event.
+- **From script,** `group.value` is the chosen key; setting it presses that choice and keeps it in the address without a message or event. `group.labelOf(key)` gives a choice's name (for "Sorted by …" in a report). `marinSort(container, options)` adds a group to `container`, or updates the `<marin-sort>` it is given. An app script that may run before the shell waits for `DOMContentLoaded`.
+- Hide the group (`hidden`) on a view with nothing to sort (Stats). It is left off the printed page.
+
+**Table headers** sort with `<button class="sort-button" data-sort-key="name">` inside a `th` with `aria-sort` (`none`, or `ascending` on the column the rows start in) and a `data-sort-name` value on each row. The shell (`marinSortTable`) sorts numbers as numbers and other values A to Z, the first press one way and the next the other; `aria-sort` follows. It says "Sorted by status, A to Z." ("low to high" for numbers, "oldest first" for dates; `data-sort-type="number"` or `"date"` on the button when the rows carry no values) and sends `marin-sort` (`{ key, direction }`) from the table. On a page with one sortable table and no `<marin-sort>` the address keeps the column (`?sort=name`, `?sort=name-desc`). A table drawn later, or whose header is drawn again, calls `marinSortTable(table)`; it keeps the column and direction. A table that draws its rows from its data sorts them on the event. An app never sets `aria-sort` or wires `.sort-button` itself.
+
+`audit-actions.py` lists a Sort group written by hand (an `.action-group` named "Sort…"), app code that sets `aria-sort`, and an inline sort icon.
+
 ## Icons for buttons
 
 Write `data-icon="name"` on a button (or any element) and the shell draws that bundled Lucide icon before its content. `data-icon-end="name"` draws one after it ("Learn more" with an arrow). Buttons added later by script are filled in too, and an app may rewrite a button's words with `textContent`: the icon is drawn again (App Shell 2.12.1 and later). The icon is decoration, so name the button with `aria-label` and `title`. A tab (`.tab-button`) or a solid button (`.primary`) with an icon and visible words draws it 1rem beside the words (App Shell 2.13.1 and later); the words name the tab, so it needs no `aria-label`.
@@ -409,7 +443,7 @@ Write `data-icon="name"` on a button (or any element) and the shell draws that b
 <a class="action-button" href="#more" data-icon-end="arrow-right">Learn more</a>
 ```
 
-`window.MarinAppShell.icon("download")` returns the same icon as SVG markup for script that builds its own HTML. The bundled names are the Lucide files in `vendor/icons/lucide/`: arrow-down, arrow-left, arrow-right, arrow-up, check, chevron-down, chevron-left, chevron-right, chevrons-left, chevrons-right, clock, compass, copy, download, ellipsis, eye, eye-off, folder-open, funnel, grip-vertical, layout-grid, link, map-pin, maximize, minimize, monitor, panel-left-open, panel-right-open, pencil, plus, printer, redo-2, refresh-cw, rotate-ccw, rss, search, settings, share, signpost, smartphone, sticky-note, trash, undo-2, upload, x. An unknown name is a console warning, not an error. An app that needs another icon adds the Lucide file to `marin-ui` first.
+`window.MarinAppShell.icon("download")` returns the same icon as SVG markup for script that builds its own HTML. The bundled names are the Lucide files in `vendor/icons/lucide/`: arrow-down, arrow-down-a-z, arrow-down-wide-narrow, arrow-down-z-a, arrow-left, arrow-right, arrow-up, arrow-up-narrow-wide, bookmark, calendar-arrow-down, calendar-arrow-up, calendar-plus, check, chevron-down, chevron-left, chevron-right, chevrons-left, chevrons-right, circle-alert, clock, compass, copy, download, ellipsis, external-link, eye, eye-off, file-archive, file-braces, file-code, file-image, file-spreadsheet, file-text, folder-open, funnel, grip-vertical, image, layout-grid, link, list-ordered, mail, map-pin, maximize, message-square, minimize, monitor, panel-left-open, panel-right-open, pencil, phone, plus, presentation, printer, redo-2, refresh-cw, rotate-ccw, rss, search, settings, share, share-2, signpost, smartphone, sticky-note, trash, undo-2, upload, x. An unknown name is a console warning, not an error. An app that needs another icon adds the Lucide file to `marin-ui` first.
 
 ## Other button kinds
 
