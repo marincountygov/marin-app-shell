@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.21.2 - 2026-12-04
+- An app's own format for `<marin-actions>` can be described as `{ label, as, fileName, make }`: its words in the menu ("CSV, Programs", "JSON (whole guide)"), the kind it is for its file extension and message, and its own file name. Why: Marin Docs, Pulse and Budget offer two of the same kind in one menu (a CSV for each table, the JSON of a page and of a whole guide), which the format name alone could not tell apart.
+- Copy and Download of a page's content, and the marking of searched words, leave out `<marin-actions>`. Why: with words beside the icons, a page's copied text began with "Copy Download Share Bookmark Print" and its last message.
+- A format that cannot be made yet can say what to do: an error with `marinMessage` ("Select a row, column or cell first.") becomes the group's alert in place of the shell's own failure words. Why: Marin Budget copies the cells a person selects, and with none selected the general "Couldn't copy" message did not say what to do.
+- `audit-actions.py` no longer lists a `<marin-actions>` context or action that a generator fills in (`context="${kind}"`). Why: Marin Pulse's page builder writes the context from a template.
+- `tests/browser_actions.py` checks a described format's words, file name and message, and that copied content has no button words.
+
 ## 2.21.1 - 2026-12-04
 - Take Marin UI 1.54.1: every tinted state meets WCAG 2.2 AAA contrast (7:1) from one tint. Focused and hovered menu items, the current app tab, topic and step, and the Beta badge were 6.5:1 (Beta 5:1 in light mode); the Alpha and Live badges were 6.7:1 and 5.3:1. `--app-tint`, `--app-tint-soft` and a stronger `--app-accent-on-tint` now carry them all.
 - Pressed action buttons and chips, and hovered buttons in a group, use `--app-tint` and `--app-tint-soft` instead of mixing their own tint. `tests/test_contrast_tokens.py` fails a rule that mixes its own.

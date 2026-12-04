@@ -154,6 +154,8 @@ def run(page):
     copy.click()
     page.click("#page-group .menu-panel button[data-format=markdown]")
     page.wait_for_function("document.querySelector('#page-group .action-status').textContent === 'Copied as Markdown.'")
+    copied = page.evaluate("navigator.clipboard.readText()")
+    require("Keeps County roads" in copied and "Bookmark" not in copied and "Copied as" not in copied, f"Copied content leaves out the action buttons and their messages: {copied[:200]}")
     require(page.evaluate("document.activeElement.dataset.marinAction") == "copy", "Focus returns to the menu button after an item")
     page.evaluate("navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); document.execCommand = () => false")
     copy.click()
@@ -207,6 +209,30 @@ def run(page):
     page.click("#card-group button[data-share=link]")
     page.wait_for_function("document.querySelector('#list-group .action-status').textContent === 'Link to Road maintenance copied.'")
     require(page.evaluate("window.copiedText") == f"{ORIGIN}/app/road.html", "A card shares its own page")
+
+    # An app's own described formats: its words in the menu, its kind's extension and message, its own file name.
+    page.evaluate("""marinActions(document.getElementById('table-group'), { formats: {
+      'csv-a': { label: 'CSV, Programs', as: 'csv', fileName: 'programs', make: () => 'a,b' },
+      'json-all': { label: 'JSON (all)', as: 'json', make: () => '[]' },
+      'download:extra': ['csv-a', 'json-all'] } })""")
+    items = page.eval_on_selector_all("#table-group [data-marin-action=download] + .menu-panel button", "els => els.map(e => e.textContent)")
+    require(items == ["CSV", "JSON", "CSV, Programs", "JSON (all)"], f"Described formats join the menu by their label: {items}")
+    page.click("#table-group [data-marin-action=download]")
+    with page.expect_download() as info:
+        page.click("#table-group .menu-panel button[data-format=csv-a]")
+    require(info.value.suggested_filename == "programs.csv", f"A described format saves under its own name: {info.value.suggested_filename}")
+    page.wait_for_function("document.querySelector('#table-group .action-status').textContent === 'CSV file downloaded.'")
+    # A format that cannot be made yet says what to do, as an alert, with no copy box.
+    page.evaluate("""marinActions(document.getElementById('table-group'), { formats: { ...document.getElementById('table-group').formats,
+      'pick': { label: 'Selection', as: 'text', make: () => { throw Object.assign(new Error('nothing picked'), { marinMessage: 'Select a row first.' }); } },
+      'copy:extra': ['pick'] } })""")
+    page.click("#table-group [data-marin-action=copy]")
+    page.click("#table-group [data-marin-action=copy] + .menu-panel button[data-format=pick]")
+    require(alert(page, "table-group") == "Select a row first." and page.locator("#table-group .action-copy-box").count() == 0, "A format's own message is the alert")
+    page.click("#table-group [data-marin-action=download]")
+    with page.expect_download() as info:
+        page.click("#table-group .menu-panel button[data-format=json-all]")
+    require(info.value.suggested_filename == "numbers.json", f"Without its own name it takes the group's: {info.value.suggested_filename}")
 
     # Expand: a dialog, focus kept inside, Escape out, focus back.
     expand = page.locator("#table-group [data-marin-action=expand]")

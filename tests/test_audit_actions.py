@@ -69,6 +69,10 @@ class AuditActionsTests(unittest.TestCase):
         found = self.audit(PAGE.format('<marin-actions context="page"></marin-actions><marin-actions context="box" actions="copy fax"></marin-actions>'))
         self.assertEqual(found, ['<marin-actions> has an unknown context "box"', '<marin-actions> has an unknown action "fax"'])
 
+    def test_a_value_a_generator_fills_in_is_not_listed(self):
+        js = "const group = (page) => `<marin-actions context=\"${page ? 'page' : 'table'}\" actions=\"${list}\"></marin-actions>`;\n"
+        self.assertEqual(self.audit(js=js), [])
+
     def test_comments_and_allowed_lines_are_skipped(self):
         js = "// window.print();\n/* navigator.share() */\nwindow.print(); // audit-actions: allow\n"
         self.assertEqual(self.audit(js=js), [])
