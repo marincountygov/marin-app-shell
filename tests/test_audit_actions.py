@@ -82,6 +82,22 @@ class AuditActionsTests(unittest.TestCase):
         js = "th.setAttribute('aria-sort', 'ascending');\nel.setAttribute('aria-label', 'Sort');\n"
         self.assertEqual(len(self.audit(js=js)), 2)
 
+    def test_a_hand_built_copy_or_download_menu_is_listed_once(self):
+        toggle = '<button type="button" class="action-button menu-toggle" data-icon="{}" aria-controls="p" aria-label="{}, choose a format"></button>'
+        found = self.audit(PAGE.format('<marin-actions></marin-actions>' + toggle.format("copy", "Copy") + "\n" + toggle.format("download", "Download")))
+        self.assertEqual(found, ["a hand-built Copy or Download menu (use <marin-actions>)"] * 2)
+
+    def test_a_hand_built_copy_button_and_its_messages_are_listed(self):
+        html = PAGE.format('<marin-actions></marin-actions><button type="button" class="action-button" data-icon="copy" data-copy-prompt="p">Copy prompt</button>')
+        js = "status.textContent = ok ? 'Copied. Paste it into your AI tool.' : 'Copy did not work. Select it by hand.';\n"
+        found = self.audit(html, js=js)
+        self.assertIn("a hand-built Copy button (use <marin-actions>)", found)
+        self.assertEqual(sum("a message the shell writes" in problem for problem in found), 2)
+
+    def test_a_tool_download_button_is_not_listed(self):
+        html = PAGE.format('<marin-actions></marin-actions><button id="download-png" type="button" class="primary" data-icon="download">Download PNG</button>')
+        self.assertEqual(self.audit(html), [])
+
     def test_an_id_that_ends_in_copy_button_is_not_listed(self):
         html = PAGE.format('<marin-actions></marin-actions><button id="csv-recovery-copy-button" class="action-button">Create independent copy</button>')
         self.assertEqual(self.audit(html, js='get("csv-recovery-copy-button");\n'), [])

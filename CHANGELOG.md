@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.22.3 - 2026-12-04
+- `audit-actions.py` lists a Copy or Download menu built from a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button of the app's own (`data-icon="copy"`), and the copy messages "Copied." and "Copy did not work". It lists each line once for each kind of problem. Why: Marin Magic's hand-built Copy and Download menus and Marin Spec's Copy prompt buttons, with their own messages and a timer, passed the audit.
+
 ## 2.22.2 - 2026-12-04
 - A card `<marin-actions>` inside a `<dialog>` shows its messages in its own status line, not in the list's. Why: in Marin Reach, the event dialog's "Copied" message went to the list behind the modal dialog, where a screen reader cannot reach it.
 
