@@ -2944,7 +2944,8 @@
 
     get shareUrl() {
       const given = this.option("url");
-      if (given) return new URL(given, document.baseURI).href;
+      // A page with no real address (about:blank, a test) cannot resolve a relative link: keep it as written.
+      if (given) { try { return new URL(given, document.baseURI).href; } catch { return given; } }
       if (this.context === "section" && this.target?.id) return `${location.href.split("#")[0]}#${this.target.id}`;
       return location.href;
     }
