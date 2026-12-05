@@ -43,7 +43,7 @@ PAGES = {
 <body data-app-id="fixture"><main id="main" class="container app-main"><h1>Plain page</h1><p class="doc-updated">Updated today</p><p>Text.</p></main></body></html>""",
     "/legacy/": HEAD.format(title="Legacy | Actions fixture") + """
 <body data-app-id="fixture"><main id="main" class="container app-main"><h1>Legacy page</h1>
-<div class="doc-actions"><button type="button" class="action-button" data-action="share" data-icon="link" aria-label="Copy link" title="Copy link"></button><span class="doc-action-status" role="status" aria-live="polite"></span></div>
+<div><button type="button" class="action-button" data-action="share" aria-label="Copy link" title="Copy link">Copy link</button></div>
 </main></body></html>""",
 }
 
@@ -266,10 +266,14 @@ def run(page):
     require(page.eval_on_selector_all("marin-actions .action-group > *", "els => els.map(e => (e.querySelector('[data-marin-action]') || e).dataset.marinAction)") == ["share", "bookmark", "print"],
             "The added group has Share, Bookmark and Print")
 
-    # A page with an older hand-built group is left as it is.
+    # The older hand-built Share button is gone (App Shell 2.23.0): the page still gets the shell's page group, and the old
+    # button copies nothing.
     page.goto(f"{ORIGIN}/legacy/")
-    page.wait_for_selector("[data-action=share] svg", state="attached")
-    require(page.locator("marin-actions").count() == 0, "An older group is not doubled")
+    page.wait_for_selector("marin-actions[data-marin-inserted] .action-group")
+    page.evaluate("navigator.clipboard.writeText('before')")
+    page.click("[data-action=share]")
+    page.wait_for_timeout(200)
+    require(page.evaluate("navigator.clipboard.readText()") == "before", "The old Share button copies nothing")
 
 
 def main():

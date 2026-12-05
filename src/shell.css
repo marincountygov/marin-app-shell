@@ -282,8 +282,7 @@ marin-app-footer {
   margin: 0;
 }
 
-.action-group[role="group"] > .action-button,
-.action-group[role="group"] > .copy-button {
+.action-group[role="group"] > .action-button {
   border-radius: var(--pico-border-radius);
 }
 
@@ -386,36 +385,6 @@ a.action-button[role="button"][hidden] {
 .action-group > .action-button:hover {
   background: var(--app-tint-soft);
   color: var(--app-accent-on-tint);
-}
-
-/* The older icon buttons under a listing (.copy-button: Copy, Show on map, Directions) take the same size and spacing
-   inside a group, until every app draws them with <marin-actions>. */
-.action-group > .copy-button {
-  width: var(--action-size);
-  height: var(--action-size);
-  border: 1px solid var(--app-border);
-  border-radius: var(--pico-border-radius);
-  background: none;
-  color: var(--app-muted);
-}
-
-.action-group > .copy-button svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.action-group > .copy-button:hover {
-  border-color: var(--app-accent);
-  background: var(--app-tint-soft);
-  color: var(--app-accent-on-tint);
-}
-
-.action-group > .copy-button:focus-visible {
-  outline-offset: 2px;
-}
-
-.action-group > .copy-button.is-copied {
-  color: var(--app-success);
 }
 
 /* A select that belongs to the group (a format picker beside Copy) is as tall as the buttons. */
@@ -790,8 +759,7 @@ html.has-expanded {
 }
 
 @media (forced-colors: active) {
-  .action-button,
-  .action-group > .copy-button {
+  .action-button {
     border-color: ButtonText;
   }
 
