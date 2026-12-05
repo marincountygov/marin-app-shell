@@ -2,7 +2,7 @@
 
 One shared component draws every Copy, Download, Share, Bookmark, Print, RSS and Expand button in every app, on every page. Apps say what they want and where. The shell decides the order, the look, the menus, the wording, the messages and the accessibility. No app writes these buttons by hand.
 
-Status: steps 1 (marin-ui 1.54.0), 2 (App Shell 2.21.0), 3 (standards, skills, template), 4 (marin-docs, marin-pulse, marin-budget, marin-brand on App Shell 2.21.2) and 5 (Sort: marin-ui 1.55.0, App Shell 2.22.0, standards, skills, template, marin-budget) built; steps 6 to 9 not started. Delete this file once every step is built.
+Status: steps 1 (marin-ui 1.54.0), 2 (App Shell 2.21.0), 3 (standards, skills, template), 4 (marin-docs, marin-pulse, marin-budget, marin-brand on App Shell 2.21.2), 5 (Sort: marin-ui 1.55.0, App Shell 2.22.0, standards, skills, template, marin-budget) and 6 (all nine apps on App Shell 2.22.1; App Shell 2.22.2 keeps a dialog's card messages in the dialog) built; steps 7 to 9 not started. Delete this file once every step is built.
 
 Step 4 added to the shell (2.21.2): a format an app describes (`{ label, as, fileName, make }`), a format's own failure words (`marinMessage`), and Copy that leaves the buttons out of copied content. A tool whose title is hidden makes its toolbar group the page group (Marin Budget's tools). The apps in steps 6 and 7 can use the same.
 
@@ -291,6 +291,7 @@ Every button stands on its own with space around it, so a person with a tremor, 
 
 ## Ideas to consider
 
+- **Hidden action buttons.** A visually hidden `.action-button` (Census's "Skip to the report") needs `min-width: 0; min-height: 0`, or the shell's minimum size makes it a clipped 44 px box.
 - **Add to calendar** (.ics) for events in Reach and meeting dates in Pulse.
 - **Bulk actions**: when cards are checked (`.mm-card__select`), the results toolbar's Copy, Download and Share act on the checked items only, and the group's name says how many.
 - **File size and type** in each Download item ("CSV, 48 KB").

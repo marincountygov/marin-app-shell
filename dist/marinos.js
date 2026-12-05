@@ -6,7 +6,7 @@
     return;
   }
 
-  const SHELL_VERSION = "2.22.1";
+  const SHELL_VERSION = "2.22.2";
   const MARIN_UI_VERSION = "1.55.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
@@ -2996,9 +2996,10 @@
       return BUILT_IN_FORMATS[format].make(this.target, this.option("skip"));
     }
 
-    /** Where this group's messages go: its own status line, or for a card, the status line of its list (or page). */
+    /** Where this group's messages go: its own status line, or for a card, the status line of its list (or page). A card in a
+     * dialog keeps its own: a screen reader cannot reach the list behind a modal dialog. */
     messageGroup() {
-      if (this.context !== "card") return this;
+      if (this.context !== "card" || this.closest("dialog")) return this;
       const list = this.closest(".search-results, main")?.querySelector('marin-actions[context="results"]');
       return list || document.querySelector('main marin-actions:not([context]), main marin-actions[context="page"]') || this;
     }

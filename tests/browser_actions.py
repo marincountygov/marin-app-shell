@@ -31,6 +31,7 @@ PAGES = {
       <marin-actions id="card-group" context="card" item="Road maintenance" url="road.html"></marin-actions></li>
   </ul>
 </div>
+<dialog id="card-dialog"><marin-actions id="dialog-card-group" context="card" item="Road maintenance" url="road.html" actions="share"></marin-actions></dialog>
 <div class="table-block" id="table-block">
   <marin-actions id="table-group" context="table" for="#numbers" expand="#table-block" file-name="numbers"></marin-actions>
   <table id="numbers"><caption>Miles paved</caption><thead><tr><th>Year</th><th>Miles, "paved"</th></tr></thead>
@@ -209,6 +210,12 @@ def run(page):
     page.click("#card-group button[data-share=link]")
     page.wait_for_function("document.querySelector('#list-group .action-status').textContent === 'Link to Road maintenance copied.'")
     require(page.evaluate("window.copiedText") == f"{ORIGIN}/app/road.html", "A card shares its own page")
+    # A card in a modal dialog keeps its message in the dialog: a screen reader cannot reach the list behind it.
+    page.evaluate("document.getElementById('card-dialog').showModal()")
+    page.click("#dialog-card-group [data-marin-action=share]")
+    page.click("#dialog-card-group button[data-share=link]")
+    page.wait_for_function("document.querySelector('#dialog-card-group .action-status')?.textContent === 'Link to Road maintenance copied.'")
+    page.evaluate("document.getElementById('card-dialog').close()")
 
     # An app's own described formats: its words in the menu, its kind's extension and message, its own file name.
     page.evaluate("""marinActions(document.getElementById('table-group'), { formats: {

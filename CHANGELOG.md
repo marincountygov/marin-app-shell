@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.22.2 - 2026-12-04
+- A card `<marin-actions>` inside a `<dialog>` shows its messages in its own status line, not in the list's. Why: in Marin Reach, the event dialog's "Copied" message went to the list behind the modal dialog, where a screen reader cannot reach it.
+
 ## 2.22.1 - 2026-12-04
 - A `<marin-actions>` whose `url` cannot be resolved against the page's address (a page with no real address, such as an embedded test page) keeps the link as written instead of failing to draw. Why: Marin Jobs' cards drew no buttons and threw an error on such a page.
 - `audit-actions.py` no longer lists an id or class that only ends in `copy-button` (`csv-recovery-copy-button`, a button that copies a file). Why: Marin CSV's "Create independent copy" button was listed as a hand-built copy button.
