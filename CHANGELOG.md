@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.23.1 - 2026-12-04
+- Take Marin UI 1.56.1: the `.steps-pager .action-button` size rule is gone. Previous in a steps pager is still 44 px square, from the shell's own action-button rule. Why: it copied that rule, and `audit-actions.py` lists app CSS that changes action-button sizes.
+
 ## 2.23.0 - 2026-12-04
 - Remove the older action pieces that 2.21.0 kept for one release: the `[data-copy-value]` Copy and `data-action="share"` handlers, `.doc-actions` with `data-formats-for`, `marinFormatMenus`, and the `.copy-button` styles. A page with one of them no longer stops the shell from adding the page group. Why: every app now draws these buttons with `<marin-actions>`, and keeping the old ones let new work build them by hand.
 - The Updates feed's cards have a card group (Copy as Text or HTML, and Share) in place of their own Copy button. Copy still carries the app's name, the date and a link back to the app.
