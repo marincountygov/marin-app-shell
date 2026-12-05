@@ -22,7 +22,7 @@ def rule(selector: str) -> str:
 class ContrastTokenTests(unittest.TestCase):
     def test_text_on_an_accent_tint_uses_accent_on_tint(self):
         for selector in ('.action-button[aria-pressed="true"]', '.chip-button[aria-pressed="true"]',
-                         ".action-group > .action-button:hover", ".action-group > .copy-button:hover"):
+                         ".action-group > .action-button:hover"):
             body = rule(selector)
             self.assertRegex(body, r"background: var\(--app-tint(-soft)?\)", f"{selector} uses the shared tint")
             self.assertIn("color: var(--app-accent-on-tint)", body, f"{selector} must use --app-accent-on-tint for its text")

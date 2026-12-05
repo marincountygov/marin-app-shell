@@ -47,6 +47,14 @@ class AuditActionsTests(unittest.TestCase):
         for words in ("Copy link", ".copy-button", "Copy or Download menu", "Fullscreen", "action-group--spaced"):
             self.assertTrue(any(words in problem for problem in found), f"{words} not listed: {found}")
 
+    def test_a_copy_value_and_the_old_group_are_listed(self):
+        html = PAGE.format('<marin-actions></marin-actions>'
+                           '<button class="action-button" data-copy-value="" data-copy-announce="Link copied">Link</button>'
+                           '<div class="doc-actions"></div><p class="doc-action-status"></p><script src="doc-actions.js"></script>')
+        found = self.audit(html, js='refs.copy.dataset.copyValue = url;\n')
+        self.assertEqual(sum("[data-copy-value]" in problem for problem in found), 2, found)
+        self.assertEqual(sum(".doc-actions" in problem for problem in found), 1, found)
+
     def test_script_that_prints_shares_or_expands_is_listed(self):
         js = "window.print();\nnavigator.share({ url });\nel.requestFullscreen();\nstatus.textContent = 'Link copied.';\n"
         found = self.audit(js=js)

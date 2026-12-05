@@ -381,7 +381,7 @@ A group re-draws when one of its attributes changes or `formats` is set. A group
 
 **Contrast.** Button and status text is at least 7:1 (WCAG 2.2 AAA). A focused or hovered menu item, a pressed button or chip and a hovered button in a group have Marin UI's `--app-tint` (or `--app-tint-soft` on hover) behind `--app-accent-on-tint` text, 7.6:1 or more in both themes; never mix an accent tint of your own. No single-key shortcuts.
 
-The older pieces keep working until every app has moved: `.action-toolbar` and `.action-group` for other buttons (layout, Previous and Next), and for one more minor release `data-action="share"`, `[data-copy-value]`, `.doc-actions` with `data-formats-for`, and `marinFormatMenus`. `action-group--spaced` is no longer needed (every group is spaced) and has no styles of its own. `.action-button` is still the class for any other quiet button.
+`.action-toolbar` and `.action-group` hold other buttons (layout, Previous and Next). `.action-button` is still the class for any other quiet button. The older hand-built pieces (`data-action="share"`, `[data-copy-value]`, `.copy-button`, `.doc-actions` with `data-formats-for`, and `marinFormatMenus`) are gone (App Shell 2.23.0).
 
 ```html
 <div class="action-toolbar">
@@ -398,7 +398,7 @@ A group whose buttons are all `hidden` hides itself. The label of `.action-searc
 
 ### Auditing action buttons
 
-`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
+`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
 
 ## Sort
 
@@ -484,23 +484,7 @@ Apps call these helpers (App Shell 1.21.0 and later) instead of writing their ow
 | `marinCleanText(value)` | Plain characters for output that goes to a CMS, a URL or a CSV. |
 | `marinUpload({button, input, accept, maxBytes, multiple, onFile, onMessage})` | A Browse files button and drop anywhere on the page. |
 
-**Copy and Download list the same three formats, in the same order: Text, HTML, Markdown.** `marinContentFormats(root)` reads a page and returns `{ text, html, markdown }`: headings, paragraphs, lists, tables and links, with no classes, styles or scripts. It leaves out `.doc-actions`, `.doc-updated`, `.heading-anchor`, `nav`, `script`, `style` and anything marked `data-no-copy`. `marinFormatMenus(container, provider, { fileName })` wires `[data-copy-format]` and `[data-download-format]` buttons (`text`, `html` or `markdown`) inside the container to the three strings (or to a function that returns them) and to the helpers above. Copy Text copies rich text for pasting into a visual editor; Copy HTML and Copy Markdown copy the source. A page of ordinary content wires itself with no script:
-
-```html
-<div class="doc-actions" data-formats-for="article.content" data-file-name="my-page">
-  <div class="menu">
-    <button type="button" class="action-button menu-toggle" data-icon="copy" aria-expanded="false" aria-controls="copy-panel" aria-label="Copy, choose a format" title="Copy"><svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
-    <div id="copy-panel" class="menu-panel" hidden>
-      <button type="button" data-button-kind="menu-item" data-copy-format="text">Text</button>
-      <button type="button" data-button-kind="menu-item" data-copy-format="html">HTML</button>
-      <button type="button" data-button-kind="menu-item" data-copy-format="markdown">Markdown</button>
-    </div>
-  </div>
-  <span class="doc-action-status" role="status" aria-live="polite"></span>
-</div>
-```
-
-A menu built after the page loads is wired by `marinFormatMenus` (or `marinWireMenus(container)`). A page whose content is data (a note, a report) builds its own three strings and calls `marinFormatMenus(container, () => ({ text, html, markdown }), { fileName, status, onFail })`; `onFail(text)` is called when a copy fails, so the app can show that text in a box for the person to copy by hand. Every Copy button, including the one on a card, offers these three formats. `<marin-actions>` ("Action buttons") draws Copy and Download from them; the address is copied by Share's **Copy link**.
+**Copy and Download list the same three formats, in the same order: Text, HTML, Markdown.** `marinContentFormats(root)` reads a page and returns `{ text, html, markdown }`: headings, paragraphs, lists, tables and links, with no classes, styles or scripts. It leaves out `<marin-actions>`, `.doc-updated`, `.heading-anchor`, `nav`, `script`, `style` and anything marked `data-no-copy`. `<marin-actions>` ("Action buttons") draws Copy and Download from them. A page whose content is data (a note, a report) builds its own strings and gives them to the group as `formats`. Copy Text copies rich text for pasting into a visual editor; Copy HTML and Copy Markdown copy the source. The address is copied by Share's **Copy link**.
 
 **Rich copy puts exactly the HTML you give it on the clipboard.** Do not copy a rendered element (a hidden `contenteditable` that you select and `execCommand("copy")`): the browser then adds this page's fonts, sizes, colors and bold weights as inline styles, and a CMS turns a bold heading into `<strong>`. Build clean HTML (`h2`, `p`, `ul`, `li`, `a`, no classes, no styles) and pass it to `marinCopyRich`. `marinCopyRich` uses the browser's copy event, which puts exactly the HTML you give it on the clipboard (the asynchronous Clipboard API sanitizes HTML, and one app found a title losing its link that way), then falls back to the asynchronous Clipboard API. When both fail, show the text in a box for the person to copy by hand. Show the result in the page's status line ("Copied.") and say nothing when nothing was wrong.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.23.0 - 2026-12-04
+- Remove the older action pieces that 2.21.0 kept for one release: the `[data-copy-value]` Copy and `data-action="share"` handlers, `.doc-actions` with `data-formats-for`, `marinFormatMenus`, and the `.copy-button` styles. A page with one of them no longer stops the shell from adding the page group. Why: every app now draws these buttons with `<marin-actions>`, and keeping the old ones let new work build them by hand.
+- The Updates feed's cards have a card group (Copy as Text or HTML, and Share) in place of their own Copy button. Copy still carries the app's name, the date and a link back to the app.
+- `audit-actions.py` lists `data-copy-value` (and `data-copy-html`, `data-copy-announce`) and the `.doc-actions` group. `audit-buttons.py` no longer counts `.copy-button` as a passing class. Why: Marin Links' Copy buttons used `data-copy-value` on an `.action-button` and passed the sweep.
+- Take Marin UI 1.56.0: the `.copy-button`, `.doc-actions` and `.doc-action` styles are gone.
+
 ## 2.22.3 - 2026-12-04
 - `audit-actions.py` lists a Copy or Download menu built from a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button of the app's own (`data-icon="copy"`), and the copy messages "Copied." and "Copy did not work". It lists each line once for each kind of problem. Why: Marin Magic's hand-built Copy and Download menus and Marin Spec's Copy prompt buttons, with their own messages and a timer, passed the audit.
 

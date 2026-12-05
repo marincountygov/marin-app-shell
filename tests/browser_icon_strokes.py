@@ -23,7 +23,7 @@ CANONICAL = (ROOT / "vendor/icons/lucide/layout-grid.svg").read_text(encoding="u
 CSS = (ROOT / "dist/marinos.css").read_text(encoding="utf-8")
 JS = (ROOT / "dist/marinos.js").read_text(encoding="utf-8")
 VERSION = (ROOT / "SHELL_VERSION").read_text(encoding="utf-8").strip()
-CONTAINERS = ("app-icon", "app-card__icon", "copy-button",
+CONTAINERS = ("app-icon", "app-card__icon",
               "marinos-menu__icon", "marinos-banner__icon")
 
 
