@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.22.3 lists more hand-built Copy and Download buttons in `audit-actions.py`.
+
 Version 2.22.2 keeps a card group's messages inside a dialog, in the dialog.
 
 Version 2.22.1 keeps a `<marin-actions>` link that cannot be resolved as written instead of failing to draw.
