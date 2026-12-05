@@ -40,7 +40,7 @@ ALLOW = "audit-actions: allow"
 HAND_BUILT = [
     (re.compile(r"""data-action\s*=\s*\\?["']share|dataset\.action\s*=\s*["']share|["']data-action["']\s*,\s*["']share"""),
      "a hand-built Copy link button (use Share in <marin-actions>)"),
-    (re.compile(r"""\bcopy-button\b"""), "a hand-built copy button (.copy-button; use <marin-actions>)"),
+    (re.compile(r"""(?<![\w-])copy-button\b"""), "a hand-built copy button (.copy-button; use <marin-actions>)"),
     (re.compile(r"""data-(?:copy|download)-format|data-formats-for|marinFormatMenus\s*\("""),
      "a hand-built Copy or Download menu (use <marin-actions>)"),
     (re.compile(r"""data-fullscreen-target|fullscreenTarget"""), "a hand-built Fullscreen button (use Expand in <marin-actions>)"),

@@ -82,6 +82,10 @@ class AuditActionsTests(unittest.TestCase):
         js = "th.setAttribute('aria-sort', 'ascending');\nel.setAttribute('aria-label', 'Sort');\n"
         self.assertEqual(len(self.audit(js=js)), 2)
 
+    def test_an_id_that_ends_in_copy_button_is_not_listed(self):
+        html = PAGE.format('<marin-actions></marin-actions><button id="csv-recovery-copy-button" class="action-button">Create independent copy</button>')
+        self.assertEqual(self.audit(html, js='get("csv-recovery-copy-button");\n'), [])
+
     def test_the_shell_sort_passes(self):
         html = PAGE.format('<marin-actions></marin-actions><marin-sort for="#list" choices="az za" label="Sort by name"></marin-sort>'
                            '<table><thead><tr><th aria-sort="none"><button class="sort-button" data-sort-key="name">Name</button></th></tr></thead></table>')

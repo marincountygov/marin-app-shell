@@ -2,6 +2,7 @@
 
 ## 2.22.1 - 2026-12-04
 - A `<marin-actions>` whose `url` cannot be resolved against the page's address (a page with no real address, such as an embedded test page) keeps the link as written instead of failing to draw. Why: Marin Jobs' cards drew no buttons and threw an error on such a page.
+- `audit-actions.py` no longer lists an id or class that only ends in `copy-button` (`csv-recovery-copy-button`, a button that copies a file). Why: Marin CSV's "Create independent copy" button was listed as a hand-built copy button.
 
 ## 2.22.0 - 2026-12-04
 - Add `<marin-sort>` and `marinSort(container, options)`: the shell draws every list's Sort buttons from a set of six orders (`newest`, `oldest`, `high`, `low`, `az`, `za`, each with its Lucide icon and name) and an app's own (`{ key, label, icon }`, such as Book order). It keeps the choice in the address (`?sort=`), says "Sorted by name, A to Z." to screen readers, sends `marin-sort`, and sorts the list itself when its items carry `data-sort-name`, `data-sort-value` or `data-sort-date`. `docs/components.md` ("Sort") has the attributes and the rules. Why: each app drew its Sort buttons by hand with inline icons, only some kept the order in the address, and none said anything when it changed.
