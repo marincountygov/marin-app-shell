@@ -267,9 +267,13 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                     for route in ("about","security","accessibility","tech","updates"):
                         default_footer.locator(f".app-footer__nav a[href='#{route}']").click()
                         page.wait_for_function("id=>!document.getElementById(id).hidden",arg=route)
-                    page.locator("#updates .copy-icon").first.wait_for()
-                    require(page.locator("#updates .copy-icon").first.evaluate("el=>getComputedStyle(el).strokeWidth")=="2px", "Updates icon is not Lucide stroke 2")
-                    require(page.locator("#updates .copy-icon").first.get_attribute("fill")=="none", "Updates icon fill incorrect")
+                    card = page.locator("#updates article.app-card").first
+                    card.locator("marin-actions [data-marin-action]").first.wait_for()
+                    require(card.locator("marin-actions [data-marin-action]").evaluate_all("els=>els.map(el=>el.dataset.marinAction)") == ["copy", "share"], "Updates card should have Copy then Share")
+                    for action in ("copy", "share"):
+                        svg = card.locator(f"[data-marin-action='{action}'] svg").first
+                        require(svg.evaluate("el=>getComputedStyle(el).strokeWidth")=="2px", f"Updates {action} icon is not Lucide stroke 2")
+                        require(svg.get_attribute("fill")=="none", f"Updates {action} icon fill incorrect")
                     page.locator(".marinos-menu__toggle").click()
                     page.get_by_text("Another App",exact=True).wait_for()
                     require(page.locator("#marinos-menu-panel .marinos-menu__status[data-status='alpha']").count()==1, "Alpha menu status missing")
