@@ -41,6 +41,12 @@ PAGES = {
 </article></main></body></html>""",
     "/plain/": HEAD.format(title="Plain | Actions fixture") + """
 <body data-app-id="fixture"><main id="main" class="container app-main"><h1>Plain page</h1><p class="doc-updated">Updated today</p><p>Text.</p></main></body></html>""",
+    "/results/": HEAD.format(title="Results | Actions fixture") + """
+<body data-app-id="fixture"><main id="main" class="container app-main"><div class="search-layout"><div class="search-side"></div>
+<div class="search-results"><div class="mm-results-summary"><p data-filter-results>2 roads</p></div><ul class="search-results-list"><li>Road</li></ul></div></div></main></body></html>""",
+    "/home/": HEAD.format(title="Home | Actions fixture") + """
+<body data-app-id="fixture"><main id="main" class="container app-main"><h1>Home</h1>
+<search class="home-search"><div class="search-input-field"><label for="q">Search</label><input type="search" id="q"></div></search></main></body></html>""",
     "/legacy/": HEAD.format(title="Legacy | Actions fixture") + """
 <body data-app-id="fixture"><main id="main" class="container app-main"><h1>Legacy page</h1>
 <div><button type="button" class="action-button" data-action="share" aria-label="Copy link" title="Copy link">Copy link</button></div>
@@ -268,6 +274,15 @@ def run(page):
 
     # The older hand-built Share button is gone (App Shell 2.23.0): the page still gets the shell's page group, and the old
     # button copies nothing.
+    page.goto(f"{ORIGIN}/results/")
+    page.wait_for_selector(".search-results marin-actions [data-marin-action=print]")
+    require(page.locator(".mm-results-summary + .action-toolbar > marin-actions[data-marin-inserted]").count() == 1
+            and page.locator("main marin-actions").count() == 1, "A results page gets its one group in a toolbar above the results")
+    page.goto(f"{ORIGIN}/home/")
+    page.wait_for_selector("marin-app-header, .home-search")
+    page.wait_for_timeout(200)
+    require(page.locator("main marin-actions").count() == 0, "A home page with a search box gets no action buttons")
+
     page.goto(f"{ORIGIN}/legacy/")
     page.wait_for_selector("marin-actions[data-marin-inserted] .action-group")
     page.evaluate("navigator.clipboard.writeText('before')")

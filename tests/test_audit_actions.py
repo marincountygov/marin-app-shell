@@ -115,6 +115,42 @@ class AuditActionsTests(unittest.TestCase):
                            '<table><thead><tr><th aria-sort="none"><button class="sort-button" data-sort-key="name">Name</button></th></tr></thead></table>')
         self.assertEqual(self.audit(html), [])
 
+    RESULTS = ('<div class="search-layout"><div class="search-results"><div class="mm-results-summary">'
+               '<p data-filter-results></p></div>{}<ul class="search-results-list"></ul></div></div>')
+
+    def test_a_results_page_with_one_toolbar_passes(self):
+        bar = '<div class="action-toolbar"><marin-sort></marin-sort><div><input></div><marin-actions context="page"></marin-actions></div>'
+        self.assertEqual(self.audit(PAGE.format(self.RESULTS.format(bar))), [])
+
+    def test_the_old_results_layout_is_listed(self):
+        html = PAGE.format('<marin-actions context="page"></marin-actions>' + self.RESULTS.format(
+            '<div class="action-toolbar"><marin-sort></marin-sort><marin-actions context="results"></marin-actions></div>'))
+        found = self.audit(html)
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("on their own line", found[0])
+        self.assertIn("a second group", found[1])
+
+    def test_sort_apart_from_the_buttons_is_listed(self):
+        bars = ('<div class="action-toolbar"><marin-sort></marin-sort></div>'
+                '<div class="action-toolbar"><marin-actions></marin-actions></div><select id="job-sort"></select>')
+        found = self.audit(PAGE.format(self.RESULTS.format(bars)))
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("not in the same toolbar", found[0])
+        self.assertIn("Sort dropdown", found[1])
+
+    def test_a_side_column_without_a_count_is_not_a_results_page(self):
+        html = PAGE.format('<marin-actions></marin-actions><div class="search-layout"><div class="search-results"></div></div>')
+        self.assertEqual(self.audit(html), [])
+
+    def test_a_search_home_page_has_no_page_group(self):
+        search = '<search class="home-search"><div class="mm-results-summary"></div></search>'
+        self.assertEqual(self.audit(PAGE.format(search)), [])
+        found = self.audit(PAGE.format('<marin-actions></marin-actions>' + search))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("search box", found[0])
+        full = search.replace('class="home-search"', 'class="home-search" data-all')
+        self.assertEqual(self.audit(PAGE.format('<marin-actions></marin-actions>' + full)), [])
+
     def test_comments_and_allowed_lines_are_skipped(self):
         js = "// window.print();\n/* navigator.share() */\nwindow.print(); // audit-actions: allow\n"
         self.assertEqual(self.audit(js=js), [])

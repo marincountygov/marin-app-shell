@@ -344,13 +344,19 @@ marinActions(section, {
   context: "section", item: "24.3",
   formats: { citation: () => citationFor("24-3"), "copy:extra": ["citation"] },
 });
-marinActions(toolbar, { context: "results", for: list, fileName: "contracts",
+marinActions(toolbar, { context: "page", for: list, fileName: "contracts",
   formats: { csv: () => toCsv(filtered), json: () => JSON.stringify(filtered) } });
 ```
 
 A group re-draws when one of its attributes changes or `formats` is set. A group whose content is not there yet is added (or given its `for`) once the content is.
 
-**Every page has a page group** directly below its H1 (after a `.doc-updated` or `.doc-description` line right under it). When a page loads with none, and with none of the older hand-built ones, the shell adds one with Share, Bookmark and Print; without an H1 in `main`, it goes at the top of `main`. An app that draws its page group with script marks `<main data-page-actions="script">` so the shell does not add one first.
+**Where the page group goes** (App Shell 2.24.0):
+
+- **A results page** (a `.search-layout` whose `.search-results` has a count line): in the results toolbar, after Sort and any layout choice. It is the one group above the results; there is no line of buttons at the top of the page and no `context="results"` group beside it. Name the results with `for`. A list's own files come from attributes and formats, for example `download="csv json"`.
+- **A home page with a search box** (`.home-search`): no page group. The shell adds none. A search page that lists every result (`.home-search[data-all]`) is not a home page.
+- **Every other page:** directly below its H1 (after a `.doc-updated` or `.doc-description` line right under it); without an H1 in `main`, at the top of `main`.
+
+When a page that should have a group loads with none, the shell adds one with Share, Bookmark and Print in that place, making the toolbar when a results page has none. An app that draws its page group with script marks `<main data-page-actions="script">` so the shell does not add one first.
 
 **What each action does.**
 
@@ -386,7 +392,7 @@ A group re-draws when one of its attributes changes or `formats` is set. A group
 ```html
 <div class="action-toolbar">
   <marin-sort for=".search-results-list" choices="az za newest"></marin-sort>
-  <marin-actions context="results" for=".search-results-list" file-name="engagements"></marin-actions>
+  <marin-actions context="page" for=".search-results-list" file-name="engagements"></marin-actions>
   <div class="action-search" role="search" aria-label="Search engagements">
     <label class="visually-hidden" for="filter-search">Search</label>
     <input type="search" id="filter-search" placeholder="Search engagements…">
@@ -398,7 +404,7 @@ A group whose buttons are all `hidden` hides itself. The label of `.action-searc
 
 ### Auditing action buttons
 
-`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
+`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists, on a results page, a page group outside `.action-toolbar`, a `context="results"` group, Sort in another toolbar than the page group and a Sort dropdown of the app's own; a page group on a home page with a search box; a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
 
 ## Sort
 
@@ -408,7 +414,7 @@ Every list's Sort buttons are drawn by `<marin-sort>` (App Shell 2.22.0 and late
 <div class="action-toolbar">
   <marin-sort for="#results" choices="high low az" field="Value" default="high"></marin-sort>
   <div class="action-group" role="group" aria-label="Layout">…</div>
-  <marin-actions context="results" for="#results" file-name="contracts"></marin-actions>
+  <marin-actions context="page" for="#results" file-name="contracts"></marin-actions>
 </div>
 <ul id="results">
   <li data-sort-name="Acme Paving" data-sort-value="125000">…</li>
