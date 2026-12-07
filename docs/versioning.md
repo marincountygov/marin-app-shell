@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.24.0 takes Marin UI 1.57.0. On a results page (a `.search-layout` with a count line) the page group belongs in the results toolbar with Sort, and a home page with a search box has no page group. The shell places a missing group that way, and adds none to a search home page. `audit-actions.py` lists the old layout, so an app moves its group into the toolbar (as `context="page"`, in place of any `context="results"` group) or removes it from its search home page in the same pull request that installs this release.
+
 Version 2.23.0 takes Marin UI 1.56.0 and removes the older action pieces that 2.21.0 kept for one release: `data-action="share"`, `[data-copy-value]`, `.copy-button`, `.doc-actions` with `data-formats-for`, and `marinFormatMenus`. A button that still carries one does nothing. An app runs `python3 vendor/marinos/audit-actions.py . --fail`, which lists each, and moves it to `<marin-actions>`; a Copy of a value the app made uses an app format (`formats: { links: { label: "text", as: "text", make } }` with `copy="links"`). The Updates feed's cards get a card group (Copy and Share) in place of their Copy button, so a test that looked for `#updates [data-copy-value]` looks for `#updates marin-actions` instead.
 
 Version 2.22.3 lists more hand-built Copy and Download buttons in `audit-actions.py`.

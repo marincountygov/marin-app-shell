@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.24.0 - 2026-12-07
+- On a results page, the shell puts a missing page group in the results toolbar (adding the toolbar when there is none), not at the top. A home page with a search box gets no page group. Why: Sort and the action buttons belong together above the results, and a search home page has nothing for them to act on.
+- `audit-actions.py` lists the old layout (a page group outside the toolbar, a second `context="results"` group, Sort apart from the buttons, an app's own Sort dropdown) and a page group on a search home page.
+- Take Marin UI 1.57.0: the rules above, and Sort on a results list wherever another order helps.
+
 ## 2.23.1 - 2026-12-04
 - Take Marin UI 1.56.1: the `.steps-pager .action-button` size rule is gone. Previous in a steps pager is still 44 px square, from the shell's own action-button rule. Why: it copied that rule, and `audit-actions.py` lists app CSS that changes action-button sizes.
 
