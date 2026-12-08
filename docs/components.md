@@ -285,7 +285,7 @@ Hiding the panel never changes a filter; the app keeps filtering and still says 
 
 On screens up to 850 px the button sits on the same row as the first child of `.search-results` (normally the tab row) rather than on a row of its own. Keep the first child of `.search-results` the thing you want beside the button.
 
-Name the panel with its visible heading, not a hidden label: put `<div class="search-panel-header"><h2 id="filter-panel-title" class="search-panel-title">Filter engagements</h2>…Reset…</div>` first in the panel and give the panel `aria-labelledby="filter-panel-title"`. A text filter that must always show goes in the results toolbar (below), not in the panel.
+Name the panel with its visible heading, not a hidden label: put `<div class="search-panel-header"><h2 id="filter-panel-title" class="search-panel-title">Filter engagements</h2>…Reset…</div>` first in the panel and give the panel `aria-labelledby="filter-panel-title"`. A text filter is the column's Search field, never in the results toolbar.
 
 ## Action buttons
 
@@ -393,18 +393,16 @@ When a page that should have a group loads with none, the shell adds one with Sh
 <div class="action-toolbar">
   <marin-sort for=".search-results-list" choices="az za newest"></marin-sort>
   <marin-actions context="page" for=".search-results-list" file-name="engagements"></marin-actions>
-  <div class="action-search" role="search" aria-label="Search engagements">
-    <label class="visually-hidden" for="filter-search">Search</label>
-    <input type="search" id="filter-search" placeholder="Search engagements…">
-  </div>
 </div>
 ```
 
-A group whose buttons are all `hidden` hides itself. The label of `.action-search` stays in the markup, visually hidden, so the field keeps its name.
+A group whose buttons are all `hidden` hides itself.
+
+**Only the designated buttons share the row.** A toolbar holds Sort, a choice of layout, the action buttons and a tool's own buttons, and nothing else: no dropdown, checkbox, search box, count, label or other text. Anything else goes on its own line below the buttons. `audit-actions.py` lists what it finds in a page's HTML.
 
 ### Auditing action buttons
 
-`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists, on a results page, a page group outside `.action-toolbar`, a `context="results"` group, Sort in another toolbar than the page group and a Sort dropdown of the app's own; a page group on a home page with a search box; a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
+`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists, on a results page, a page group outside `.action-toolbar`, a `context="results"` group, Sort in another toolbar than the page group and a Sort dropdown of the app's own; a dropdown, checkbox, field or text inside any `.action-toolbar`; a page group on a home page with a search box; a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
 
 ## Sort
 
@@ -696,7 +694,7 @@ One panel shows at a time: the one the hash names, or contains an element the ha
 
 ## Filter column
 
-An app lists its filters in `filters.json` and the shell draws the column. Put `<div class="search-side" data-filter-column="filters.json" data-filter-name="things"></div>` inside a `.search-layout`; no filter HTML belongs in the page. The file follows `vendor/marinos/filter-panel.schema.json` (search; groups of type `checkbox`, `nested-checkbox`, `radio`, `select` or `date-range`). The element dispatches `marin-filter-ready` and `marin-filter-change` (`detail.state`, `detail.source`), keeps the choices in the address (`q` and each group's `param`), and has `filterState`, `setCounts(groupId, {value: n})`, `setValue(groupId, value)`, `setResults(count)` and `reset()`. Put `data-filter-results` on the results message element inside the same `.search-layout` and call `setResults(count)` after filtering; the column announces the count once and offers Reset at zero. The words "Filter", "Search" and "Reset", the order, the spacing, the scrolling and the accessibility are the shell's. The full reference is "Filter column" in Marin UI's `docs/components.md`.
+An app lists its filters in `filters.json` and the shell draws the column. Put `<div class="search-side" data-filter-column="filters.json" data-filter-name="things"></div>` inside a `.search-layout`; no filter HTML belongs in the page. Reset is only in the filter column, beside its title: no Reset button, link or text in the results, the toolbar or a "no results" message. The file follows `vendor/marinos/filter-panel.schema.json` (search; groups of type `checkbox`, `nested-checkbox`, `radio`, `select` or `date-range`). The element dispatches `marin-filter-ready` and `marin-filter-change` (`detail.state`, `detail.source`), keeps the choices in the address (`q` and each group's `param`), and has `filterState`, `setCounts(groupId, {value: n})`, `setValue(groupId, value)`, `setResults(count)` and `reset()`. Put `data-filter-results` on the results message element inside the same `.search-layout` and call `setResults(count)` after filtering; the column announces the count once. The words "Filter", "Search" and "Reset", the order, the spacing, the scrolling and the accessibility are the shell's. The full reference is "Filter column" in Marin UI's `docs/components.md`.
 
 **Matching and counts (2.1.0).** Give each group a `field` (the record field it matches, a dot path) and the search `fields`, and `column.filter(records, {skip})` returns the records that fit the search and every group with a choice (OR inside a group, AND across groups). `column.matchesRecord(record, {skip})` tests one record. After filtering, `column.updateCounts(records, {extra, skip})` puts a count beside every choice that leaves out its own group; `extra(record)` is the app's own test (a time window, a tab) applied to every count. `search.match` is `"phrase"` (default) or `"words"`. A group with no `field` is left to the app.
 

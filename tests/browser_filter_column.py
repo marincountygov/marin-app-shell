@@ -349,15 +349,15 @@ def results_and_errors(page, base):
     page.evaluate("window.__count = 1")
     page.check("#department-options li:nth-child(3) input")
     page.wait_for_function("document.getElementById('results-status').textContent === '1 result.'")
-    # Nothing left: it says so and offers Reset, which puts everything back and says both in one message.
+    # Nothing left: it says so. Reset is only in the column; it puts everything back and says both in one message.
     page.evaluate("window.__count = 0")
     page.check("#department-options li:nth-child(4) input")
     page.wait_for_function("document.getElementById('results-status').textContent.startsWith('No results.')")
-    require(page.locator("#results-status button", has_text="Reset filters").count() == 1, "Zero results offers Reset filters")
+    require(page.locator("#results-status button").count() == 0, "No Reset button outside the filter column")
     page.evaluate("window.__count = 12")
-    page.click("#results-status button")
+    page.click(".search-panel-header .action-button")
     page.wait_for_function("document.getElementById('results-status').textContent === 'Filters reset. 12 results.'")
-    require(not page.locator("#department-options input:checked").count(), "Reset from the empty state clears the choices")
+    require(not page.locator("#department-options input:checked").count(), "Reset with no results clears the choices")
     # The text can be a node the app built (a line with some words in another weight); it keeps its markup.
     page.evaluate("""() => { const line = document.createDocumentFragment(); line.append('Showing: all '); const span = document.createElement('span'); span.className = 'weight'; span.textContent = '(12 items)'; line.append(span); document.querySelector('[data-filter-column]').setResults(12, line); }""")
     require(page.evaluate("document.getElementById('results-status').textContent") == "Showing: all (12 items)" and page.locator("#results-status span.weight").count() == 1, "A node keeps its markup")

@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.25.0 makes `audit-actions.py` list anything in a `.action-toolbar` that is not a button, and removes the unused `.action-search` styles. An app with a dropdown, checkbox, field or text in a toolbar moves it to its own line below. The filter column no longer adds a Reset filters button when nothing matches; an app test that looks for it is changed.
+
 Version 2.24.1 makes the "On this page" links in the steps layout go to their part, without changing anything an existing app relies on.
 
 Version 2.24.0 takes Marin UI 1.57.0. On a results page (a `.search-layout` with a count line) the page group belongs in the results toolbar with Sort, and a home page with a search box has no page group. The shell places a missing group that way, and adds none to a search home page. `audit-actions.py` lists the old layout, so an app moves its group into the toolbar (as `context="page"`, in place of any `context="results"` group) or removes it from its search home page in the same pull request that installs this release.
