@@ -17,10 +17,10 @@ marin-app-footer {
     animation: marin-reveal 0s 3s forwards;
   }
 
-  /* A home page search is shown by its app once its index has loaded. Keep its place, so the cards under it stay put. */
-  .home-search[hidden] {
-    display: block !important; /* over Pico's [hidden] rule */
-    visibility: hidden;
+  /* A search is drawn by script. Keep its place, so what is under it stays put. */
+  marin-search:not([data-rendered]) {
+    min-height: 4.825rem;
+    margin-bottom: 1.5rem;
   }
 }
 

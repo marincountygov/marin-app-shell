@@ -353,7 +353,7 @@ A group re-draws when one of its attributes changes or `formats` is set. A group
 **Where the page group goes** (App Shell 2.24.0):
 
 - **A results page** (a `.search-layout` whose `.search-results` has a count line): in the results toolbar, after Sort and any layout choice. It is the one group above the results; there is no line of buttons at the top of the page and no `context="results"` group beside it. Name the results with `for`. A list's own files come from attributes and formats, for example `download="csv json"`.
-- **A home page with a search box** (`.home-search`): no page group. The shell adds none. A search page that lists every result (`.home-search[data-all]`) is not a home page.
+- **A home page with a search box** (`<marin-search>`): no page group. The shell adds none. On a search results page (`<marin-search mode="page">`) the search draws the group.
 - **Every other page:** directly below its H1 (after a `.doc-updated` or `.doc-description` line right under it); without an H1 in `main`, at the top of `main`.
 
 When a page that should have a group loads with none, the shell adds one with Share, Bookmark and Print in that place, making the toolbar when a results page has none. An app that draws its page group with script marks `<main data-page-actions="script">` so the shell does not add one first.
@@ -528,18 +528,27 @@ The shell script is deferred, so call `marinUpload` inside a `DOMContentLoaded` 
 **Copy and Download menus.** When there are several formats, use one button that opens a menu (`.menu`, `.menu-toggle`, `.menu-panel`), the same as the logo downloads in Marin Brand. List the formats in the order Text, HTML, Markdown, and use the same order in Copy and Download. The menu items are `button[data-button-kind="menu-item"]`.
 
 
-## Search results that show where the words are
+## Search
 
-A search of the text of documents shows a line of the text under each result with the matched words marked, and marks the same words on the page the result opens. The rules are "Search results that show where the words are" in Marin UI's `docs/components.md`; the shell provides the code, and Marin UI's CSS provides `mark.search-hit` and `.search-snippet`. An app writes none of it.
+`<marin-search>` (2.26.0 and later) draws every search: the box, the count, the results, the matching and the keyboard. The rules and the list format are "Search" in Marin UI's `docs/components.md`. An app writes no search script, markup or CSS.
 
-| Helper | What it does |
+| Attribute | What it does |
 |---|---|
-| `marinSearchWords(text)` | The words of what a person typed: lower case, no accents, no punctuation. Use it to split the query. |
-| `marinSearchSnippet(text, words)` | A `span.search-snippet` with about a line of `text` around the first word that starts with a typed word, each such word in a `mark.search-hit` (the whole word), with an ellipsis (`…`) on a side that continues. `null` when no word of the text starts with one: show the start of the text instead. |
-| `marinSearchRemember(href, words)` | Call it when a result is pressed. It keeps the words in `sessionStorage` for the page `href` opens. Nothing is added to the address. |
-| `marinSearchHighlight()` | Runs by itself when a page loads. If words were kept for this page (and are under two minutes old), it marks each word that starts with one inside `[data-search-highlight]` (else `#start`, else `#main`), skipping navigation, asides, the document actions and the pager, scrolls to the first mark (or stays at the section the address names), and lets Escape clear the marks. The words are read once, so a reload shows none. |
+| `mode` | `home` (the default): the best 8 results; Enter opens the results page. `page`: the results page, with every result in groups, for `?q=` in the address, and Share, Bookmark and Print. `set`: a document set's list page. `nav`: a document set's left navigation, names only. |
+| `for` | What the results replace while there is text in the box (a selector). |
+| `label` | The search landmark's name ("Search Marin Docs"). |
+| `sources` | For `home` and `page`: what to search. `search-sources.json` when left out; it follows `vendor/marinos/search-sources.schema.json`. |
+| `results` | For `home`: the results page. `search.html` when left out. |
+| `src` | For `set` and `nav`: the set's own list, `[{ n, p, h, t }]`, with addresses from the list's own folder. |
 
-The matching is the same everywhere: a word matches when it **starts with** a typed word, ignoring case and accents. A result that is only a heading makes a person open page after page to find the sentence; the snippet answers before the click. A search box in a sidebar or a narrow column lists names only, but still calls `marinSearchRemember` so the page it opens marks the words.
+To add a search to an app:
+
+1. Write `search-sources.json` beside the home page. An app's name goes in `app`; a list that opens another app names it in its own `app`. MarinOS also names its `catalog`, so each listed app's `searchIndex` is searched under that app's name.
+2. Put `<marin-search for="#collections" label="Search Marin Pulse"></marin-search>` above the home page's cards, with no `<marin-actions>` on that page.
+3. Add `search.html`: the home page's head, header and footer, the tab title "Search | Marin Pulse", and in `main.container.app-main` only `<h1 class="page-title">Search</h1><marin-search mode="page" label="Search Marin Pulse"></marin-search>`.
+4. Add `python3 vendor/marinos/audit-search.py . --fail` to `scripts/check.sh`. It lists search code of the app's own, a missing results page and a `search-sources.json` that breaks the schema.
+
+Pressing a result keeps the typed words in `sessionStorage` for the page it opens (nothing is added to the address). That page marks each word that starts with one inside `[data-search-highlight]` (else `#start`, else `#main`), skips navigation, asides, actions and the pager, scrolls to the first mark (or stays at the section the address names), and lets Escape clear the marks. The words are read once and for two minutes.
 
 ## Auditing shared helpers
 
@@ -564,7 +573,7 @@ On initial load, the shell:
 
 A missing `main#main` produces a console warning.
 
-Until `<marin-app-header>` is drawn, what follows it is hidden, so nothing is painted and then pushed down. It shows after three seconds if the script never runs, and nothing is hidden without scripting. A `.home-search` that is `hidden` keeps its place.
+Until `<marin-app-header>` is drawn, what follows it is hidden, so nothing is painted and then pushed down. It shows after three seconds if the script never runs, and nothing is hidden without scripting. A `<marin-search>` keeps its place.
 
 **Content that loads later.** `main#main` is at least a screen tall, so a growing page moves only the footer, out of sight. When data fills a block that has more after it inside `main`, put `data-loading` on the block in the HTML and remove it once the block is filled or has failed:
 

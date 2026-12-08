@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
 BODY = """<marin-os-banner></marin-os-banner>
 <marin-app-header app-name="Fixture"></marin-app-header>
-<main id="main" class="container app-main"><search class="home-search" hidden><div class="search-input-field"><label for="q">Search</label><input id="q" type="search"></div></search><p id="after">Content.</p><article class="content"><h2 class="visually-hidden">Hidden heading</h2><h2>Seen heading</h2></article><div id="block" data-loading>Loading…</div><div id="layout" class="search-layout"><div class="search-side" data-filter-column="filters.json"></div><div class="search-results"><div id="tabs">Tabs</div></div></div></main><footer id="foot">Footer</footer>"""
+<main id="main" class="container app-main"><marin-search></marin-search><p id="after">Content.</p><article class="content"><h2 class="visually-hidden">Hidden heading</h2><h2>Seen heading</h2></article><div id="block" data-loading>Loading…</div><div id="layout" class="search-layout"><div class="search-side" data-filter-column="filters.json"></div><div class="search-results"><div id="tabs">Tabs</div></div></div></main><footer id="foot">Footer</footer>"""
 PAGE = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>First paint fixture</title>
 <link rel="stylesheet" href="/marinos.css"><script src="/marinos.js" defer></script></head><body>{BODY}</body></html>"""
 
@@ -51,8 +51,11 @@ def main():
         page.goto(f"{ORIGIN}/")
         require(visibility(page, "main") == "visible", "The page shows once the header exists")
         require(page.eval_on_selector("#app-status-message", "e => e.getBoundingClientRect().height") <= 1, "The inserted status line takes no room")
-        require(page.eval_on_selector(".home-search", "e => e.getBoundingClientRect().height") > 40, "A hidden home search keeps its place")
-        require(visibility(page, ".home-search") == "hidden", "A hidden home search is not seen")
+        # A search keeps its place before the shell draws it, so what is under it does not move.
+        drawn = page.eval_on_selector("#after", "e => e.offsetTop - document.querySelector('marin-search').offsetTop")
+        page.eval_on_selector("marin-search", "e => { e.replaceChildren(); delete e.dataset.rendered; }")
+        before = page.eval_on_selector("#after", "e => e.offsetTop - document.querySelector('marin-search').offsetTop")
+        require(abs(drawn - before) <= 1, f"A search keeps its place until it is drawn: {before} then {drawn}")
         # The Filters button's column is reserved on a phone before the shell has drawn the button, so the first row does not narrow.
         page.set_viewport_size({"width": 390, "height": 800})
         columns = page.eval_on_selector("#layout", "e => getComputedStyle(e).gridTemplateColumns.split(' ')[0]")

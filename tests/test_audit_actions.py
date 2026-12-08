@@ -149,13 +149,15 @@ class AuditActionsTests(unittest.TestCase):
         self.assertEqual(self.audit(html), [])
 
     def test_a_search_home_page_has_no_page_group(self):
-        search = '<search class="home-search"><div class="mm-results-summary"></div></search>'
+        search = "<marin-search></marin-search>"
         self.assertEqual(self.audit(PAGE.format(search)), [])
         found = self.audit(PAGE.format('<marin-actions></marin-actions>' + search))
         self.assertEqual(len(found), 1, found)
         self.assertIn("search box", found[0])
-        full = search.replace('class="home-search"', 'class="home-search" data-all')
-        self.assertEqual(self.audit(PAGE.format('<marin-actions></marin-actions>' + full)), [])
+        page = '<marin-search mode="page"></marin-search>'  # the shell draws a results page's group
+        self.assertEqual(self.audit(PAGE.format(page)), [])
+        self.assertEqual(len(self.audit(PAGE.format('<marin-actions></marin-actions>' + page))), 1)
+        self.assertEqual(self.audit(PAGE.format('<marin-actions></marin-actions><marin-search mode="set"></marin-search>')), [])
 
     def test_comments_and_allowed_lines_are_skipped(self):
         js = "// window.print();\n/* navigator.share() */\nwindow.print(); // audit-actions: allow\n"

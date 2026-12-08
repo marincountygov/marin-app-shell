@@ -59,6 +59,10 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(len(found["a"]), 1, found)
         self.assertIn("hand-written step list", found["a"][0])
 
+    def test_search_code_and_a_missing_search_check_are_listed(self):
+        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home-search.js": 'find("home-search")', "a/search-sources.json": "{}"})
+        self.assertEqual(len(found["a"]), 2, found)
+
     def test_browser_workflows_run_in_the_playwright_container(self):
         base = {"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/tests/requirements.txt": "playwright==1.65.2\n"}
         old = "jobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: python -m playwright install --with-deps chromium\n"
