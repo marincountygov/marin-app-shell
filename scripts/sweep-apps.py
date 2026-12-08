@@ -8,7 +8,7 @@ A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Mar
 `audit-footer.py`, `audit-header.py`, `audit-links.py` and `audit-actions.py` (not the copy the app has installed, which may be older), and checks that the
 repo's own `scripts/check.sh` runs them, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
-`audit-steps.py`, and one whose own pages use the steps layout (`nav[data-steps]`) must run it from `scripts/check.sh`. A page description (the
+`audit-search.py` and `audit-steps.py`, and one whose own pages use the steps layout (`nav[data-steps]`) must run it from `scripts/check.sh`. A page description (the
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
 pinned `playwright==` version, with no setup-python `cache: pip`; one that still runs `playwright install --with-deps` is listed. The output is the whole to-do list for a
@@ -108,6 +108,12 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
             problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
         if check_text and "audit-steps.py" not in check_text and uses_steps(repo):
             problems.append("scripts/check.sh does not run vendor/marinos/audit-steps.py (the pages use the steps layout)")
+        # Search code an app carries, and a check.sh that does not run the audit once the app uses <marin-search>. Marin UI owns its CSS.
+        if not (repo / "BRAND_VERSION").is_file():
+            result = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit-search.py"), str(repo)], capture_output=True, text=True)
+            problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
+        if check_text and "audit-search.py" not in check_text and (repo / "search-sources.json").is_file():
+            problems.append("scripts/check.sh does not run vendor/marinos/audit-search.py (the app has a search)")
         if (repo / "home.json").is_file():
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "build-home.py"), str(repo), "--check"], capture_output=True, text=True)
             problems += [line for line in result.stdout.splitlines() if result.returncode]

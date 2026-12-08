@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.26.0 - 2026-12-08
+- Add `<marin-search>`: one search for home pages, results pages and document sets. It puts results under the name of the app they open, keeps the search in the address, lets people reach every result it counts, and says when a list could not load. Why: apps had five versions of the search, only one had a results page, and a failed load read "0 results".
+- Add `audit-search.py`, which lists search code an app carries, and `search-sources.schema.json`. `sweep-apps.py` runs the audit on every repo.
+- Take Marin UI 1.59.0: the search styles and rules. The `.home-search` styles are gone. It also brings 1.58.0's fix: a long email address wraps on a narrow screen.
+
 ## 2.25.0 - 2026-12-08
 - `audit-actions.py` lists a dropdown, checkbox, field or text inside a `.action-toolbar`. Why: Marin Mentions had a dropdown among its action buttons, and only the designated buttons belong together.
 - `setResults(0)` no longer adds a Reset filters button to the results. Why: Reset belongs only in the filter column, beside its title.
