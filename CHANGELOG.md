@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.25.0 - 2026-12-08
+- `audit-actions.py` lists a dropdown, checkbox, field or text inside a `.action-toolbar`. Why: Marin Mentions had a dropdown among its action buttons, and only the designated buttons belong together.
+- Remove the `.action-search` styles, a search box in the toolbar. No app used them, and search belongs in the filter column.
+
 ## 2.24.1 - 2026-12-07
 - In the steps layout, a link in "On this page" scrolls to its part and moves focus to the part's heading. A link to something else inside a step does the same. Why: the code for the browser's Back button also ran on these links and sent people back to the step heading.
 

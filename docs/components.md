@@ -285,7 +285,7 @@ Hiding the panel never changes a filter; the app keeps filtering and still says 
 
 On screens up to 850 px the button sits on the same row as the first child of `.search-results` (normally the tab row) rather than on a row of its own. Keep the first child of `.search-results` the thing you want beside the button.
 
-Name the panel with its visible heading, not a hidden label: put `<div class="search-panel-header"><h2 id="filter-panel-title" class="search-panel-title">Filter engagements</h2>…Reset…</div>` first in the panel and give the panel `aria-labelledby="filter-panel-title"`. A text filter that must always show goes in the results toolbar (below), not in the panel.
+Name the panel with its visible heading, not a hidden label: put `<div class="search-panel-header"><h2 id="filter-panel-title" class="search-panel-title">Filter engagements</h2>…Reset…</div>` first in the panel and give the panel `aria-labelledby="filter-panel-title"`. A text filter is the column's Search field, never in the results toolbar.
 
 ## Action buttons
 
@@ -393,18 +393,16 @@ When a page that should have a group loads with none, the shell adds one with Sh
 <div class="action-toolbar">
   <marin-sort for=".search-results-list" choices="az za newest"></marin-sort>
   <marin-actions context="page" for=".search-results-list" file-name="engagements"></marin-actions>
-  <div class="action-search" role="search" aria-label="Search engagements">
-    <label class="visually-hidden" for="filter-search">Search</label>
-    <input type="search" id="filter-search" placeholder="Search engagements…">
-  </div>
 </div>
 ```
 
-A group whose buttons are all `hidden` hides itself. The label of `.action-search` stays in the markup, visually hidden, so the field keeps its name.
+A group whose buttons are all `hidden` hides itself.
+
+**Only the designated buttons share the row.** A toolbar holds Sort, a choice of layout, the action buttons and a tool's own buttons, and nothing else: no dropdown, checkbox, search box, count, label or other text. Anything else goes on its own line below the buttons. `audit-actions.py` lists what it finds in a page's HTML.
 
 ### Auditing action buttons
 
-`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists, on a results page, a page group outside `.action-toolbar`, a `context="results"` group, Sort in another toolbar than the page group and a Sort dropdown of the app's own; a page group on a home page with a search box; a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
+`python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists, on a results page, a page group outside `.action-toolbar`, a `context="results"` group, Sort in another toolbar than the page group and a Sort dropdown of the app's own; a dropdown, checkbox, field or text inside any `.action-toolbar`; a page group on a home page with a search box; a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; and a `<marin-actions>` with an unknown context or action. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
 
 ## Sort
 

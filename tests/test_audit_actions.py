@@ -119,8 +119,14 @@ class AuditActionsTests(unittest.TestCase):
                '<p data-filter-results></p></div>{}<ul class="search-results-list"></ul></div></div>')
 
     def test_a_results_page_with_one_toolbar_passes(self):
-        bar = '<div class="action-toolbar"><marin-sort></marin-sort><div><input></div><marin-actions context="page"></marin-actions></div>'
+        bar = '<div class="action-toolbar"><marin-sort></marin-sort><div><input type="file"></div><marin-actions context="page"></marin-actions></div>'
         self.assertEqual(self.audit(PAGE.format(self.RESULTS.format(bar))), [])
+
+    def test_anything_but_buttons_in_a_toolbar_is_listed(self):
+        bar = ('<div class="action-toolbar"><marin-sort></marin-sort><span><select><option>News</option></select></span><label><input type="checkbox"> All</label>'
+               '<input type="search"><p>Words</p><button class="action-button"></button><marin-actions context="page"></marin-actions></div><select></select>')
+        found = self.audit(PAGE.format(self.RESULTS.format(bar)))
+        self.assertEqual([problem.split(" among")[0] for problem in found], ["a dropdown", "a checkbox", "a field", "text"])
 
     def test_the_old_results_layout_is_listed(self):
         html = PAGE.format('<marin-actions context="page"></marin-actions>' + self.RESULTS.format(
