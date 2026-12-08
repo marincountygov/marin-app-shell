@@ -18,7 +18,7 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
-Version 2.25.0 makes `audit-actions.py` list anything in a `.action-toolbar` that is not a button, and removes the unused `.action-search` styles. An app with a dropdown, checkbox, field or text in a toolbar moves it to its own line below.
+Version 2.25.0 makes `audit-actions.py` list anything in a `.action-toolbar` that is not a button, and removes the unused `.action-search` styles. An app with a dropdown, checkbox, field or text in a toolbar moves it to its own line below. The filter column no longer adds a Reset filters button when nothing matches; an app test that looks for it is changed. An app's own Copy format can carry rich text (`html`).
 
 Version 2.24.1 makes the "On this page" links in the steps layout go to their part, without changing anything an existing app relies on.
 

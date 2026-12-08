@@ -1736,7 +1736,7 @@
 
     // The results message. An element marked data-filter-results beside the column (inside the same .search-layout)
     // holds it; without one the column announces it through the status line. The app calls setResults(count) after
-    // it has filtered, and the column says "N results." once, or "No results." with a Reset filters button.
+    // it has filtered, and the column says "N results." once, or "No results." Reset is only in the column, beside its title.
     const resultsEl = column.closest(".search-layout")?.querySelector("[data-filter-results]");
     if (resultsEl) {
       resultsEl.setAttribute("role", "status");
@@ -2001,11 +2001,6 @@
       const spoken = lead ? [make("span", { class: "visually-hidden", text: lead })] : [];
       if (isNode) resultsEl.replaceChildren(...spoken, text);
       else resultsEl.replaceChildren(...spoken, text || (count === 0 ? "No results." : `${count} ${count === 1 ? "result" : "results"}.`));
-      if (count === 0) {
-        const again = make("button", { type: "button", class: "action-button", text: "Reset filters" });
-        again.addEventListener("click", reset);
-        resultsEl.append(" ", again);
-      }
     }
     resetButton.addEventListener("click", reset);
 
@@ -2947,8 +2942,9 @@
       return list.filter((format) => format in this.formats || BUILT_IN_FORMATS[format]?.has(root));
     }
 
-    /** An app's own format can be described: { label, as, fileName, make }. `label` is its words in the menu ("CSV, Programs"),
-     * `as` the kind it is (csv, json…) for its file extension and message, `fileName` its file's name without the extension. */
+    /** An app's own format can be described: { label, as, fileName, make, html }. `label` is its words in the menu ("CSV, Programs"),
+     * `as` the kind it is (csv, json…) for its file extension and message, `fileName` its file's name without the extension,
+     * `html` a function that returns the rich text Copy puts beside its plain text. */
     described(format) {
       const own = this.formats[format];
       return own && typeof own === "object" && !(own instanceof Blob) && typeof own.make === "function" ? own : null;
@@ -3217,7 +3213,10 @@
       }
       const text = String(content);
       let copied;
-      if (format === "text" && name === "text") {
+      const rich = this.described(name)?.html;
+      if (rich) {
+        copied = await copyRich(text, String(await rich()));
+      } else if (format === "text" && name === "text") {
         const own = this.formats.html;
         const html = own !== undefined ? String(typeof own === "function" ? await own("html") : own) : this.target ? contentFormats(this.target, this.option("skip")).html : text;
         copied = await copyRich(text, html);

@@ -2,6 +2,8 @@
 
 ## 2.25.0 - 2026-12-08
 - `audit-actions.py` lists a dropdown, checkbox, field or text inside a `.action-toolbar`. Why: Marin Mentions had a dropdown among its action buttons, and only the designated buttons belong together.
+- `setResults(0)` no longer adds a Reset filters button to the results. Why: Reset belongs only in the filter column, beside its title.
+- An app's own Copy format can carry rich text (`{ label, as, make, html }`). Why: Marin Mentions copies its list in a second order, and it has to paste as formatted text.
 - Remove the `.action-search` styles, a search box in the toolbar. No app used them, and search belongs in the filter column.
 
 ## 2.24.1 - 2026-12-07
