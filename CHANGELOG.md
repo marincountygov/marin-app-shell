@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.24.1 - 2026-12-07
+- In the steps layout, a link in "On this page" scrolls to its part and moves focus to the part's heading. A link to something else inside a step does the same. Why: the code for the browser's Back button also ran on these links and sent people back to the step heading.
+
 ## 2.24.0 - 2026-12-07
 - On a results page, the shell puts a missing page group in the results toolbar (adding the toolbar when there is none), not at the top. A home page with a search box gets no page group. Why: Sort and the action buttons belong together above the results, and a search home page has nothing for them to act on.
 - `audit-actions.py` lists the old layout (a page group outside the toolbar, a second `context="results"` group, Sort apart from the buttons, an app's own Sort dropdown) and a page group on a search home page.
