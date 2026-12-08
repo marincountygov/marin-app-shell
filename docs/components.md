@@ -545,7 +545,7 @@ To add a search to an app:
 
 1. Write `search-sources.json` beside the home page. An app's name goes in `app`; a list that opens another app names it in its own `app`. MarinOS also names its `catalog`, so each listed app's `searchIndex` is searched under that app's name.
 2. Put `<marin-search for="#collections" label="Search Marin Pulse"></marin-search>` above the home page's cards, with no `<marin-actions>` on that page.
-3. Add `search.html`: the home page's head, header and footer, the tab title "Search | Marin Pulse", and in `main.container.app-main` only `<h1 class="page-title">Search</h1><marin-search mode="page" label="Search Marin Pulse"></marin-search>`.
+3. Add `search.html`: the home page's head, header and footer, with `title-heading="false"` on the header (so "Search" is the one h1) and `app-url="./"` on the footer (so About and the other links open the home page), the tab title "Search | Marin Pulse", and in `main.container.app-main` only `<h1 class="page-title">Search</h1><marin-search mode="page" label="Search Marin Pulse"></marin-search>`.
 4. Add `python3 vendor/marinos/audit-search.py . --fail` to `scripts/check.sh`. It lists search code of the app's own, a missing results page and a `search-sources.json` that breaks the schema.
 
 Pressing a result keeps the typed words in `sessionStorage` for the page it opens (nothing is added to the address). That page marks each word that starts with one inside `[data-search-highlight]` (else `#start`, else `#main`), skips navigation, asides, actions and the pager, scrolls to the first mark (or stays at the section the address names), and lets Escape clear the marks. The words are read once and for two minutes.
