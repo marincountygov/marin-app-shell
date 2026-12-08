@@ -26,6 +26,7 @@ PAGES = {
     "/docs/search.html": PAGE.format(title="Search | Marin Docs", body='<h1 class="page-title">Search</h1><marin-search mode="page" label="Search Marin Docs"></marin-search>'),
     "/docs/one.html": PAGE.format(title="Search | One", body='<h1 class="page-title">Search</h1><marin-search mode="page" sources="one.json"></marin-search>'),
     "/docs/all.html": PAGE.format(title="Search | MarinOS", body='<h1 class="page-title">Search</h1><marin-search mode="page" sources="all.json"></marin-search>'),
+    "/docs/all-home.html": PAGE.format(title="MarinOS", body='<h1>Home</h1><marin-search sources="all.json"></marin-search>'),
     "/docs/set/": PAGE.format(title="Set", body='<h1>Set</h1><marin-actions></marin-actions><nav aria-label="Set"><marin-search mode="nav" src="search.json" for="#groups" label="Search the set, menu"></marin-search><div id="groups">Groups</div></nav><marin-search mode="set" src="search.json" for="#cards" label="Search the set"></marin-search><div id="cards">Cards</div>'),
     "/docs/rules/r1.html": PAGE.format(title="Rule", body="<h1>Rule</h1><p>About health.</p>"),
 }
@@ -104,7 +105,7 @@ def home(page):
     box.fill("health")
     line(page, "18 results / matching “health”")
     require(page.locator("#cards").is_hidden() and len(links(page)) == 8, "The best 8 replace the cards")
-    require("Marin Pulse · Department" in texts(page, ".app-search__what"), f"A result says its app and what it is: {texts(page, '.app-search__what')}")
+    require(all(one.startswith(f"{APP}rules/") for one in links(page)), f"This app's own results come first: {links(page)}")
     all_link = page.locator(".app-search__more a")
     require(all_link.inner_text() == "All 18 results" and all_link.get_attribute("href") == f"{APP}search.html?q=health", "A link to every result")
     page.wait_for_function("document.querySelector('marin-search [role=status]').textContent === '18 results, matching “health”'")
@@ -112,6 +113,9 @@ def home(page):
     require(page.evaluate("document.activeElement.matches('a[data-search-result]')"), "Down moves to the first result")
     page.keyboard.press("ArrowUp")
     require(page.evaluate("document.activeElement.id") == "marin-search-input", "Up goes back to the box")
+    box.fill("hhs")
+    line(page, "1 result / matching “hhs”")
+    require(texts(page, ".app-search__what") == ["Marin Pulse · Department"], f"A result says its app and what it is: {texts(page, '.app-search__what')}")
     box.press("Escape")
     require(box.input_value() == "" and page.locator("#cards").is_visible() and not links(page), "Escape clears the box and brings the cards back")
     box.fill("zzzz")
@@ -120,6 +124,17 @@ def home(page):
     box.fill("health")
     box.press("Enter")
     page.wait_for_url(f"{APP}search.html?q=health")
+
+
+    # Another app's results follow this app's; in MarinOS the best match comes first.
+    page.goto(APP)
+    box.fill("county")
+    line(page, "2 results / matching “county”")
+    require(all("/pulse/" in one for one in links(page)), "Another app's results show when this app has none")
+    page.goto(f"{APP}all-home.html")
+    box.fill("novato")
+    line(page, "252 results / matching “novato”")
+    require(links(page)[0] == f"{ORIGIN}/census/?place=novato", f"MarinOS: the best match first: {links(page)[:2]}")
 
 
 def results(page):

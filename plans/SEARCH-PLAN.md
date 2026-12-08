@@ -1,6 +1,6 @@
 # One search for every MarinOS app: plan
 
-Status: step 1 built 8 December 2026 (Marin UI 1.59.0, App Shell 2.26.0, standards, skills, template). Step 3 (Marin Pulse) built the same day. All four decisions approved. Marin Budget is out until the owner says it is ready.
+Status: step 1 built 8 December 2026 (Marin UI 1.59.0, App Shell 2.26.0, standards, skills, template). Step 3 (Marin Pulse) and the Marin Docs part of step 4 built the same day. All four decisions approved. Marin Budget is out until the owner says it is ready.
 
 The rules as built are "Search" in Marin UI's `docs/components.md`; the setup steps are "Search" in this repo's `docs/components.md`.
 
@@ -105,7 +105,7 @@ Stays in place (it is a narrow search of one set). It uses the same matching, co
    - marin-skills: `marin-app-builder` and `seo-and-search`. marin-app-template: `docs/development.md`.
 2. **Lists** (short): marin-data splits "what it is" (`w`) from the description (`d`) in `build_search_index.py`; marin-census changes its kinds. Ship both with or after the MarinOS change in step 4, or the old MarinOS search shows the new kinds as headings.
 3. **Done: first app,** marin-pulse. Its `search.html` and `tests/browser_search.py` are the ones to copy. Its test that every result opens a page found five service areas with wrong addresses, fixed in marin-data.
-4. **Other apps:** marin-docs, marin-os. One pull request each. Delete the old search scripts, CSS and tests.
+4. **Other apps:** marin-docs (done), marin-os. One pull request each. Delete the old search scripts, CSS and tests.
 5. **Close:** run the sweep until it lists nothing, then delete this plan and the built `marin-os/plans/HOME-SEARCH-PLAN.md`.
 
 Merge first, in order: marin-ui, marin-app-shell (then tag 2.26.0). Apps come after the tag.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.26.1 - 2026-12-08
+- A home page search lists the app's own results first, as the results page does. MarinOS still puts the best match first. Why: a search for "health" in Marin Docs showed only Marin Pulse results.
+
 ## 2.26.0 - 2026-12-08
 - Add `<marin-search>`: one search for home pages, results pages and document sets. It puts results under the name of the app they open, keeps the search in the address, lets people reach every result it counts, and says when a list could not load. Why: apps had five versions of the search, only one had a results page, and a failed load read "0 results".
 - Add `audit-search.py`, which lists search code an app carries, and `search-sources.schema.json`. `sweep-apps.py` runs the audit on every repo.
