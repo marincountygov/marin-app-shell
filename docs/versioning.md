@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 2.26.1 lists an app's own results first in a home page search. An app changes nothing.
+
 Version 2.26.0 takes Marin UI 1.59.0 and adds `<marin-search>`, one search for every app, with `audit-search.py` and `search-sources.schema.json`. The `.home-search` styles are gone. An app with a search moves to `<marin-search>` in the pull request that installs this release ("Search" in `docs/components.md`); other apps change nothing.
 
 Version 2.25.0 makes `audit-actions.py` list anything in a `.action-toolbar` that is not a button, and removes the unused `.action-search` styles. An app with a dropdown, checkbox, field or text in a toolbar moves it to its own line below. The filter column no longer adds a Reset filters button when nothing matches; an app test that looks for it is changed.

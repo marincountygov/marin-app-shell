@@ -4047,10 +4047,12 @@
       return this.node("p", { class: "app-search__more" }, ...(message ? [`${message} `] : []), button);
     }
 
-    /** A home page's results: the best few, each saying which app it opens when there is more than one. */
+    /** A home page's results: the best few, this app's own first (not in MarinOS), each saying which app it opens when there is more than one. */
     short(found, data, typed) {
       if (!found.length) return [];
-      const list = this.node("ul", { class: "app-search__list" }, ...found.slice(0, SEARCH_SHORT).map(({ entry }) => this.item(entry, [data.byApp && entry.app, entry.what || entry.kind])));
+      const own = ({ entry }) => entry.app === this.app;
+      const best = data.byApp && this.ownFirst ? [...found.filter(own), ...found.filter((one) => !own(one))] : found;
+      const list = this.node("ul", { class: "app-search__list" }, ...best.slice(0, SEARCH_SHORT).map(({ entry }) => this.item(entry, [data.byApp && entry.app, entry.what || entry.kind])));
       if (found.length <= SEARCH_SHORT) return [list];
       const url = new URL(this.resultsUrl);
       url.searchParams.set("q", typed);

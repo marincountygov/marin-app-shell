@@ -534,7 +534,7 @@ The shell script is deferred, so call `marinUpload` inside a `DOMContentLoaded` 
 
 | Attribute | What it does |
 |---|---|
-| `mode` | `home` (the default): the best 8 results; Enter opens the results page. `page`: the results page, with every result in groups, for `?q=` in the address, and Share, Bookmark and Print. `set`: a document set's list page. `nav`: a document set's left navigation, names only. |
+| `mode` | `home` (the default): the best 8 results, the app's own first (in MarinOS, the best match first); Enter opens the results page. `page`: the results page, with every result in groups, for `?q=` in the address, and Share, Bookmark and Print. `set`: a document set's list page. `nav`: a document set's left navigation, names only. |
 | `for` | What the results replace while there is text in the box (a selector). |
 | `label` | The search landmark's name ("Search Marin Docs"). |
 | `sources` | For `home` and `page`: what to search. `search-sources.json` when left out; it follows `vendor/marinos/search-sources.schema.json`. |
