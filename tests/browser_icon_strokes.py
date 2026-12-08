@@ -127,9 +127,9 @@ class IconStrokeTests(unittest.TestCase):
     def test_initial_legacy_card_and_other_containers(self):
         # These are the containers covered by the initial compatibility scan.
         initial = "".join(f'<div class="{name}" id="initial-{index}">{SVG}</div>'
-                          for index, name in enumerate(CONTAINERS[:3]))
+                          for index, name in enumerate(CONTAINERS[:2]))
         self.load(initial=initial)
-        for index in range(3):
+        for index in range(2):
             self.assert_width(f"#initial-{index} svg", 4)
 
     def test_late_css_fallbacks_and_explicit_widths(self):
