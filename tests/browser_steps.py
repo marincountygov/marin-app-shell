@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Browser test of the steps layout in the built shell (dist/marinos.js and dist/marinos.css): one step at a time, state
-words, progress line, "On this page", Previous and Next with the shell's arrows, the address and Back, narrow screens,
+words, progress line, "On this page" and where its links go, Previous and Next with the shell's arrows, the address and Back, narrow screens,
 no JavaScript and print.
 
 The page is served from a fake https origin through Playwright routes. Needs Playwright for Python and Chromium.
@@ -165,6 +165,45 @@ def pager_checks(page):
     require(visible_steps(page) == ["answer"] and page.evaluate("document.activeElement.id") == "answer-heading", "Space on Previous goes back and moves focus to the heading")
 
 
+def toc_checks(page, reload):
+    """A link in "On this page" scrolls to its part and moves focus to that part's heading; it never goes back to the
+    step heading. Checked wide and at 400% zoom, by keyboard, and with Back and Forward."""
+    original = page.viewport_size
+    # Room under each part, so the part a link names can reach the top of the window.
+    tall = ".step-box { min-height: 100vh; }"
+    focused = "() => [document.activeElement.tagName, document.activeElement.textContent.trim(), document.activeElement.closest('.step-box')?.id]"
+    top = "() => Math.round(document.getElementById('gather-what-you-get-back').getBoundingClientRect().top)"
+    arrived = ["H3", "What you get back", "gather-what-you-get-back"]
+    for width, height, name in ((1280, 800, "a wide screen"), (320, 256, "400% zoom")):
+        page.set_viewport_size({"width": width, "height": height})
+        reload("")
+        page.add_style_tag(content=tall)
+        link = page.locator('nav.steps-toc a[href="#gather-what-you-get-back"]')
+        link.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(200)
+        require(page.evaluate(focused) == arrived, f"The link moves focus to its part's heading on {name}: {page.evaluate(focused)}")
+        # The page keeps a little room above a jump target (scroll padding and margin).
+        require(0 <= page.evaluate(top) <= 40, f"The link scrolls to its part on {name}: {page.evaluate(top)}")
+        ring = page.evaluate("(() => { const c = getComputedStyle(document.activeElement); return [c.outlineStyle, parseFloat(c.outlineWidth)]; })()")
+        require(ring[0] != "none" and ring[1] >= 2, f"The focused heading shows a focus ring on {name}: {ring}")
+        # The same link again, after focus has moved away.
+        link.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(200)
+        require(page.evaluate(focused) == arrived, f"The same link works a second time on {name}: {page.evaluate(focused)}")
+    page.go_back()
+    page.wait_for_timeout(200)
+    while page.evaluate("location.hash"):
+        page.go_back()
+        page.wait_for_timeout(200)
+    require(page.evaluate("document.activeElement.id") == "gather-heading", "Back to the step moves focus to the step heading")
+    page.go_forward()
+    page.wait_for_timeout(200)
+    require(page.evaluate(focused) == arrived, f"Forward goes to the part again: {page.evaluate(focused)}")
+    page.set_viewport_size(original)
+
+
 AXE = os.environ.get("AXE_CORE")
 SPACING = "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }"
 
@@ -255,6 +294,7 @@ def run(page):
     require(visible_steps(page) == ["send"] and page.evaluate("document.activeElement.id") == "send-heading", "The chosen step shows with focus on its heading")
     page.set_viewport_size({"width": 1100, "height": 800})
 
+    toc_checks(page, lambda hash_="": load(page, hash_))
     reflow_checks(page, lambda hash_="": load(page, hash_))
 
     load(page)
@@ -275,6 +315,10 @@ def run_app_marked(page):
     require(page.is_visible("#answer .step-empty") and not page.is_visible("#answer .step-box") and page.is_visible("#answer [data-next-step]"), "A waiting step shows its message and pager only")
     page.click("#answer .step-empty a")
     page.wait_for_function("document.activeElement.id === 'gather-heading'", timeout=3000)
+    # A link to a part of a waiting step lands on the step heading, since the part is not shown.
+    page.evaluate("location.hash = 'answer-your-notes'")
+    page.wait_for_function("document.activeElement.id === 'answer-heading'", timeout=3000)
+    page.click("nav.steps a[href='#gather']")
     page.evaluate("window.events = []; document.addEventListener('marin-step-complete', e => events.push(e.detail)); marinSteps(document.querySelector('nav.steps')).setComplete('gather')")
     require(states(page) == ["current", "upcoming", "upcoming"] and page.evaluate("events") == [{"id": "gather", "complete": True}], "The app marks the step and the event follows")
     page.click("[data-next-step=answer]")
