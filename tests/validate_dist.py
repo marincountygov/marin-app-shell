@@ -50,6 +50,9 @@ def validate(root: Path = ROOT) -> None:
     require(re.search(r"<(?:path|rect|circle|polyline)\s", source) is None, "Icon geometry must come from the local SVG inputs")
     # Feedback is a plain link in the page flow: nothing fixed, nothing listening to the scroll.
     require("data-over-footer" not in js + css and "watchFooter" not in js, "Old floating feedback code has returned")
+    # The footer is the app's links, then one MarinOS link; the old eight-link MarinOS group must not come back.
+    for retired in ("MARINOS_FOOTER_LINKS", "app-footer__gap", "app-footer__local", "MarinOS footer", "platform-name"):
+        require(retired not in js + css, f"Old MarinOS footer group code has returned: {retired}")
     for domain in ("fonts.googleapis.com", "fonts.gstatic.com", "use.typekit.net", "cdn.jsdelivr.net", "unpkg.com", "cdnjs.cloudflare.com"):
         require(domain not in css + js + index, f"External static-asset reference: {domain}")
     icon_map = icons(root)

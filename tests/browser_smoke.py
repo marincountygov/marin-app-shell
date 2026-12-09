@@ -33,7 +33,7 @@ HTML = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shel
 <div hidden id="footer-contract-fixtures">
 <marin-app-footer id="custom-footer" app-name="MarinOS" hide-platform-link>
 <template data-footer-links>
-<a href="#projects">Projects</a><a href="#status">Status</a>
+<a href="#data">Data</a><a href="#status">Status</a><a href="#projects">Projects</a>
 <a href="#about">Duplicate About</a><a href="#projects">Duplicate Projects</a>
 <span>Ignored non-link</span>
 </template></marin-app-footer>
@@ -195,17 +195,25 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                         require(alpha.evaluate("el=>getComputedStyle(el).color") == "rgb(0, 0, 0)", "Dark-mode Alpha text is not black")
                     default_footer = page.locator("marin-app-footer:not(#custom-footer):not(#nested-footer):not(#own-feedback):not(#blank-feedback):not(#bad-feedback):not(#http-feedback)")
                     MARINOS = "https://marincountygov.github.io/marin-os/"
-                    require(default_footer.locator(".app-footer__platform a").all_text_contents() == ["About","Status","Projects","Quality","Security","Accessibility","Tech","Updates"], "MarinOS footer links or order drift")
-                    require(default_footer.locator(".app-footer__platform a").evaluate_all("els=>els.map(a=>a.getAttribute('href'))") == [MARINOS+"#"+x for x in ("about","status","projects","quality","security","accessibility","tech","updates")], "MarinOS footer destinations drift")
-                    require(default_footer.locator(".app-footer__local a").all_text_contents() == ["About","Security","Accessibility","Tech","Updates"], "App footer links or order drift")
-                    require(default_footer.locator(".app-footer__local .app-footer__app-name").all_text_contents() == ["Test App"], "App footer heading drift")
-                    require(default_footer.locator("nav").evaluate_all("els=>els.map(n=>n.getAttribute('aria-label'))") == ["MarinOS footer","Test App footer"], "Footer navigation labels drift")
-                    require(default_footer.locator("ul").count() == 2, "Footer links are not in lists")
-                    require(page.locator("#custom-footer .app-footer__nav a").all_text_contents() == ["Projects","Status","About","Security","Accessibility","Tech","Updates"], "Custom footer links are not prepended to the required set")
-                    require(page.locator("#custom-footer .app-footer__platform").count() == 0, "hide-platform-link did not suppress the MarinOS group")
+                    # The app's links come first, About first; then one MarinOS link to the homepage on the row below.
+                    require(default_footer.locator(".app-footer__inner > *").evaluate_all("els=>els.map(e=>e.className)") == ["app-footer__group","app-footer__platform"], "Footer rows are not app links, then MarinOS")
+                    require(default_footer.locator(".app-footer__list a").all_text_contents() == ["About","Security","Accessibility","Tech","Updates"], "App footer links or order drift")
+                    require(default_footer.locator(".app-footer__platform a").all_text_contents() == ["MarinOS"], "MarinOS footer link drift")
+                    require(default_footer.locator(".app-footer__platform a").get_attribute("href") == MARINOS, "MarinOS footer link does not go to the MarinOS homepage")
+                    require(default_footer.locator(".app-footer__app-name").all_text_contents() == ["Test App"], "App footer name drift")
+                    require(default_footer.locator("nav").count() == 1, "Footer should have one navigation landmark")
+                    require(default_footer.locator("nav").evaluate("n=>document.getElementById(n.getAttribute('aria-labelledby'))?.textContent") == "Test App", "Footer navigation is not named by the visible app name")
+                    require(default_footer.locator("ul[role='list']").count() == 1, "Footer links are not a list")
+                    require(default_footer.locator(".app-footer a[aria-label]").count() == 0, "A footer link's spoken name differs from its text")
+                    require(default_footer.locator(".app-footer__list a").first.evaluate("el=>getComputedStyle(el).textDecorationLine") == "underline", "Footer links are not underlined")
+                    require(default_footer.locator(".app-footer__platform a").evaluate("el=>getComputedStyle(el).textDecorationLine") == "underline", "MarinOS footer link is not underlined")
+                    require(min(default_footer.locator(".app-footer a").evaluate_all("els=>els.map(a=>a.getBoundingClientRect().height)")) >= 44, "Footer links are shorter than 44px")
+                    require(page.locator("#custom-footer .app-footer__list a").all_text_contents() == ["About","Status","Projects","Security","Accessibility","Tech","Updates","Data"], "Extra footer links are not after About with Data last")
+                    require(page.locator("#custom-footer .app-footer__platform").count() == 0, "hide-platform-link did not leave out the MarinOS link")
                     require(page.locator("#custom-footer .app-footer__app-name").all_text_contents() == ["MarinOS"], "Custom footer app name drift")
                     require(page.locator("#custom-footer template[data-footer-links]").count() == 0, "Footer template remained after render")
-                    require(page.locator("#nested-footer .app-footer__local a").evaluate_all("els=>els.map(a=>a.getAttribute('href'))") == ["../#"+x for x in ("about","security","accessibility","tech","updates")], "app-url did not point the app links at the home page")
+                    require(len(set(page.locator(".app-footer__app-name").evaluate_all("els=>els.map(e=>e.id)"))) == page.locator(".app-footer__app-name").count(), "Footer name ids are not unique")
+                    require(page.locator("#nested-footer .app-footer__list a").evaluate_all("els=>els.map(a=>a.getAttribute('href'))") == ["../#"+x for x in ("about","security","accessibility","tech","updates")], "app-url did not point the app links at the home page")
                     # Feedback: one link per footer, in flow, named for the app, with the default or the app's own https form.
                     DEFAULT_FORM = "https://form.asana.com/?k=qVUT83d5DBmlDiIyi-WAyQ&d=23133298259496"
                     require(page.locator("a.app-feedback").count() == 7 - 2, f"Expected a feedback link in every footer except the two invalid ones: {page.locator('a.app-feedback').count()}")
@@ -267,6 +275,9 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                     for route in ("about","security","accessibility","tech","updates"):
                         default_footer.locator(f".app-footer__nav a[href='#{route}']").click()
                         page.wait_for_function("id=>!document.getElementById(id).hidden",arg=route)
+                        page.wait_for_function("id=>document.getElementById(id).contains(document.activeElement)",arg=route)
+                        require(default_footer.locator(f".app-footer__nav a[href='#{route}']").get_attribute("aria-current") == "location", f"Footer link for the open {route} section is not marked")
+                        require(default_footer.locator(".app-footer__nav a[aria-current]").count() == 1, "More than one footer link is marked")
                     card = page.locator("#updates article.app-card").first
                     card.locator("marin-actions [data-marin-action]").first.wait_for()
                     require(card.locator("marin-actions [data-marin-action]").evaluate_all("els=>els.map(el=>el.dataset.marinAction)") == ["copy", "share"], "Updates card should have Copy then Share")

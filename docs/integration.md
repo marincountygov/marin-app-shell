@@ -79,20 +79,21 @@ When the page is served from `localhost`, the Accessibility and Tech sections re
 
 ## Footer contract
 
-Every MarinOS application footer shows a MarinOS link group and the app's own **About**, **Security**, **Accessibility**, **Tech**, and **Updates** links, in that order, plus one feedback link. Pages below the home page set `app-url`; an app with its own feedback form sets `feedback-url`. See `components.md`.
+Every MarinOS application footer shows one row of the app's links (**About** first, then the app's own extra links, then **Security**, **Accessibility**, **Tech**, **Updates**, and **Data** last; each standard link only when the app has that section), one **MarinOS** link to the MarinOS homepage on the row below, and one feedback link above the footer. Pages below the home page set `app-url`; an app with its own feedback form sets `feedback-url`. See `components.md`.
 
-Application-specific footer destinations may be prepended with top-level anchors inside `template[data-footer-links]`. Use this only for durable local navigation that belongs alongside the standard information links. Duplicate destinations are suppressed.
+Application-specific footer destinations go inside `template[data-footer-links]` as top-level anchors. Use this only for durable local navigation that belongs alongside the standard information links. Duplicate destinations are dropped.
 
 ```html
 <marin-app-footer app-name="MarinOS" hide-platform-link>
   <template data-footer-links>
-    <a href="#projects">Projects</a>
     <a href="#status">Status</a>
+    <a href="#projects">Projects</a>
+    <a href="#quality">Quality</a>
   </template>
 </marin-app-footer>
 ```
 
-`hide-platform-link` suppresses only the separate bottom MarinOS platform link. It does not remove the local app name or any required information link. This is intended for the MarinOS platform home and comparable platform-level pages; ordinary applications should keep the default footer.
+`hide-platform-link` leaves out the MarinOS link. It is for MarinOS itself only; every other app keeps it.
 
 ## Application maturity status
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.4.0 - 2026-12-09
+- The footer shows the app's links first, then one MarinOS link to the MarinOS homepage on the row below. Why: the footer led with eight MarinOS links, and "Quality" or "Status" looked like the app's own pages.
+- The app's links start with About and end with Data, with the app's own extra links after About. Why: MarinOS's extra links came before About.
+- A standard footer link shows only when the app has that section, read from `marin-app-info`.
+- The app's links are named by the app name people see, are a list in every browser, mark the open section, and move focus to the section's heading when chosen.
+- `platform-name` is ignored; the MarinOS link always says MarinOS.
+- Take Marin UI 2.3.0: footer links are always underlined and keep their color in high contrast mode.
+
 ## 3.3.0 - 2026-12-08
 - Back returns focus to the card that was opened when its page is a file of its own or the app draws it. Why: only `marinRecordPage` did this, so in Marin Pulse, Marin Learn and on home pages the keyboard started again at the top.
 - A card's name on a document page has no "#" link beside it. Why: the name is the card's only link, and Marin Pulse's cards had two.
