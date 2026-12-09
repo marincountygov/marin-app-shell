@@ -207,16 +207,16 @@ def run(page):
     require(csv.splitlines()[0] == 'Year,"Miles, ""paved"""', f"CSV quotes what needs it: {csv.splitlines()[0]}")
     require(status(page, "table-group") == "CSV file downloaded.", "Download says what it saved")
 
-    # A card's group: names carry the item, its message goes to the list's status line.
+    # A card's group: names carry the item, its message is on the card.
     require(page.locator("#card-group [data-marin-action=copy]").get_attribute("aria-label") == "Copy Road maintenance, choose a format", "A card's names carry the item")
     require(actions_of(page, "card-group") == ["copy", "share"], "A card has Copy and Share only")
     require(page.locator("#card-group a[data-share=email]").inner_text().strip() == "Email a link to Road maintenance", "A card's Email link names the item")
     page.evaluate("navigator.clipboard.writeText = (t) => { window.copiedText = t; return Promise.resolve(); }")
     page.click("#card-group [data-marin-action=share]")
     page.click("#card-group button[data-share=link]")
-    page.wait_for_function("document.querySelector('#list-group .action-status').textContent === 'Link to Road maintenance copied.'")
+    page.wait_for_function("document.querySelector('#card-group .action-status').textContent === 'Link to Road maintenance copied.'")
     require(page.evaluate("window.copiedText") == f"{ORIGIN}/app/road.html", "A card shares its own page")
-    # A card in a modal dialog keeps its message in the dialog: a screen reader cannot reach the list behind it.
+    # So is a card's in a dialog.
     page.evaluate("document.getElementById('card-dialog').showModal()")
     page.click("#dialog-card-group [data-marin-action=share]")
     page.click("#dialog-card-group button[data-share=link]")

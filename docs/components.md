@@ -317,7 +317,7 @@ A value is words, an element, `{ text, href }` for a link, or a list of these. W
 
 - **Links.** Any link to this page with `?job=` in it opens the thing in place. A new tab still works.
 - **Ids** come from the source and never change. Not a row's number. An id has no comma in it.
-- **Compare** shows when `compare.fields` has two or more and the cards are drawn with `compare: true`. The picks last until the page is left; the comparison's address (`?compare=0012,0345`) keeps them.
+- **Compare** shows when `compare.fields` has two or more and the cards are drawn with `compare: true`. A pick is said on its card, with a link to the comparison once there are two. The picks last until the page is left; the comparison's address (`?compare=0012,0345`) keeps them.
 - **The event** `marin-record-page` bubbles from the page when it opens or closes, with `detail: { id, compare }`; `id` is `null` on the list.
 
 ## Loading messages
@@ -433,7 +433,7 @@ When a page that should have a group loads with none, the shell adds one with Sh
 - **RSS** is a link to the feed that opens in a new tab and says so.
 - **Expand** opens what `expand` names at the size of the screen, with the browser's fullscreen where there is one and covering the page where there is not. While open it is a modal dialog named "Fullscreen: {its caption or heading}", Tab stays inside, Escape closes it (after closing an open menu inside it), focus returns to the button, and the button reads "Exit fullscreen" with the `minimize` icon. Only one thing is open at a time.
 
-**Messages.** Each group has a status line beside its buttons that everyone sees and screen readers hear. A success goes to a polite status (`role="status"`); a failure goes to an alert (`role="alert"`), read at once, with the `circle-alert` icon and its words. A message stays until the next action in that group. A card's messages go to the status line of its list's `results` group (or the page group) and name the item. When something is written to the console for whoever fixes it, it starts with `[Marin App Shell]`.
+**Messages.** Each group has a status line beside its buttons that everyone sees and screen readers hear. A success goes to a polite status (`role="status"`); a failure goes to an alert (`role="alert"`), read at once, with the `circle-alert` icon and its words. A message stays until the next action in that group. A card's messages are on the card, below its buttons, so they are in sight in a long list, and name the item. When something is written to the console for whoever fixes it, it starts with `[Marin App Shell]`.
 
 | Action | Success | Failure |
 |---|---|---|

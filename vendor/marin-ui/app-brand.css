@@ -105,8 +105,10 @@
   --app-primary-bg-hover: #005ea8;
   --app-on-primary: #ffffff;
 
-  --pico-primary: var(--marin-blue);
-  --pico-primary-hover: #005ea8;
+  /* A link's words: 7:1 or more on the page, a card and a tint (WCAG 2.2 AAA, 1.4.6). */
+  --app-link: color-mix(in srgb, var(--marin-blue) 62%, black);
+  --app-link-hover: color-mix(in srgb, var(--marin-blue) 45%, black);
+
   --pico-primary-focus: rgba(7, 119, 207, 0.25);
   --pico-border-radius: 0.375rem;
   --pico-font-size: 100%;
@@ -121,9 +123,12 @@
 
 /* Pico's own rule on :root:not([data-theme=dark]) and [data-theme=light] sets the solid button's fill to its stock
    blue (#0172ad), which is not a brand color and outranks a plain :root rule. Repeat Pico's selectors so a solid
-   button (the main action of a screen) is Marin Blue. Link and text colors keep --pico-primary. */
+   button (the main action of a screen) is Marin Blue and a link is --app-link. */
 :root:not([data-theme=dark]),
 [data-theme=light] {
+  --pico-primary: var(--app-link);
+  --pico-primary-hover: var(--app-link-hover);
+  --pico-primary-underline: color-mix(in srgb, var(--app-link) 50%, transparent);
   --pico-primary-background: var(--app-primary-bg);
   --pico-primary-hover-background: var(--app-primary-bg-hover);
   --pico-primary-inverse: var(--app-on-primary);
@@ -198,13 +203,17 @@
     --app-primary-bg-hover: #b9dcff;
     --app-on-primary: #101418;
 
-    --pico-primary: #8fcaff;
-    --pico-primary-hover: #b9dcff;
+    --app-link: #8fcaff;
+    --app-link-hover: #b9dcff;
+
     --pico-primary-focus: rgba(143, 202, 255, 0.35);
   }
 
   :root:not([data-theme]) {
     --pico-form-element-border-color: var(--app-control-border);
+    --pico-primary: var(--app-link);
+    --pico-primary-hover: var(--app-link-hover);
+    --pico-primary-underline: color-mix(in srgb, var(--app-link) 50%, transparent);
     --pico-primary-background: var(--app-primary-bg);
     --pico-primary-hover-background: var(--app-primary-bg-hover);
     --pico-primary-inverse: var(--app-on-primary);
@@ -215,6 +224,11 @@
   --app-primary-bg: #8fcaff;
   --app-primary-bg-hover: #b9dcff;
   --app-on-primary: #101418;
+  --app-link: #8fcaff;
+  --app-link-hover: #b9dcff;
+  --pico-primary: var(--app-link);
+  --pico-primary-hover: var(--app-link-hover);
+  --pico-primary-underline: color-mix(in srgb, var(--app-link) 50%, transparent);
   --pico-primary-background: var(--app-primary-bg);
   --pico-primary-hover-background: var(--app-primary-bg-hover);
   --pico-primary-inverse: var(--app-on-primary);
@@ -791,14 +805,20 @@ a.app-title-row {
   padding-top: 0.75rem;
 }
 
-.app-card__select {
+/* The label is the target, 44 pixels square (WCAG 2.2 AAA, 2.5.5). Its margin takes back the room around the checkbox. The
+   card is named too, to win over Pico's rule for the label of a checkbox. */
+.app-card .app-card__select {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
+  justify-content: center;
   align-self: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.625rem;
+  cursor: pointer;
 }
 
-/* The target is 24 pixels or more (WCAG 2.5.8). */
 .app-card__select input[type="checkbox"] {
   width: 1.5rem;
   height: 1.5rem;
@@ -823,6 +843,14 @@ a.app-title-row {
   font-size: 1.25rem;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+/* The name is a target 44 pixels tall and wide (WCAG 2.2 AAA, 2.5.5). Its margin takes back the room. */
+.app-card[data-card] .app-card__title > a {
+  display: inline-block;
+  min-width: 2.75rem;
+  margin-block: -0.5625rem;
+  padding-block: 0.5625rem;
 }
 
 .app-card__detail {
@@ -873,7 +901,7 @@ a.app-title-row {
     flex-direction: column;
   }
 
-  .app-card__select {
+  .app-card .app-card__select {
     align-self: flex-start;
   }
 }

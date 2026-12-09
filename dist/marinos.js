@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "3.0.0";
-  const MARIN_UI_VERSION = "2.0.0";
+  const SHELL_VERSION = "3.1.0";
+  const MARIN_UI_VERSION = "2.1.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -2670,6 +2670,8 @@
 
   // Compare: what marinRecordPage sets when a page lets people compare the things in its list (null otherwise).
   let comparing = null;
+  // The card whose message shows now.
+  let cardSpoke = null;
 
   // Every word an action says, in one place. A success is short; a failure says what went wrong and what to do.
   const ACTION_MESSAGES = Object.freeze({
@@ -2691,7 +2693,7 @@
     collapsed: "Exited fullscreen.",
     picked: (item, count, max) => `${item} added to Compare (${count} of ${max}).`,
     unpicked: (item) => `${item} removed from Compare.`,
-    pickedMost: (max) => `Compare up to ${max}.`,
+    pickedMost: (item, max) => `${max} is the most you can compare. Remove one to add ${item}.`,
   });
 
   /** The steps to bookmark this page in the browser the person is using. No browser lets a page add a bookmark itself. */
@@ -2971,34 +2973,33 @@
       return BUILT_IN_FORMATS[format].make(this.target, this.option("skip"));
     }
 
-    /** Where this group's messages go: its own status line, or for a card, the status line of its list (or page). A card in a
-     * dialog keeps its own: a screen reader cannot reach the list behind a modal dialog. */
-    messageGroup() {
-      if (this.context !== "card" || this.closest("dialog")) return this;
-      const list = this.closest(".search-results, main")?.querySelector('marin-actions[context="results"]');
-      // The list's group and the group of a thing's page drawn in place are both on the page: the one that shows says it.
-      const groups = [...document.querySelectorAll('main marin-actions:not([context]), main marin-actions[context="page"]')];
-      return list || groups.find((group) => !group.closest("[hidden]")) || groups[0] || this;
-    }
-
+    /** Every message is beside the buttons that were pressed: in a long list, anywhere else can be far out of sight. One card
+     * speaks at a time. */
     clearMessages() {
-      const group = this.messageGroup();
-      group.querySelectorAll(":scope > .action-messages > p").forEach((line) => { line.replaceChildren(); });
-      group.querySelector(":scope > .action-copy-box")?.remove();
+      const before = cardSpoke;
+      cardSpoke = this.context === "card" ? this : null;
+      [this, before].forEach((group) => {
+        group?.querySelectorAll(":scope > .action-messages > p").forEach((line) => { line.replaceChildren(); });
+        group?.querySelector(":scope > .action-copy-box")?.remove();
+      });
     }
 
-    say(message) {
-      const group = this.messageGroup();
+    say(...message) {
       this.clearMessages();
-      const line = group.querySelector(":scope > .action-messages > .action-status");
-      if (line) line.textContent = message;
-      else { const status = document.querySelector("#app-status-message"); if (status) status.textContent = message; }
+      const line = this.querySelector(":scope > .action-messages > .action-status");
+      if (line) line.append(...message);
+      else { const status = document.querySelector("#app-status-message"); if (status) status.replaceChildren(...message); }
+    }
+
+    /** What Compare did, and once two are picked, the way to the comparison. */
+    sayPicked(message) {
+      const link = comparing.picks.length > 1 ? [" ", recordElement("a", { href: comparing.address() }, comparing.label())] : [];
+      this.say(message, ...link);
     }
 
     fail(message, textToCopy, boxLabel = "Text to copy") {
-      const group = this.messageGroup();
       this.clearMessages();
-      const line = group.querySelector(":scope > .action-messages > .action-status--alert");
+      const line = this.querySelector(":scope > .action-messages > .action-status--alert");
       if (!line) {
         const status = document.querySelector("#app-status-message");
         revealInsertedStatus(status);
@@ -3013,7 +3014,7 @@
       const label = Object.assign(document.createElement("label"), { htmlFor: id, textContent: boxLabel });
       const area = Object.assign(document.createElement("textarea"), { id, readOnly: true, rows: 4, value: String(textToCopy) });
       box.append(label, area);
-      group.append(box);
+      this.append(box);
       area.focus();
       area.select();
     }
@@ -3100,15 +3101,15 @@
         if (action === "compare" && cardId !== undefined) {
           const pick = button("compare", named("Compare"), "scale");
           pick.dataset.compareId = cardId;
-          pick.setAttribute("aria-pressed", String(comparing.picks.includes(cardId)));
-          pick.addEventListener("click", () => comparing.toggle(cardId, item || "Item", (message) => this.say(message)));
+          comparing.show(pick);
+          pick.addEventListener("click", () => comparing.toggle(cardId, item || "Item", (message) => this.sayPicked(message)));
           group.append(pick);
         } else if (action === "compare") {
           const link = document.createElement("a");
           link.className = "action-button";
           link.dataset.marinAction = "compare";
           link.href = comparing.address();
-          link.title = `Compare ${comparing.picks.length} ${comparing.many}`;
+          link.title = comparing.label();
           link.setAttribute("aria-label", link.title);
           link.append(createLucideIcon("scale"));
           group.append(link);
@@ -3885,7 +3886,7 @@
         + (record.choice.options || []).map((o) => `<option value="${esc(o.value)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`).join("") + "</select></div>");
     }
     const select = record.select
-      ? `<span class="app-card__select"><input type="checkbox" data-card-select="${esc(record.id)}" aria-label="${esc(record.select.label)}: ${name}"${record.select.checked ? " checked" : ""}></span>` : "";
+      ? `<label class="app-card__select"><input type="checkbox" data-card-select="${esc(record.id)}" aria-label="${esc(record.select.label)}: ${name}"${record.select.checked ? " checked" : ""}></label>` : "";
     // What <marin-sort> sorts a list by: { name: "Bayside", value: 100, date: "2026-12-08" }.
     const sort = Object.entries(record.sort || {}).map(([key, value]) => (/^[a-z][a-z-]*$/.test(key) ? ` data-sort-${key}="${esc(value)}"` : "")).join("");
     return `<${tag} class="app-card" data-card="${esc(record.id)}"${sort}>${select}<div class="app-card__body">${parts.join("")}</div></${tag}>`;
@@ -3966,11 +3967,18 @@
     if (fields.length > 1) {
       comparing = {
         picks: askedIds().filter((id) => find(id)).slice(0, COMPARE_MOST),
-        many,
+        label: () => `Compare ${comparing.picks.length} ${many}`,
         group: list.querySelector('marin-actions:not([context]), marin-actions[context="page"], marin-actions[context="results"]'),
         address: () => compareAddress(comparing.picks),
+        // A picked toggle shows a check: its color alone is not enough (WCAG 1.4.1).
+        show(button) {
+          const picked = comparing.picks.includes(button.dataset.compareId);
+          if (button.getAttribute("aria-pressed") === String(picked)) return;
+          button.setAttribute("aria-pressed", String(picked));
+          button.replaceChildren(createLucideIcon(picked ? "check" : "scale"));
+        },
         sync() {
-          document.querySelectorAll("button[data-compare-id]").forEach((button) => button.setAttribute("aria-pressed", String(comparing.picks.includes(button.dataset.compareId))));
+          document.querySelectorAll("button[data-compare-id]").forEach(comparing.show);
           comparing.group?.render?.();
         },
         toggle(id, item, say) {
@@ -3980,7 +3988,7 @@
             comparing.sync();
             say(ACTION_MESSAGES.unpicked(item));
           } else if (picks.length >= COMPARE_MOST) {
-            say(ACTION_MESSAGES.pickedMost(COMPARE_MOST));
+            say(ACTION_MESSAGES.pickedMost(item, COMPARE_MOST));
           } else {
             picks.push(id);
             comparing.sync();
@@ -4046,9 +4054,10 @@
 
     function drawCompare(records, ids) {
       const name = `Compare ${many}`;
-      const clear = recordElement("button", { type: "button", class: "action-button" }, "Clear");
+      const clear = recordElement("button", { type: "button", class: "action-button" }, "Clear comparison");
       clear.addEventListener("click", () => {
         comparing.picks.length = 0;
+        cardSpoke?.clearMessages();
         comparing.sync();
         history.pushState(null, "", listAddress);
         route(true);
@@ -4063,10 +4072,10 @@
       return heading;
     }
 
-    function missing(words) {
+    function missing(title, words) {
       const alert = recordElement("p", { role: "alert", tabindex: "-1" }, `${words} `, recordElement("a", { href: location.pathname }, `All ${many}`));
       page.replaceChildren(alert);
-      document.title = listTitle;
+      document.title = `${title} | ${appName}`;
       headerIsHeading(true);
       return alert;
     }
@@ -4089,10 +4098,10 @@
         if (target && !target.matches("a")) target.setAttribute("tabindex", "-1");
       } else if (ids.length) {
         const found = ids.filter((each) => find(each)).slice(0, COMPARE_MOST);
-        target = found.length > 1 ? drawCompare(found.map(find), found) : missing(`There is nothing to compare.`);
+        target = found.length > 1 ? drawCompare(found.map(find), found) : missing("Nothing to compare", "There is nothing to compare.");
       } else {
         const record = find(id);
-        target = record ? drawRecord(record) : missing(`This ${one} is not in the list.`);
+        target = record ? drawRecord(record) : missing(`${one.charAt(0).toUpperCase()}${one.slice(1)} not found`, `This ${one} is not in the list.`);
       }
       page.dispatchEvent(new CustomEvent("marin-record-page", { bubbles: true, detail: { id: wanted && !ids.length ? id : null, compare: ids } }));
       if (!focus) return;
@@ -6300,8 +6309,15 @@
   function linkContextIcon(name) {
     return createLucideIcon(name, "link-context-icon");
   }
+  // Safari with VoiceOver stops calling a list with no bullets a list, unless its role says so.
+  const CARD_LISTS = "ul.search-results-list:not([role]), ul.directory-grid:not([role])";
+  function cardListRoles(root) {
+    if (root.matches?.(CARD_LISTS)) root.setAttribute("role", "list");
+    root.querySelectorAll(CARD_LISTS).forEach((list) => list.setAttribute("role", "list"));
+  }
   applyDeclarativeIcons(document);
   marinLinkContext(document);
+  cardListRoles(document);
   new MutationObserver((records) => {
     records.forEach((record) => {
       // An app that rewrites a button's words (textContent) removes the icon with them: draw it again.
@@ -6310,6 +6326,7 @@
         if (node.nodeType === 1) {
           applyDeclarativeIcons(node);
           marinLinkContext(node);
+          cardListRoles(node);
         }
       });
       // A link whose words an app rewrote lost its icon and words with them: add them again.
