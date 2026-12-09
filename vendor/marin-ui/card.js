@@ -54,7 +54,7 @@
     if (figures.length) parts.push(`<dl class="app-card__figures">${figures.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`);
     if (actions) {
       // A button shows only when it has something to act on.
-      const shown = [compare && "compare", (record.text || detail || figures.length) && "copy", record.file && "download", href && "share"].filter(Boolean);
+      const shown = [compare && "compare", record.text && "copy", record.file && "download", href && "share"].filter(Boolean);
       if (shown.length) {
         parts.push(`<marin-actions context="card" actions="${shown.join(" ")}" item="${name}"${href ? ` url="${esc(href)}"` : ""}${record.file ? ` file="${esc(address(record.file))}"` : ""}></marin-actions>`);
       }

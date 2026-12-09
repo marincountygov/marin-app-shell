@@ -390,7 +390,7 @@ Every Compare, Copy, Download, Share, Bookmark, Print, RSS and Expand button is 
 |---|---|---|---|
 | page | Copy, Download, Share, Bookmark, Print, RSS, Expand | Text, HTML, Markdown | Text, HTML, Markdown |
 | results | Copy, Download, Share, Bookmark, RSS, Expand | Text, HTML, Markdown | CSV, JSON |
-| card | Copy, Download (with `file`), Share; Compare when asked for and the page has it | Text, HTML, Markdown | the file |
+| card | Copy, Download (with `file`), Share (`marinCard` asks for Copy only with a description); Compare when asked for and the page has it | Text, HTML, Markdown | the file |
 | table | Copy, Download, Expand | Text (tab-separated), HTML, Markdown | CSV, JSON |
 | chart | Copy, Download, Expand | Image, Text | PNG, SVG, CSV |
 | image | Copy, Download, Expand | Image | Original file |

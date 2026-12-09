@@ -79,7 +79,7 @@ def run(page):
     page.wait_for_selector("[data-card] marin-actions button")
     # A card: its buttons, in order, named for the thing.
     names = page.eval_on_selector_all('[data-card="c-3"] .action-group > *', "els => els.map(e => (e.matches('button') ? e : e.querySelector('button')).getAttribute('aria-label'))")
-    require(names == ["Compare Job 03", "Copy Job 03, choose a format", "Share Job 03, choose how"], f"A card's buttons: {names}")
+    require(names == ["Compare Job 03", "Share Job 03, choose how"], f"A card's buttons: {names}")
     require(page.locator("h1").count() == 1, "The list has one h1")
     bottoms = page.eval_on_selector('[data-card="c-3"]', "e => [e.getBoundingClientRect().bottom, e.querySelector('marin-actions').getBoundingClientRect().bottom]")
     require(abs(bottoms[0] - bottoms[1]) < 24, f"The buttons sit at the bottom of the card: {bottoms}")
