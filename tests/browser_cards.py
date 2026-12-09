@@ -219,6 +219,12 @@ def run(page):
             page.set_viewport_size({"width": width, "height": 800})
             page.goto(f"{ORIGIN}/jobs/{query}")
             page.evaluate("size => { document.documentElement.style.fontSize = size; }", size)
+            # Letters a little wide: fonts are not the same width on every system, and the header's status badge has to fit on all of them.
+            page.evaluate("""() => {
+                const title = document.querySelector(".app-title");
+                title.style.letterSpacing = "0.05em";
+                if (!title.querySelector(".app-title__status")) title.insertAdjacentHTML("beforeend", ' <span class="app-status app-title__status">Alpha</span>');
+            }""")
             settle(page)
             require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"No sideways scroll at {width} px and {size} text ({query or 'list'})")
     page.set_viewport_size({"width": 1200, "height": 800})
