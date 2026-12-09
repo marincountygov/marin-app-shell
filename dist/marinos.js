@@ -2931,7 +2931,7 @@
       make: (root, skip) => {
         const words = contentFormats(root, skip).markdown;
         const chart = !tableOf(root) && chartOf(root);
-        return chart ? [words, rowsToMarkdown(chartRows(chart))].filter(Boolean).join("\n\n") : words;
+        return chart ? [words.trim(), rowsToMarkdown(chartRows(chart))].filter(Boolean).join("\n\n") : words;
       },
     },
     tsv: { has: hasData, make: (root) => dataRowsOf(root).map((row) => row.join("\t")).join("\n") },
