@@ -2670,6 +2670,8 @@
 
   // Compare: what marinRecordPage sets when a page lets people compare the things in its list (null otherwise).
   let comparing = null;
+  // The card whose message shows now.
+  let cardSpoke = null;
 
   // Every word an action says, in one place. A success is short; a failure says what went wrong and what to do.
   const ACTION_MESSAGES = Object.freeze({
@@ -2971,46 +2973,33 @@
       return BUILT_IN_FORMATS[format].make(this.target, this.option("skip"));
     }
 
-    /** Where this group's messages go: its own status line, or for a card, the status line of its list (or page). A card in a
-     * dialog keeps its own: a screen reader cannot reach the list behind a modal dialog. */
-    messageGroup() {
-      if (this.context !== "card" || this.closest("dialog")) return this;
-      const list = this.closest(".search-results, main")?.querySelector('marin-actions[context="results"]');
-      // The list's group and the group of a thing's page drawn in place are both on the page: the one that shows says it.
-      const groups = [...document.querySelectorAll('main marin-actions:not([context]), main marin-actions[context="page"]')];
-      return list || groups.find((group) => !group.closest("[hidden]")) || groups[0] || this;
-    }
-
+    /** Every message is beside the buttons that were pressed: in a long list, anywhere else can be far out of sight. One card
+     * speaks at a time. */
     clearMessages() {
-      const group = this.messageGroup();
-      comparing?.said?.replaceChildren();
-      group.querySelectorAll(":scope > .action-messages > p").forEach((line) => { line.replaceChildren(); });
-      group.querySelector(":scope > .action-copy-box")?.remove();
+      const before = cardSpoke;
+      cardSpoke = this.context === "card" ? this : null;
+      [this, before].forEach((group) => {
+        group?.querySelectorAll(":scope > .action-messages > p").forEach((line) => { line.replaceChildren(); });
+        group?.querySelector(":scope > .action-copy-box")?.remove();
+      });
     }
 
-    say(message) {
-      const group = this.messageGroup();
-      this.clearMessages();
-      const line = group.querySelector(":scope > .action-messages > .action-status");
-      if (line) line.textContent = message;
-      else { const status = document.querySelector("#app-status-message"); if (status) status.textContent = message; }
-    }
-
-    /** What Compare did, on the card itself: in a long list the list's own status line can be far out of sight. Once two are
-     * picked, the way to the comparison is there too. */
-    sayPicked(message) {
+    say(...message) {
       this.clearMessages();
       const line = this.querySelector(":scope > .action-messages > .action-status");
-      if (!line) return;
-      line.append(message);
-      if (comparing.picks.length > 1) line.append(" ", recordElement("a", { href: comparing.address() }, comparing.label()));
-      comparing.said = line;
+      if (line) line.append(...message);
+      else { const status = document.querySelector("#app-status-message"); if (status) status.replaceChildren(...message); }
+    }
+
+    /** What Compare did, and once two are picked, the way to the comparison. */
+    sayPicked(message) {
+      const link = comparing.picks.length > 1 ? [" ", recordElement("a", { href: comparing.address() }, comparing.label())] : [];
+      this.say(message, ...link);
     }
 
     fail(message, textToCopy, boxLabel = "Text to copy") {
-      const group = this.messageGroup();
       this.clearMessages();
-      const line = group.querySelector(":scope > .action-messages > .action-status--alert");
+      const line = this.querySelector(":scope > .action-messages > .action-status--alert");
       if (!line) {
         const status = document.querySelector("#app-status-message");
         revealInsertedStatus(status);
@@ -3025,7 +3014,7 @@
       const label = Object.assign(document.createElement("label"), { htmlFor: id, textContent: boxLabel });
       const area = Object.assign(document.createElement("textarea"), { id, readOnly: true, rows: 4, value: String(textToCopy) });
       box.append(label, area);
-      group.append(box);
+      this.append(box);
       area.focus();
       area.select();
     }
@@ -3978,7 +3967,6 @@
     if (fields.length > 1) {
       comparing = {
         picks: askedIds().filter((id) => find(id)).slice(0, COMPARE_MOST),
-        said: null, // the line on a card that last said what Compare did
         label: () => `Compare ${comparing.picks.length} ${many}`,
         group: list.querySelector('marin-actions:not([context]), marin-actions[context="page"], marin-actions[context="results"]'),
         address: () => compareAddress(comparing.picks),
@@ -4069,7 +4057,7 @@
       const clear = recordElement("button", { type: "button", class: "action-button" }, "Clear comparison");
       clear.addEventListener("click", () => {
         comparing.picks.length = 0;
-        comparing.said?.replaceChildren();
+        cardSpoke?.clearMessages();
         comparing.sync();
         history.pushState(null, "", listAddress);
         route(true);

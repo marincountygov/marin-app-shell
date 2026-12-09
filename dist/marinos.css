@@ -3344,9 +3344,10 @@ marin-actions[context="card"] {
   margin: 0.75rem 0 0;
 }
 
-/* What Compare did goes on a line of its own, so the buttons stay where they were pressed. */
-marin-actions[context="card"] .action-status[role="status"] {
+/* A card's message goes on a line of its own, so the buttons stay where they were pressed. */
+marin-actions[context="card"] .action-status {
   flex-basis: 100%;
+  justify-content: flex-end;
   text-align: end;
 }
 

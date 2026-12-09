@@ -18,7 +18,7 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
-Version 3.1.0 takes Marin UI 2.1.0: links are 7:1 or more, card names and checkboxes are 44 by 44 pixel targets, and Compare says what happened on the card. An app has nothing to change.
+Version 3.1.0 takes Marin UI 2.1.0: links are 7:1 or more, card names and checkboxes are 44 by 44 pixel targets, and a card's messages are on the card. An app's test that reads a card's message from the list's status line reads it from the card; an app has nothing else to change.
 
 Version 3.0.0 takes Marin UI 2.0.0: `marinCard` draws every card, `marinRecordPage` draws the page a card opens and the comparison, and the `.mm-card`, `.directory-card` and `.app-card--secondary` styles are gone. An app moves its cards to `marinCard` in the pull request that installs it, and runs `build-home.py` again if it has a `home.json`. An app stays on its pinned version until then.
 

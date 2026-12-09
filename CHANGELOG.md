@@ -1,7 +1,7 @@
 # Changelog
 
 ## 3.1.0 - 2026-12-08
-- Compare says what happened on the card that was pressed, with a link to the comparison once two are picked, and a picked card shows a check. Why: on a long list the message and the link were thousands of pixels away, and color was the only sign of a pick.
+- Copy, Download, Share and Compare say what happened on the card that was pressed. Compare adds a link to the comparison once two are picked, and a picked card shows a check. Why: on a long list the message and the link were thousands of pixels away, and color was the only sign of a pick.
 - In high contrast mode, a pressed button (Compare, Sort, layout) looks pressed. Why: it looked the same as the others.
 - A list of cards has `role="list"`. Why: Safari with VoiceOver stops calling a list with no bullets a list.
 - A page for a thing that is not there has its own tab title, and the comparison's button reads "Clear comparison".
