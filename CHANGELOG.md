@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.1.2 - 2026-12-08
+- Take Marin UI 2.1.2: the app's name in the header fits a 320-pixel screen with 200% text.
+
 ## 3.1.1 - 2026-12-08
 - Another tab opened from a thing's page (Reports, About) has the app's name as its H1. Why: the thing's name was the only H1, and the tab hid it.
 - Take Marin UI 2.1.1: the MarinOS banner fits a 320-pixel screen with 200% text.

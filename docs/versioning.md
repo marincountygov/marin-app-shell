@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.1.2 takes Marin UI 2.1.2: the header fits a narrow screen with large text. An app changes nothing.
+
 Version 3.1.1 takes Marin UI 2.1.1 and gives every tab one H1 when a thing's page is open in another. An app changes nothing.
 
 Version 3.1.0 takes Marin UI 2.1.0: links are 7:1 or more, card names and checkboxes are 44 by 44 pixel targets, and a card's messages are on the card. An app's test that reads a card's message from the list's status line reads it from the card; an app has nothing else to change.
