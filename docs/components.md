@@ -186,25 +186,28 @@ Apps do not provide the data. `marin-os` generates it with `scripts/tech.js` and
 
 ## `marin-app-footer`
 
-Renders the feedback link, a MarinOS link group and the app's own link group.
+Renders the feedback link, the app's links and one MarinOS link.
 
 ```html
 <marin-app-footer app-name="Marin Unzipper"></marin-app-footer>
 ```
 
-The **MarinOS** group is the same in every app and lists, in this order: **About**, **Status**, **Projects**, **Quality**, **Security**, **Accessibility**, then **Tech** and **Updates** set apart from the rest. They link to the MarinOS home page. The app's own group is headed by the app name and lists **About**, **Security**, **Accessibility**, **Tech**, **Updates**, in that order. These cannot be removed or reordered. The app name is text, not a link. Each group is a `nav` named "MarinOS footer" and "{app name} footer", and each holds a list of links. On a narrow screen the groups stack.
+The first row is the app's links, named by the app name: **About** first, then any links from the app's `data-footer-links` template in the order written, then **Security**, **Accessibility**, **Tech** and **Updates**, then **Data** last. A standard link is shown only when the app has that section: the `sections` of the page's `marin-app-info`, or an element with that id that the page builds itself. A page with no `marin-app-info` (one below the home page) links to all five. The app name is text, not a link; it also names the row's `nav` (`aria-labelledby`), and the links are a list.
+
+The row below is one link, **MarinOS**, to the MarinOS homepage. It is not a list or a `nav`. On a narrow screen the rows stack.
+
+Links are always underlined and 44 px tall. On the home page, the link for the open section has `aria-current="location"`, and choosing a link moves focus to that section's heading.
 
 Attributes:
 
 | Attribute | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `app-name` | Yes | `Application` | Heading of the app group, its navigation label and the feedback link text. |
+| `app-name` | Yes | `Application` | The app's name: the label of its links and the feedback link text. |
 | `app-url` | No | none | Where the app's home page is, relative to this page (`../`, `../../`). Set it on every page below the home page, so the app's About, Security and other links open the home page's sections instead of a section that is not there. Leave it out on the home page. |
 | `feedback-url` | No | MarinOS feedback form | The app's own feedback form. It must be a full `https://` address. Empty or blank means the MarinOS form. A filled-in value that is not an `https://` address is a mistake: the console warns and the feedback link is left out; it does not fall back to the MarinOS form. |
-| `platform-name` | No | `MarinOS` | Heading of the MarinOS group. |
-| `hide-platform-link` | No | absent | Boolean attribute that omits the MarinOS group. For MarinOS itself, whose own group already holds those links. |
+| `hide-platform-link` | No | absent | Boolean attribute that leaves out the MarinOS link. For MarinOS itself only. |
 
-The `links` attribute of earlier releases is ignored: the order is fixed.
+The `links` and `platform-name` attributes of earlier releases are ignored: the order is fixed.
 
 An app runs `python3 vendor/marinos/audit-footer.py . --fail` in its own check. It lists a page with no shared footer, a hand-built footer or feedback link, a page below the home page with neither `<marin-app-info>` nor `app-url`, and a `feedback-url` that is not `https://`. It also reads the app's own code (`scripts/`, its JavaScript, Python and CSS) and lists a line that still names a retired footer name (`marin-app-feedback`, `site-footer`, `footer-inner`, `app-feedback`, `contentinfo`); a line that has to name one ends with `audit-footer: allow`.
 
@@ -220,18 +223,19 @@ To give an app its own form, set `feedback-url` on its footer. To go back to the
 
 ### Additional footer links
 
-Apps with local destinations that belong in the footer can prepend them with a `data-footer-links` template. Only top-level anchors with a non-empty `href` and label are accepted. Duplicate destinations are suppressed, and the five required standard links always follow the app-specific links.
+An app with places of its own that belong in the footer adds them with a `data-footer-links` template. Only top-level anchors with a non-empty `href` and label are accepted, and a copy of a standard link or of another extra link is dropped. They go after **About** and before **Security**; a link named **Data** or pointing to `#data` goes last.
 
 ```html
 <marin-app-footer app-name="MarinOS" hide-platform-link>
   <template data-footer-links>
-    <a href="#projects">Projects</a>
     <a href="#status">Status</a>
+    <a href="#projects">Projects</a>
+    <a href="#quality">Quality</a>
   </template>
 </marin-app-footer>
 ```
 
-That renders the app group in this order: **Projects**, **Status**, **About**, **Security**, **Accessibility**, **Tech**, **Updates**. The MarinOS group is omitted because the application is itself the MarinOS platform home. Ordinary applications keep the default component with no template and no `hide-platform-link`.
+That renders, in this order: **About**, **Status**, **Projects**, **Quality**, **Security**, **Accessibility**, **Tech**, **Updates**, with no MarinOS link below, because the page is MarinOS. Every other app keeps the default footer with no `hide-platform-link`.
 
 ## Home page cards
 

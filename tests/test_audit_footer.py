@@ -55,6 +55,14 @@ class AuditFooterTests(unittest.TestCase):
         good = HOME.replace('app-name="A"></marin-app-footer>', 'app-name="A" feedback-url="https://x.test/f"></marin-app-footer>')
         self.assertEqual(self.audit({"index.html": good}), [])
 
+    def test_platform_name_and_hide_platform_link_outside_marinos_are_listed(self):
+        named = HOME.replace('app-name="A"></marin-app-footer>', 'app-name="A" platform-name="X"></marin-app-footer>')
+        self.assertIn("platform-name", " ".join(self.audit({"index.html": named})))
+        hidden = HOME.replace('app-name="A"></marin-app-footer>', 'app-name="A" hide-platform-link></marin-app-footer>')
+        self.assertIn("hide-platform-link", " ".join(self.audit({"index.html": hidden})))
+        marinos = HOME.replace('app-name="A"></marin-app-footer>', 'app-name="MarinOS" hide-platform-link></marin-app-footer>')
+        self.assertEqual(self.audit({"index.html": marinos}), [])
+
     def test_a_page_without_main_and_vendored_files_are_skipped(self):
         self.assertEqual(self.audit({"redirect.html": "<html>moved</html>", "stub.html": "<html><main>moved</main></html>", "vendor/x/index.html": "<main></main>"}), [])
 
