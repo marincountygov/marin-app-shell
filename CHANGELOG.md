@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3.0 - 2026-12-08
+- Back returns focus to the card that was opened when its page is a file of its own or the app draws it. Why: only `marinRecordPage` did this, so in Marin Pulse, Marin Learn and on home pages the keyboard started again at the top.
+- A card's name on a document page has no "#" link beside it. Why: the name is the card's only link, and Marin Pulse's cards had two.
+- A card in a record list has its record's own id, not its place in the list.
+- `audit-a11y.py` no longer lists a list of cards that are in the page, with headings of the right level. Why: it took Marin Pulse's lists for ones that script fills.
+- Take Marin UI 2.2.0: a card may have a logo.
+
 ## 3.2.0 - 2026-12-08
 - `marinRecordPage` returns `refresh()`, which draws the open page again when newer data arrives and leaves the reader where they are. Why: Marin Emergency gets newer vendor data while a vendor's page is open.
 - A button on a line of its own (Show more) wraps its words. Why: with 200% text it was wider than a 320-pixel screen, and each app would have needed its own rule.

@@ -40,6 +40,17 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
     compare: { name: (job) => job.name, fields: [["Class code", (job) => job.id], ["Yearly pay", (job) => job.pay]] } });
 });</script></body></html>"""
 
+# Cards whose pages are files of their own (Marin Pulse), or that the app draws itself (Marin Learn). The list arrives late, in a tab.
+FILES = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Places | Marin Pulse</title>
+<link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>
+<body data-app-id="fixture"><marin-app-header app-name="Marin Pulse" app-description="Pulse"></marin-app-header><main id="main" class="container app-main">
+<section id="start" data-tab-section="start"><article class="content"><h2>Start</h2><ul class="search-results-list"><li class="app-card" data-card="written"><div class="app-card__body"><h3 class="app-card__title"><a href="written.html">Written</a></h3></div></li></ul></article></section><section id="places" data-tab-section="places" hidden><h2>Places</h2><ul id="cards" class="search-results-list"></ul></section></main>
+<script>document.addEventListener("DOMContentLoaded", () => setTimeout(() => {
+  document.getElementById("cards").innerHTML = marinCards(Array.from({ length: 40 }, (_, i) => ({ id: String(i), name: `Place ${i}`, href: i === 39 ? "?set=39" : `place-${i}.html` })));
+}, 400));
+addEventListener("click", (event) => { const link = event.target.closest('a[href="?set=39"]'); if (link) { event.preventDefault(); history.pushState({ set: 39 }, "", "?set=39"); cards.hidden = true; } });
+addEventListener("popstate", () => { cards.hidden = location.search !== ""; });</script></body></html>"""
+
 
 def require(condition, message):
     if not condition:
@@ -50,6 +61,9 @@ def serve(route):
     path = route.request.url.removeprefix(ORIGIN).split("?")[0]
     if path.startswith("/jobs/"):
         route.fulfill(body=PAGE, content_type="text/html")
+        return
+    if path.startswith("/files/"):
+        route.fulfill(body=FILES if path == "/files/" else "<!doctype html><title>Place</title><h1>Place</h1>", content_type="text/html")
         return
     file = ROOT / "dist" / path.removeprefix("/vendor/marinos/")
     if path.startswith("/vendor/marinos/") and file.is_file():
@@ -267,6 +281,26 @@ def run(page):
     page.emulate_media(media="print")
     require(not page.is_visible("#job > .action-toolbar") and not page.is_visible(".mm-page-tabs") and page.is_visible("#job h1"), "The page prints without its buttons and tabs")
     page.emulate_media(media="screen")
+
+    # Back to a list whose cards open files of their own: focus is on the card that was opened, though the list arrives late.
+    for key, opens in (("Place 30", "**/place-30.html"), ("Place 39", "**set=39*")):
+        page.goto(f"{ORIGIN}/files/#places")
+        page.wait_for_selector("#cards [data-card] marin-actions button")
+        page.get_by_role("link", name=key, exact=True).focus()
+        page.keyboard.press("Enter")
+        page.wait_for_url(opens)
+        page.go_back()
+        page.wait_for_function("name => document.activeElement.textContent.trim() === name", arg=key, timeout=4000)
+        box = page.evaluate("(() => { const r = document.activeElement.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()")
+        require(box, f"Back shows the card that was opened: {key}")
+    # A card written into a document page: its name is its only link, with no "#" beside it.
+    require(page.locator("article.content h2 .heading-anchor").count() == 1 and page.locator("[data-card] .heading-anchor").count() == 0, "A card's name is its only link")
+    # Opened by its address, the list takes no focus.
+    page.goto("about:blank")
+    page.goto(f"{ORIGIN}/files/#places")
+    page.wait_for_selector("#cards [data-card]")
+    page.wait_for_timeout(300)
+    require(page.evaluate("!document.activeElement.closest('[data-card]')"), "A list opened by its address leaves focus alone")
 
 
 def main():

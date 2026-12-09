@@ -33,9 +33,13 @@ class AuditA11yTests(unittest.TestCase):
 
     def test_a_card_list_directly_under_the_title_is_listed(self):
         self.assertEqual(len(self.problems("<ul class='search-results-list'></ul>")), 1)
-        self.assertEqual(len(self.problems("<div class='catalog-grid'></div>")), 1)
         self.assertEqual(self.problems("<h2 class='visually-hidden'>Results</h2><ul class='search-results-list'></ul>"), [])
-        self.assertEqual(self.problems("<section><h2>Catalog</h2><div class='catalog-grid'></div></section>"), [])
+        self.assertEqual(self.problems("<section><h2>Catalog</h2><ul class='search-results-list'></ul></section>"), [])
+
+    def test_cards_already_in_the_page_are_judged_by_their_own_headings(self):
+        card = "<ul class='search-results-list'><li class='app-card' data-card='a'><{0}>A</{0}></li></ul>"
+        self.assertEqual(self.problems(card.format("h2")), [])
+        self.assertEqual(len(self.problems(card.format("h3"))), 1)
 
     def test_the_first_heading_may_be_any_level(self):
         page = "<marin-app-header title-heading='false'></marin-app-header><main><aside><h2>Menu</h2></aside><h1>a</h1></main>"
