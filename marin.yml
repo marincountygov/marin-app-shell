@@ -2,6 +2,7 @@ schema: 1
 
 project:
   name: Marin App Shell
+  description: Use shared page parts in MarinOS apps
   repo: marin-app-shell
   type: platform
   owner: County of Marin

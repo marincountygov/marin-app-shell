@@ -5,7 +5,7 @@
     python3 scripts/sweep-apps.py --fail     # exit 1 when anything is listed
 
 A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Marin OS). For each it runs this checkout's
-`audit-footer.py`, `audit-header.py`, `audit-links.py` and `audit-actions.py` (not the copy the app has installed, which may be older), and checks that the
+`audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py` and `audit-descriptions.py` (not the copy the app has installed, which may be older), and checks that the
 repo's own `scripts/check.sh` runs them, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
 `audit-cards.py`, `audit-search.py`, `audit-results.py` and `audit-steps.py`; one whose own pages use the steps layout (`nav[data-steps]`) must run
@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDITS = ("audit-footer.py", "audit-header.py", "audit-links.py", "audit-actions.py")
+AUDITS = ("audit-footer.py", "audit-header.py", "audit-links.py", "audit-actions.py", "audit-descriptions.py")
 LEDE_LINK = re.compile(r'<p class="[^"]*\blede\b[^"]*"[^>]*>(?:(?!</p>).)*?<a\s', re.S)
 PLAYWRIGHT_IMAGE = re.compile(r"mcr\.microsoft\.com/playwright/python:v(\d+\.\d+\.\d+)")
 PLAYWRIGHT_PIN = re.compile(r"^\s*playwright==(\d+\.\d+\.\d+)", re.M)
@@ -111,7 +111,8 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
         check_text = check.read_text(encoding="utf-8", errors="replace") if check.is_file() else ""
         for audit in AUDITS:
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / audit), str(repo)], capture_output=True, text=True)
-            problems += [line for line in result.stdout.splitlines() if not line.endswith("0 problem(s).") and not line.endswith("problem(s).")]
+            # A reading-level note from audit-descriptions.py is not a problem.
+            problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).") and not line.startswith("Reading level:")]
             if check_text and audit not in check_text:
                 problems.append(f"scripts/check.sh does not run vendor/marinos/{audit}")
         # Marin UI is the source of the steps script (shared/app-shell.js), so it is not checked as an app that uses it.

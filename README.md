@@ -1,5 +1,7 @@
 # Marin App Shell
 
+Use shared page parts in MarinOS apps
+
 Marin App Shell is the pinned, locally installed runtime for independent MarinOS
 apps. It owns the banner, header, standard information sections, footer, navigation,
 shared styling, and shared behavior. Apps own their workflows, content, security
@@ -88,7 +90,7 @@ To see which apps still need the new release, run this from the shell repo. It r
 bash scripts/check.sh --apps
 ```
 
-`--apps` also runs `scripts/sweep-apps.py --fail`: this release's `audit-footer.py`, `audit-header.py`, `audit-links.py` and `audit-actions.py` against every repo checked out next to this one, plus a check that each repo's `scripts/check.sh` runs them, and for a repo with a `home.json`, `build-home.py --check` and its line in `scripts/check.sh`. It runs `audit-results.py` on every repo and lists a repo with a filter column whose `scripts/check.sh` does not run it. It also lists a workflow that runs `playwright install --with-deps` instead of using Playwright's container, a container job with no `timeout-minutes`, and a container tag that differs from the repo's `playwright==` pin. Run `python3 scripts/sweep-apps.py` on its own before a roll-out to get the whole list of fixes at once, and again at the end: done means it lists nothing.
+`--apps` also runs `scripts/sweep-apps.py --fail`: this release's `audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py` and `audit-descriptions.py` against every repo checked out next to this one, plus a check that each repo's `scripts/check.sh` runs them, and for a repo with a `home.json`, `build-home.py --check` and its line in `scripts/check.sh`. It runs `audit-results.py` on every repo and lists a repo with a filter column whose `scripts/check.sh` does not run it. It also lists a workflow that runs `playwright install --with-deps` instead of using Playwright's container, a container job with no `timeout-minutes`, and a container tag that differs from the repo's `playwright==` pin. Run `python3 scripts/sweep-apps.py` on its own before a roll-out to get the whole list of fixes at once, and again at the end: done means it lists nothing.
 
 A damaged install, a `marin.yml` that names a different shell than the one installed, or an app
 newer than this checkout still fails. It does not

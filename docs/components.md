@@ -260,6 +260,12 @@ The page holds the two generated-home lines inside its `.directory-grid`, and `p
 </div>
 ```
 
+## Descriptions
+
+An app writes its description once, as `project.description` in `marin.yml`: a verb first, at most 60 characters, no period (*Make a QR code for a County website*). Run `python3 vendor/marinos/audit-descriptions.py . --fix` to copy it into the home page's `<meta name="description">` and every `<marin-app-header app-description>`; a generator that writes the header reads it with `appDescription(appFolder)` from `vendor/marinos/description.js`. A home card is a noun phrase of at most 60 characters, and the page it opens uses the same words for its meta description and its lede. Every other page has a meta description of at most 160 characters. A record page (a department, a program, a regulation) takes it from its data with `metaDescription(text, builtLine)` from `vendor/marinos/description.js`: the whole sentences that fit, or the built line (*Probation, a Marin County department.*) when none fit. It never makes up text.
+
+`python3 vendor/marinos/audit-descriptions.py . --fail` (in an app's `scripts/check.sh`) lists what breaks these rules, including County of Marin and words from its block list (CMS, SB272, view and others) in the words an app writes. `--grade` lists page descriptions that read above grade 8; that is a note, never a problem. A redirect page is skipped. The rules are "Descriptions" in `marin-digital-standards/content-design/interface-writing.md`. `sweep-apps.py` runs it on every repo.
+
 ## Cards
 
 `marinCard(record, options)` returns the HTML of one card and `marinCards(records, options)` of a whole list (App Shell 3.0.0). In the browser they are in `marinos.js`. In a Node build, `require("./vendor/marinos/card.js")`. What a record may hold is `vendor/marinos/card.schema.json`; which parts show, and when, is "Cards" in Marin UI's `docs/components.md`.

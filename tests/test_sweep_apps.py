@@ -11,9 +11,10 @@ SPEC = importlib.util.spec_from_file_location("sweep_apps", Path(__file__).resol
 sweep_apps = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(sweep_apps)
 
-GOOD = ('<html><head><title>A | Marin County</title></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header><marin-actions></marin-actions>'
+MANIFEST = "schema: 1\nproject:\n  name: A\n  description: Find County things\n"
+GOOD = ('<html><head><title>A | Marin County</title><meta name="description" content="Find County things"></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header><marin-actions></marin-actions>'
         '<main></main><marin-app-info app-name="A"></marin-app-info><marin-app-footer app-name="A"></marin-app-footer></body></html>')
-CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\npython3 vendor/marinos/audit-actions.py . --fail\npython3 vendor/marinos/audit-cards.py . --fail\n'
+CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\npython3 vendor/marinos/audit-actions.py . --fail\npython3 vendor/marinos/audit-descriptions.py . --fail\npython3 vendor/marinos/audit-cards.py . --fail\n'
 
 
 class SweepTests(unittest.TestCase):
@@ -26,45 +27,45 @@ class SweepTests(unittest.TestCase):
             return sweep_apps.sweep(root)
 
     def test_a_clean_repo_is_not_listed(self):
-        self.assertEqual(self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK}), {})
+        self.assertEqual(self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK}), {})
 
     def test_a_missing_audit_line_and_old_code_are_listed(self):
-        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK.splitlines()[0] + "\n",
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK.splitlines()[0] + "\n",
                             "a/assets/app.css": "marin-app-feedback { display: none; }\n"})
-        # The header, links and actions lines are missing from check.sh, and the CSS names the retired tag.
-        self.assertEqual(len(found["a"]), 5)
+        # The header, links, actions and descriptions lines are missing from check.sh, and the CSS names the retired tag.
+        self.assertEqual(len(found["a"]), 6)
 
 
     def test_a_page_description_with_a_link_is_listed(self):
         page = GOOD.replace("<main></main>", '<main><h1>Places</h1><p class="lede">Marin <a href="./county.html">County</a> places</p></main>')
-        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": page, "a/scripts/check.sh": CHECK})
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": page, "a/scripts/check.sh": CHECK})
         self.assertEqual(found["a"], ["index.html: the page description has a link in it; write it as plain text"])
         plain = GOOD.replace("<main></main>", '<main><p class="lede">Marin County places</p></main>')
-        self.assertEqual(self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": plain, "a/scripts/check.sh": CHECK}), {})
+        self.assertEqual(self.sweep({"a/marin.yml": MANIFEST, "a/index.html": plain, "a/scripts/check.sh": CHECK}), {})
 
     def test_a_home_json_needs_its_cards_and_its_check_line(self):
         home = '{"schemaVersion": "1.0.0", "cards": [{"id": "a", "label": "A", "href": "./a/", "description": "A", "icon": {"lucide": "x", "markup": "<path d=\\"M1 1\\"/>"}}]}'
-        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home.json": home})
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home.json": home})
         self.assertEqual(len(found["a"]), 2, found)
 
     def test_a_steps_app_must_run_the_steps_audit(self):
         steps = GOOD.replace("<main></main>", '<main><nav class="steps" data-steps><ol><li><a href="#a">1. A</a></li></ol></nav><section id="a" class="step"><h2>A</h2></section></main>')
-        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": steps, "a/scripts/check.sh": CHECK})
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": steps, "a/scripts/check.sh": CHECK})
         self.assertEqual(found["a"], ["scripts/check.sh does not run vendor/marinos/audit-steps.py (the pages use the steps layout)"])
-        self.assertEqual(self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": steps, "a/scripts/check.sh": CHECK + "python3 vendor/marinos/audit-steps.py . --fail\n"}), {})
+        self.assertEqual(self.sweep({"a/marin.yml": MANIFEST, "a/index.html": steps, "a/scripts/check.sh": CHECK + "python3 vendor/marinos/audit-steps.py . --fail\n"}), {})
 
     def test_steps_audit_problems_are_listed(self):
         page = GOOD.replace("<main></main>", '<main><nav class="spec-steps"><ol></ol></nav></main>')
-        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": page, "a/scripts/check.sh": CHECK})
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": page, "a/scripts/check.sh": CHECK})
         self.assertEqual(len(found["a"]), 1, found)
         self.assertIn("hand-written step list", found["a"][0])
 
     def test_search_code_and_a_missing_search_check_are_listed(self):
-        found = self.sweep({"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home-search.js": 'find("home-search")', "a/search-sources.json": "{}"})
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/home-search.js": 'find("home-search")', "a/search-sources.json": "{}"})
         self.assertEqual(len(found["a"]), 2, found)
 
     def test_browser_workflows_run_in_the_playwright_container(self):
-        base = {"a/marin.yml": "schema: 1\n", "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/tests/requirements.txt": "playwright==1.65.2\n"}
+        base = {"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/tests/requirements.txt": "playwright==1.65.2\n"}
         old = "jobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: python -m playwright install --with-deps chromium\n"
         found = self.sweep({**base, "a/.github/workflows/check.yml": old})
         self.assertEqual(len(found["a"]), 1, found)
