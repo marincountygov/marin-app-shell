@@ -3866,7 +3866,19 @@
     window.addEventListener("popstate", (event) => route(true, event.state?.marinRecord));
 
     route(false);
-    return { route, open(id) { history.pushState(null, "", `${location.pathname}?${param}=${encodeURIComponent(id)}`); route(true); } };
+    return {
+      route,
+      open(id) { history.pushState(null, "", `${location.pathname}?${param}=${encodeURIComponent(id)}`); route(true); },
+      /** Newer data has arrived: draws what is open again. The reader stays where they are. */
+      refresh() {
+        const inside = page.contains(document.activeElement);
+        const y = window.scrollY;
+        shown = null;
+        route(false);
+        if (inside) page.querySelector("h1, [role=alert]")?.focus({ preventScroll: true });
+        window.scrollTo(0, y);
+      },
+    };
   }
   window.marinRecordPage = marinRecordPage;
 

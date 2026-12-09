@@ -131,6 +131,24 @@ def run(page):
     settle(page)
     require(page.eval_on_selector("#job h1", "e => getComputedStyle(e).outlineStyle") != "none", "The name shows a focus ring")
 
+    # Newer data: the open thing is drawn again where the reader is, and a thing that has gone says so.
+    page.focus("#job [data-marin-action=print]")
+    page.evaluate("window.keep = scrollY; jobs[2].pay = '$99,000'; record.refresh()")
+    settle(page)
+    require("$99,000" in page.inner_text("#job") and focus(page) == "Job 02" and page.evaluate("scrollY === keep"), "Newer data is drawn, with focus kept on the page")
+    page.evaluate("window.gone = jobs.splice(2, 1); record.refresh()")
+    require(page.inner_text("#job [role=alert]").startswith("This job class is not in the list."), "A thing that has gone says so")
+    page.evaluate("jobs.splice(2, 0, ...gone); record.refresh()")
+    require(page.inner_text("#job h1") == "Job 02" and page.locator("h1").count() == 1, "And shows again when it returns")
+
+    # A button on a line of its own fits a narrow screen with large text.
+    page.evaluate("document.querySelector('#job').insertAdjacentHTML('beforeend', '<p id=\"more\"><button type=\"button\" class=\"action-button\"><span>Show more (100 of 1,200 left) and more</span></button></p>')")
+    page.set_viewport_size({"width": 320, "height": 800})
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Show more fits at 320 px and 200% text")
+    page.evaluate("document.documentElement.style.fontSize = ''")
+    page.set_viewport_size({"width": 1200, "height": 800})
+
     # A thing opened by its address, and one that is not there.
     page.goto(f"{ORIGIN}/jobs/?job=c-7")
     settle(page)
@@ -227,6 +245,20 @@ def run(page):
             }""")
             settle(page)
             require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"No sideways scroll at {width} px and {size} text ({query or 'list'})")
+    # Long words: a name on its page, and on a card whose link leaves the site (the shell glues an icon to its last word).
+    page.goto(f"{ORIGIN}/jobs/")
+    page.wait_for_selector("[data-card]")
+    page.evaluate("""() => {
+        jobs[1].name = "Phytosanitaryphytosanitary Certificates";
+        document.documentElement.style.fontSize = "200%";
+        document.getElementById("cards").innerHTML = marinCards([{ id: "x", name: "Story about Phytosanitaryphytosanitary", href: "https://example.org/a", text: "Phytosanitaryphytosanitaryphytosanitary" }]);
+    }""")
+    page.wait_for_selector("#cards .link-context-nowrap")
+    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "A card's long words wrap")
+    require("underline" in page.eval_on_selector("#cards .link-context-nowrap", "e => getComputedStyle(e).textDecorationLine"), "All of a card's name is underlined")
+    page.evaluate("record.open('c-1')")
+    settle(page)
+    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "A long name wraps on its page")
     page.set_viewport_size({"width": 1200, "height": 800})
 
     # Print: the content alone.

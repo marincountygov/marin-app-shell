@@ -318,6 +318,7 @@ A value is words, an element, `{ text, href }` for a link, or a list of these. W
 - **Links.** Any link to this page with `?job=` in it opens the thing in place. A new tab still works.
 - **Ids** come from the source and never change. Not a row's number. An id has no comma in it.
 - **Compare** shows when `compare.fields` has two or more and the cards are drawn with `compare: true`. A pick is said on its card, with a link to the comparison once there are two. The picks last until the page is left; the comparison's address (`?compare=0012,0345`) keeps them.
+- **Newer data.** `marinRecordPage` returns `{ open(id), refresh() }`. Call `refresh()` when data arrives again: it draws the open page anew and leaves the reader where they are.
 - **The event** `marin-record-page` bubbles from the page when it opens or closes, with `detail: { id, compare }`; `id` is `null` on the list.
 
 ## Loading messages
