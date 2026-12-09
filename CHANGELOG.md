@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.0 - 2026-12-09
+- Copy offers Markdown on a chart, a map and an event, and JSON on a list, a table, a chart and a map. Why: each kind of thing had its own short list, so Markdown and JSON were missing in places.
+- A chart downloads JSON as well as PNG, SVG and CSV. Its CSV, JSON and Markdown come from the chart's own data when it is a Chart.js chart, so an app no longer writes them. Pressed before the chart is drawn, the group says so.
+- A page with one table or chart offers its CSV and JSON in Download, after Text, HTML and Markdown.
+- A card of updates on a home page copies Markdown too.
+- `audit-actions.py` lists a `copy` or `download` list that leaves out a standard format for its context, in HTML and in `marinActions` calls. A list of only the app's own formats (a prompt) passes, and so does a line marked `audit-actions: allow`, also at the end of an HTML comment.
+
 ## 3.4.0 - 2026-12-09
 - The footer shows the app's links first, then one MarinOS link to the MarinOS homepage on the row below. Why: the footer led with eight MarinOS links, and "Quality" or "Status" looked like the app's own pages.
 - The app's links start with About and end with Data, with the app's own extra links after About. Why: MarinOS's extra links came before About.

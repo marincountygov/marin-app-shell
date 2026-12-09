@@ -39,6 +39,22 @@ PAGES = {
 </div>
 <marin-actions id="odd-group" context="page" actions="share nonsense"></marin-actions>
 </article></main></body></html>""",
+    # A Chart.js chart (a stand-in for window.Chart), an event, a map, and a page with two tables.
+    "/formats/": HEAD.format(title="Formats | Actions fixture") + """
+<body data-app-id="fixture"><script>
+window.Chart = { getChart: (canvas) => canvas.chart };
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelector("#chart canvas").chart = { data: { labels: ["2025", "2026"], datasets: [{ label: "Miles | paved", data: [12, { x: 1, y: 15 }] }] },
+    options: { scales: { x: { title: { text: "Year" } } } } };
+});
+</script><main id="main" class="container app-main"><article class="content"><h1>Formats</h1>
+<marin-actions id="two-tables-group" context="page" for="article.content"></marin-actions>
+<section id="chart" class="chart-block"><h2>Miles paved</h2>
+  <marin-actions id="chart-group" context="chart" for="#chart" file-name="miles"></marin-actions><canvas width="20" height="10"></canvas></section>
+<marin-actions id="event-group" context="event" for="#event" actions="copy"></marin-actions><p id="event">Board meeting, <strong>Tuesday</strong></p>
+<marin-actions id="map-group" context="map" for="#map" actions="copy"></marin-actions><div id="map"><p>Civic Center</p></div>
+<table><tr><th>A</th></tr><tr><td>1</td></tr></table><table><tr><th>B</th></tr><tr><td>2</td></tr></table>
+</article></main></body></html>""",
     "/plain/": HEAD.format(title="Plain | Actions fixture") + """
 <body data-app-id="fixture"><main id="main" class="container app-main"><h1>Plain page</h1><p class="doc-updated">Updated today</p><p>Text.</p></main></body></html>""",
     "/results/": HEAD.format(title="Results | Actions fixture") + """
@@ -291,6 +307,39 @@ def run(page):
     require(page.evaluate("navigator.clipboard.readText()") == "before", "The old Share button copies nothing")
 
 
+def run_formats(page):
+    """The standard formats: Markdown and JSON for a chart's data, Markdown for an event and a map, a page's CSV and JSON only with one table."""
+    page.goto(f"{ORIGIN}/formats/")
+    page.wait_for_selector("#chart-group .action-group")
+    menu = lambda group, action: page.eval_on_selector_all(f"#{group} [data-marin-action={action}] + .menu-panel button", "els => els.map(e => e.textContent)")
+    require(menu("chart-group", "copy") == ["Image", "Text", "Markdown", "JSON"], f"A chart copies Image, Text, Markdown, JSON: {menu('chart-group', 'copy')}")
+    require(menu("chart-group", "download") == ["PNG", "CSV", "JSON"], f"A chart downloads PNG, CSV, JSON (no SVG without one): {menu('chart-group', 'download')}")
+    require(menu("event-group", "copy") == ["Text", "Markdown"], f"An event copies Text, Markdown: {menu('event-group', 'copy')}")
+    require(menu("map-group", "copy") == ["Text", "Markdown"], f"A map copies Text, Markdown (JSON only from data): {menu('map-group', 'copy')}")
+    require(menu("two-tables-group", "download") == ["Text", "HTML", "Markdown"], f"A page with two tables downloads no CSV or JSON: {menu('two-tables-group', 'download')}")
+    # The chart's data, read from the chart.
+    page.click("#chart-group [data-marin-action=copy]")
+    page.click("#chart-group [data-marin-action=copy] + .menu-panel button[data-format=json]")
+    page.wait_for_function("document.querySelector('#chart-group .action-status').textContent !== ''")
+    copied = page.evaluate("navigator.clipboard.readText()")
+    require('"Year": "2026"' in copied and '"Miles | paved": "15"' in copied, f"Copy JSON holds the chart's data: {copied}")
+    page.click("#chart-group [data-marin-action=copy]")
+    page.click("#chart-group [data-marin-action=copy] + .menu-panel button[data-format=markdown]")
+    page.wait_for_function("navigator.clipboard.readText().then(t => t.includes('| Year |'))")
+    copied = page.evaluate("navigator.clipboard.readText()")
+    require("Miles paved" in copied and "| Year | Miles \\| paved |" in copied and "| 2025 | 12 |" in copied, f"Copy Markdown is the words, then the data as a table: {copied}")
+    with page.expect_download() as download:
+        page.click("#chart-group [data-marin-action=download]")
+        page.click("#chart-group [data-marin-action=download] + .menu-panel button[data-format=csv]")
+    require(download.value.suggested_filename == "miles.csv", f"The CSV is named for the group: {download.value.suggested_filename}")
+    # Pressed before the chart is drawn, it says so.
+    page.evaluate("document.querySelector('#chart canvas').chart = undefined")
+    page.click("#chart-group [data-marin-action=download]")
+    page.click("#chart-group [data-marin-action=download] + .menu-panel button[data-format=json]")
+    page.wait_for_function("document.querySelector('#chart-group .action-status--alert').textContent !== ''")
+    require(alert(page, "chart-group") == "The chart is not drawn yet. Try again in a moment.", f"A chart not drawn says so: {alert(page, 'chart-group')}")
+
+
 def main():
     problems = []
     with sync_playwright() as p:
@@ -303,6 +352,7 @@ def main():
             page.on("pageerror", lambda e: problems.append(str(e)))
             page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "[Marin App Shell]" not in m.text else None)
             run(page)
+            run_formats(page)
             context.close()
         browser.close()
     require(not problems, f"Console or page errors: {problems}")

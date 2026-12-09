@@ -81,6 +81,22 @@ class AuditActionsTests(unittest.TestCase):
         js = "const group = (page) => `<marin-actions context=\"${page ? 'page' : 'table'}\" actions=\"${list}\"></marin-actions>`;\n"
         self.assertEqual(self.audit(js=js), [])
 
+    def test_a_list_that_leaves_out_standard_formats_is_listed(self):
+        found = self.audit(PAGE.format('<marin-actions></marin-actions><marin-actions context="chart" copy="image text" download="png"></marin-actions>'))
+        self.assertEqual(len(found), 2)
+        self.assertIn("copy leaves out markdown, json", found[0])
+        self.assertIn("download leaves out csv, json", found[1])
+        js = "marinActions(h('div', {}), {\n  context: 'section', actions: ['copy'], copy: ['text'],\n  formats: { text },\n});\n"
+        self.assertIn("copy leaves out html, markdown", self.audit(js=js)[0])
+
+    def test_a_list_with_the_standard_formats_or_its_own_passes(self):
+        html = PAGE.format('<marin-actions copy="text html markdown citation" download="csv json"></marin-actions>'
+                           '<marin-actions context="section" actions="copy" copy="prompt"></marin-actions>'
+                           '<marin-actions context="section" actions="share" copy="text"></marin-actions>'
+                           '\n<marin-actions context="section" copy="text"></marin-actions> <!-- audit-actions: allow -->\n')
+        self.assertEqual(self.audit(html), [])
+        self.assertEqual(self.audit(js="marinActions(card, { context: 'section', copy: ['text'] }); // audit-actions: allow\n"), [])
+
     def test_hand_built_sort_is_listed(self):
         html = PAGE.format('<marin-actions></marin-actions><div class="action-group" role="group" aria-label="Sort by date">'
                            '<button class="action-button" aria-pressed="true"><svg><path d="m3 16 4 4 4-4"/></svg></button></div>')

@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.5.0 gives Copy and Download one standard set of formats: Markdown on every Copy with words, JSON on every Copy and Download with data, and a chart's CSV, JSON and Markdown from its Chart.js data. An app that lists its own `copy` or `download` formats drops the list, or marks a line `audit-actions: allow` when the thing has no such form.
+
 Version 3.4.0 changes the footer: the app's links come first (About first, Data last, only the sections the app has), then one MarinOS link to the MarinOS homepage. It takes Marin UI 2.3.0. An app changes nothing; MarinOS lists its own links in the new order.
 
 Version 3.3.0 returns focus to the card that was opened when a reader comes back to any list of cards, and takes Marin UI 2.2.0: a card may have a logo. An app changes nothing.
