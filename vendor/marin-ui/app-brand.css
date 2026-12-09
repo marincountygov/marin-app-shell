@@ -391,6 +391,7 @@ input[type="radio"] {
 
 .marinos-menu__toggle {
   display: inline-flex;
+  flex-wrap: wrap; /* large text on a narrow screen */
   align-items: center;
   gap: 0.4rem;
   padding: 0;

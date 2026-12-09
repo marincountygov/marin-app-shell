@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1 - 2026-12-08
+- Another tab opened from a thing's page (Reports, About) has the app's name as its H1. Why: the thing's name was the only H1, and the tab hid it.
+- Take Marin UI 2.1.1: the MarinOS banner fits a 320-pixel screen with 200% text.
+
 ## 3.1.0 - 2026-12-08
 - Copy, Download, Share and Compare say what happened on the card that was pressed. Compare adds a link to the comparison once two are picked, and a picked card shows a check. Why: on a long list the message and the link were thousands of pixels away, and color was the only sign of a pick.
 - In high contrast mode, a pressed button (Compare, Sort, layout) looks pressed. Why: it looked the same as the others.

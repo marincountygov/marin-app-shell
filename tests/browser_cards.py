@@ -19,13 +19,13 @@ ORIGIN = "https://example.test"
 AXE = os.environ.get("AXE_CORE")
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Marin Jobs | Marin County</title>
 <link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>
-<body data-app-id="fixture"><marin-app-header app-name="Marin Jobs" app-description="Jobs"></marin-app-header>
+<body data-app-id="fixture"><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Jobs" app-description="Jobs"></marin-app-header>
 <nav class="mm-page-tabs" aria-label="Sections"><a href="./" aria-current="page">Jobs</a></nav>
 <main id="main" class="container app-main">
-<div id="list"><h2 class="visually-hidden">Job classes</h2><p id="count" data-filter-results>40 job classes</p>
+<section id="start" data-tab-section="start"><div id="list"><h2 class="visually-hidden">Job classes</h2><p id="count" data-filter-results>40 job classes</p>
   <div class="action-toolbar"><marin-sort for="#cards" choices="az za"></marin-sort><marin-actions id="page-group" context="page" for="#cards" actions="share bookmark print"></marin-actions></div>
   <ul id="cards" class="search-results-list"></ul></div>
-<div id="job" hidden></div></main>
+<div id="job" hidden></div></section><section id="reports" data-tab-section="reports" hidden><h2>Reports</h2></section></main>
 <script>document.addEventListener("DOMContentLoaded", () => {
   window.jobs = Array.from({ length: 40 }, (_, i) => ({ id: `c,${i}`.replace(",", "-"), name: `Job ${String(i).padStart(2, "0")}`, pay: `$${i},000` }));
   const card = (job) => ({ id: job.id, name: job.name, href: `?job=${job.id}`, figures: [["Yearly pay", job.pay]], sort: { name: job.name } });
@@ -141,6 +141,19 @@ def run(page):
     require(page.locator("h1").count() == 1, "The page still has one h1")
     require(page.title() == "Job class not found | Marin Jobs", f"Its title says so: {page.title()}")
 
+    # Another tab, with a thing still in the address: the app's name is the h1 there, and the thing's again on the way back.
+    shown = "els => els.filter(e => e.checkVisibility()).map(e => e.textContent)"
+    for start in ("?job=c-7", "?job=c-7#reports"):
+        page.goto("about:blank")
+        page.goto(f"{ORIGIN}/jobs/{start}")
+        settle(page)
+        page.evaluate("location.hash = '#reports'")
+        settle(page)
+        require(page.eval_on_selector_all("h1", shown) == ["Marin Jobs"], f"Another tab has one h1, the app's name ({start})")
+        page.evaluate("location.hash = '#start'")
+        settle(page)
+        require(page.eval_on_selector_all("h1", shown) == ["Job 07"], f"The thing's tab has one h1, its name ({start})")
+
     # Compare: off until two are picked, three at most, kept when the list is drawn again.
     page.goto(f"{ORIGIN}/jobs/")
     page.wait_for_selector("[data-compare-id]")
@@ -202,7 +215,7 @@ def run(page):
 
     # Narrow, and 200% text: nothing is wider than the screen.
     for query in ("", "?job=c-1", "?compare=c-1,c-2"):
-        for width, size in ((320, "100%"), (640, "200%")):
+        for width, size in ((320, "100%"), (640, "200%"), (320, "200%")):
             page.set_viewport_size({"width": width, "height": 800})
             page.goto(f"{ORIGIN}/jobs/{query}")
             page.evaluate("size => { document.documentElement.style.fontSize = size; }", size)
