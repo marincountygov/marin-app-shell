@@ -123,6 +123,14 @@ def run(page):
     settle(page)
     require(page.evaluate("document.activeElement.dataset.marinAction") == "print", "A hash change leaves focus alone")
 
+    # Opened from the keyboard, the name shows a focus ring.
+    page.goto(f"{ORIGIN}/jobs/")
+    page.wait_for_selector("[data-card]")
+    page.focus('[data-card="c-2"] h3 a')
+    page.keyboard.press("Enter")
+    settle(page)
+    require(page.eval_on_selector("#job h1", "e => getComputedStyle(e).outlineStyle") != "none", "The name shows a focus ring")
+
     # A thing opened by its address, and one that is not there.
     page.goto(f"{ORIGIN}/jobs/?job=c-7")
     settle(page)
@@ -131,25 +139,36 @@ def run(page):
     settle(page)
     require(page.inner_text("#job [role=alert]") == "This job class is not in the list. All job classes", "A thing that is not there says so")
     require(page.locator("h1").count() == 1, "The page still has one h1")
+    require(page.title() == "Job class not found | Marin Jobs", f"Its title says so: {page.title()}")
 
     # Compare: off until two are picked, three at most, kept when the list is drawn again.
     page.goto(f"{ORIGIN}/jobs/")
     page.wait_for_selector("[data-compare-id]")
     opener = page.locator("#page-group [data-marin-action=compare]")
+    said = lambda card: page.text_content(f'[data-card="{card}"] .action-status[role=status]')
+    require(page.get_attribute("#cards", "role") == "list", "A list of cards says it is a list")
     page.click('[data-compare-id="c-1"]')
     require(page.get_attribute('[data-compare-id="c-1"]', "aria-pressed") == "true" and opener.count() == 0, "One pick is pressed and opens nothing")
     page.mouse.move(0, 0)
     page.wait_for_timeout(400)  # the color changes over a moment
     colors = [page.eval_on_selector(f'[data-compare-id="{card}"]', "e => getComputedStyle(e).backgroundColor") for card in ("c-1", "c-2")]
     require(colors[0] != colors[1], f"A pick looks pressed: {colors}")
-    require(page.inner_text("#page-group .action-status") == "Job 01 added to Compare (1 of 3).", "A pick is said")
+    require(said("c-1") == "Job 01 added to Compare (1 of 3).", "A pick is said on its card")
+    icons = [page.inner_html(f'[data-compare-id="{card}"] svg') for card in ("c-1", "c-2")]
+    require(icons[0] != icons[1], "A pick shows a check, not color alone")
+    page.emulate_media(forced_colors="active")
+    page.wait_for_timeout(400)
+    colors = [page.eval_on_selector(f'[data-compare-id="{card}"]', "e => getComputedStyle(e).backgroundColor") for card in ("c-1", "c-2")]
+    require(colors[0] != colors[1], f"A pick looks pressed in high contrast: {colors}")
+    page.emulate_media(forced_colors="none")
     page.click('[data-compare-id="c-2"]')
+    require(said("c-2") == "Job 02 added to Compare (2 of 3). Compare 2 job classes" and said("c-1") == "", f"The card has the way to the comparison, and one card speaks at a time: {said('c-2')}")
     require(opener.get_attribute("aria-label") == "Compare 2 job classes", "Two picks can be compared")
     require(page.locator("#page-group [data-marin-action]").first.get_attribute("data-marin-action") == "compare", "Compare is first")
     require(page.evaluate("document.activeElement.dataset.compareId") == "c-2", "Focus stays on the toggle")
     page.click('[data-compare-id="c-3"]')
     page.click('[data-compare-id="c-4"]')
-    require(page.get_attribute('[data-compare-id="c-4"]', "aria-pressed") == "false" and page.inner_text("#page-group .action-status") == "Compare up to 3.", "A fourth is not picked")
+    require(page.get_attribute('[data-compare-id="c-4"]', "aria-pressed") == "false" and said("c-4").startswith("3 is the most you can compare. Remove one to add Job 04."), "A fourth is not picked")
     page.click('[data-compare-id="c-3"]')
     page.evaluate("draw()")
     require(page.eval_on_selector_all('[data-compare-id][aria-pressed="true"]', "els => els.map(e => e.dataset.compareId)") == ["c-1", "c-2"], "The picks are kept when the list is drawn again")
@@ -170,7 +189,7 @@ def run(page):
     require(page.is_visible("#list") and opener.count() == 1, "Back returns to the list with its picks")
     opener.click()
     settle(page)
-    page.click("#job button:text-is('Clear')")
+    page.click("#job button:text-is('Clear comparison')")
     settle(page)
     require(page.is_visible("#list") and opener.count() == 0 and page.locator('[data-compare-id][aria-pressed="true"]').count() == 0, "Clear returns to the list with no picks")
     for query in ("compare=c-1%2Cc-2", "compare=c-1,c-2"):

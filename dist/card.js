@@ -67,7 +67,7 @@
         + (record.choice.options || []).map((o) => `<option value="${esc(o.value)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`).join("") + "</select></div>");
     }
     const select = record.select
-      ? `<span class="app-card__select"><input type="checkbox" data-card-select="${esc(record.id)}" aria-label="${esc(record.select.label)}: ${name}"${record.select.checked ? " checked" : ""}></span>` : "";
+      ? `<label class="app-card__select"><input type="checkbox" data-card-select="${esc(record.id)}" aria-label="${esc(record.select.label)}: ${name}"${record.select.checked ? " checked" : ""}></label>` : "";
     // What <marin-sort> sorts a list by: { name: "Bayside", value: 100, date: "2026-12-08" }.
     const sort = Object.entries(record.sort || {}).map(([key, value]) => (/^[a-z][a-z-]*$/.test(key) ? ` data-sort-${key}="${esc(value)}"` : "")).join("");
     return `<${tag} class="app-card" data-card="${esc(record.id)}"${sort}>${select}<div class="app-card__body">${parts.join("")}</div></${tag}>`;
