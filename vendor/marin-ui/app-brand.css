@@ -801,6 +801,15 @@ a.app-title-row {
   flex-direction: column;
   align-self: stretch;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The last word of a name and its icon stay together on a line, and wrap when that line is too short for them. */
+.app-card__title .link-context-nowrap {
+  display: inline-block;
+  max-width: 100%;
+  text-decoration: inherit;
+  white-space: normal;
 }
 
 .app-card__body > marin-actions[context="card"] {
@@ -919,7 +928,13 @@ a.app-title-row {
 }
 
 .record-page__head > h1 {
+  min-width: 0;
   margin: 0;
+}
+
+/* A long word (a name, an address) wraps when the text is large and the screen narrow. */
+.record-page :is(h1, h2, dt, dd) {
+  overflow-wrap: anywhere;
 }
 
 .record-page section > h2 {
@@ -928,6 +943,7 @@ a.app-title-row {
 }
 
 .record-page__table {
+  position: relative; /* holds the screen reader words of a link in the part that is scrolled out of sight */
   overflow-x: auto;
 }
 
@@ -1183,6 +1199,7 @@ a.app-title-row {
 }
 
 .app-table-wrap {
+  position: relative; /* holds the screen reader words of a link in the part that is scrolled out of sight */
   width: 100%;
   overflow-x: auto;
 }
@@ -1605,6 +1622,9 @@ mark.search-hit {
 .app-feedback,
 .app-out-link {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: 44px;
   padding: 0.5rem 0.9rem;
   align-items: center;
@@ -2250,7 +2270,7 @@ marin-search {
 
   .docs-details,
   .details {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .docs-details dd,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0 - 2026-12-08
+- `marinRecordPage` returns `refresh()`, which draws the open page again when newer data arrives and leaves the reader where they are. Why: Marin Emergency gets newer vendor data while a vendor's page is open.
+- A button on a line of its own (Show more) wraps its words. Why: with 200% text it was wider than a 320-pixel screen, and each app would have needed its own rule.
+- A tab with a long name wraps.
+- Take Marin UI 2.1.3: long words on cards, on the page of a thing and in the feedback link fit a 320-pixel screen with 200% text, and a table that scrolls in its own box no longer widens the page.
+
 ## 3.1.2 - 2026-12-08
 - Take Marin UI 2.1.2: the app's name in the header fits a 320-pixel screen with 200% text.
 

@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "3.1.2";
-  const MARIN_UI_VERSION = "2.1.2";
+  const SHELL_VERSION = "3.2.0";
+  const MARIN_UI_VERSION = "2.1.3";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -4135,7 +4135,19 @@
     window.addEventListener("popstate", (event) => route(true, event.state?.marinRecord));
 
     route(false);
-    return { route, open(id) { history.pushState(null, "", `${location.pathname}?${param}=${encodeURIComponent(id)}`); route(true); } };
+    return {
+      route,
+      open(id) { history.pushState(null, "", `${location.pathname}?${param}=${encodeURIComponent(id)}`); route(true); },
+      /** Newer data has arrived: draws what is open again. The reader stays where they are. */
+      refresh() {
+        const inside = page.contains(document.activeElement);
+        const y = window.scrollY;
+        shown = null;
+        route(false);
+        if (inside) page.querySelector("h1, [role=alert]")?.focus({ preventScroll: true });
+        window.scrollTo(0, y);
+      },
+    };
   }
   window.marinRecordPage = marinRecordPage;
 

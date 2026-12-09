@@ -315,6 +315,12 @@ a.action-button[role="button"] {
   cursor: pointer;
 }
 
+/* A button on a line of its own (Show more) wraps its words when the text is large and the screen narrow. */
+p > .action-button {
+  max-width: 100%;
+  white-space: normal;
+}
+
 .action-button[hidden],
 a.action-button[role="button"][hidden] {
   display: none;
@@ -447,6 +453,8 @@ a.action-button[role="button"][hidden] {
 
 .tab-button {
   width: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: 2.25rem;
   margin: 0;
   padding: 0.375rem 0.75rem;
