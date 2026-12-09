@@ -280,6 +280,8 @@ list.innerHTML = marinCards(jobs.map((job) => ({
 
 A list that `<marin-sort>` sorts by itself gives each record `sort: { name, value, date }`. A long list draws a batch at a time: pass `marinCards` one batch and add its HTML with `insertAdjacentHTML`, with `compare` set from the whole list. An app never writes the markup, and `audit-cards.py` lists it when one does.
 
+Back returns focus to the card that was opened, with nothing for the app to do, when the card's page is a file of its own or the app draws it (App Shell 3.3.0).
+
 ## The page of a thing
 
 `marinRecordPage` draws the page a card opens in place of its list, in the one layout ("The page of a thing" in Marin UI's `docs/components.md`), and runs the address, the title, the one H1, focus and Back. Call it once, after the data has loaded and the list is drawn.

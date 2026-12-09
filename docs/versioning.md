@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.3.0 returns focus to the card that was opened when a reader comes back to any list of cards, and takes Marin UI 2.2.0: a card may have a logo. An app changes nothing.
+
 Version 3.2.0 adds `refresh()` to what `marinRecordPage` returns, and takes Marin UI 2.1.3: long words, tabs and buttons wrap on a narrow screen with large text. An app changes nothing.
 
 Version 3.1.2 takes Marin UI 2.1.2: the header fits a narrow screen with large text. An app changes nothing.
