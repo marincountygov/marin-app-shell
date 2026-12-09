@@ -478,6 +478,46 @@ A group whose buttons are all `hidden` hides itself.
 
 `python3 vendor/marinos/audit-actions.py . --fail` (in an app's `scripts/check.sh`; from this repo, `python3 scripts/audit-actions.py ../your-app`) lists, on a results page, a page group outside `.action-toolbar`, a `context="results"` group, Sort in another toolbar than the page group and a Sort dropdown of the app's own; a dropdown, checkbox, field or text inside any `.action-toolbar`; a page group on a home page with a search box; a page that loads the shell with no `<marin-actions>` page group; the older hand-built pieces (`data-action="share"`, `.copy-button`, `[data-copy-value]`, `.doc-actions`, `data-copy-format`, `data-download-format`, `data-formats-for`, a `.menu-toggle` with the copy or download icon or named "Copy, choose a format", a Copy button with `data-icon="copy"`, `data-fullscreen-target`, and app code that calls `window.print`, `navigator.share` or `requestFullscreen`); "Print or save as PDF" written by the app; `action-group--spaced` and app CSS that changes the size, spacing, border or corners of `.action-button` or `.action-group`; a bookmark the browser will not allow (`AddFavorite`, `sidebar.addPanel`) or the app's own bookmark storage; an RSS link with `aria-disabled`; a message the shell writes for these actions written by the app; a `<marin-actions>` with an unknown context or action; and a `copy` or `download` list (in HTML or a `marinActions` call) that leaves out a standard format for its context. A line that has to keep one ends with `audit-actions: allow`. `sweep-apps.py` runs it on every repo.
 
+## Results line
+
+The line above every list of results is drawn by `<marin-results>` (App Shell 3.6.0 and later). The shell writes every word in it; an app writes none. Put it in the `.search-results` column of a `.search-layout`, under the tab row and above the toolbar:
+
+```html
+<div class="search-results">
+  <marin-results for="#results" updated="2026-12-09T19:28:00Z"></marin-results>
+  <div class="action-toolbar">
+    <marin-sort for="#results" choices="az za"></marin-sort>
+    <marin-actions context="page" for="#results"></marin-actions>
+  </div>
+  <ul id="results">…</ul>
+</div>
+```
+
+```
+Last updated: Dec 9, 11:28 AM
+24 results / District 1 / Past week
+```
+
+| Part | Shows when | Comes from |
+|---|---|---|
+| Last updated | The app gives a time | `updated` (ISO 8601), from the app's data file. The year shows when it is not this year. |
+| Count | The app has filtered | `setResults(count)` on the filter column: `24 results`, `1 result`, `0 results`. Always "results", whatever the list holds. |
+| Narrowing choices | A choice narrows the list beyond how the page opens | The filter column: each group's chosen labels in the column's order, the search last in quotes (`“bel”`). A choice on by default, a hidden one, and a checkbox group with every choice or none checked are left out. More than three values in one group read `a, b, c, +2 more`. |
+| Loading | Before the first count | `Loading {app name}…` |
+| First batch | The page shows a first batch while the rest loads | `shown` and `total`: `Showing 100 of 1,455 results. Loading the rest…`. The first count clears them. |
+
+**Look.** Regular weight and normal style throughout, nothing bold or italic; 0.9375rem; the count in the text color, the rest muted; 1rem above and 0.5rem below. There is no Clear or Reset in the line: Reset is only in the filter column. It prints with the page.
+
+**Accessibility.** The slashes are hidden from screen readers, and each choice is read with its group's name, so the line reads "24 results, filtered by Subjects: District 1, Time ranges: Past week." A status line of its own says the count and choices once after they change (after a pause in typing in a search box), with "Filters reset." first after Reset. "Last updated" is a `<time>` and is not said again on every change. The line can take focus (`tabindex="-1"`), so a page can move focus to it.
+
+**Script.** `setResults(count)` on the column is all an app calls. The element also has `show(count, filters)` for a list with no filter column (`filters` is `[{ label, values }]`), `message(text)` for words in place of the count, `count`, and `lineText()` (`"24 results / District 1"`). Set `updated`, `shown` and `total` as attributes.
+
+**Copy starts with the line.** A page or results group's Copy (Text, HTML, Markdown) in the same `.search-results` starts with the results line, so what is pasted says what it holds. Download does not. When the app copies fewer than the line counts (the items a person picked), it gives the number: `marinActions(group, { count: () => picked.size })`.
+
+The shell's own search page (`<marin-search mode="page">`) uses the same line: `18 results / “health”`.
+
+`python3 vendor/marinos/audit-results.py . --fail` (in an app's `scripts/check.sh`) lists an app's own `results-line.js` or `marinResultsLine`, a hand-written count line (`.mm-results-summary`, `data-filter-results`) and its styles, a `setResults` call that passes words as well as the count, and a hand-written "Last updated:" line. A line that has to keep one has `audit-results: allow` on it or the line above. `sweep-apps.py` runs it on every repo, and lists a repo with a filter column whose `scripts/check.sh` does not run it.
+
 ## Sort
 
 Every list's Sort buttons are drawn by `<marin-sort>` (App Shell 2.22.0 and later), the first group of the results toolbar. The app says which orders it offers; the shell draws the buttons, keeps the choice in the address, says the new order to screen readers and, where it can, sorts the list. Do not write Sort buttons by hand. Sort is its own group, not an action: it changes what the list shows, and Copy and Download give the list in the order on screen.
@@ -776,7 +816,7 @@ One panel shows at a time: the one the hash names, or contains an element the ha
 
 ## Filter column
 
-An app lists its filters in `filters.json` and the shell draws the column. Put `<div class="search-side" data-filter-column="filters.json" data-filter-name="things"></div>` inside a `.search-layout`; no filter HTML belongs in the page. Reset is only in the filter column, beside its title: no Reset button, link or text in the results, the toolbar or a "no results" message. The file follows `vendor/marinos/filter-panel.schema.json` (search; groups of type `checkbox`, `nested-checkbox`, `radio`, `select` or `date-range`). The element dispatches `marin-filter-ready` and `marin-filter-change` (`detail.state`, `detail.source`), keeps the choices in the address (`q` and each group's `param`), and has `filterState`, `setCounts(groupId, {value: n})`, `setValue(groupId, value)`, `setResults(count)` and `reset()`. Put `data-filter-results` on the results message element inside the same `.search-layout` and call `setResults(count)` after filtering; the column announces the count once. The words "Filter", "Search" and "Reset", the order, the spacing, the scrolling and the accessibility are the shell's. The full reference is "Filter column" in Marin UI's `docs/components.md`.
+An app lists its filters in `filters.json` and the shell draws the column. Put `<div class="search-side" data-filter-column="filters.json" data-filter-name="things"></div>` inside a `.search-layout`; no filter HTML belongs in the page. Reset is only in the filter column, beside its title: no Reset button, link or text in the results, the toolbar or a "no results" message. The file follows `vendor/marinos/filter-panel.schema.json` (search; groups of type `checkbox`, `nested-checkbox`, `radio`, `select` or `date-range`). The element dispatches `marin-filter-ready` and `marin-filter-change` (`detail.state`, `detail.source`), keeps the choices in the address (`q` and each group's `param`), and has `filterState`, `setCounts(groupId, {value: n})`, `setValue(groupId, value)`, `setResults(count)` and `reset()`. Put `<marin-results>` in the same `.search-layout` and call `setResults(count)` after filtering; the line shows the count and the narrowing choices and says them once (see "Results line"). The words "Filter", "Search" and "Reset", the order, the spacing, the scrolling and the accessibility are the shell's. The full reference is "Filter column" in Marin UI's `docs/components.md`.
 
 **Matching and counts (2.1.0).** Give each group a `field` (the record field it matches, a dot path) and the search `fields`, and `column.filter(records, {skip})` returns the records that fit the search and every group with a choice (OR inside a group, AND across groups). `column.matchesRecord(record, {skip})` tests one record. After filtering, `column.updateCounts(records, {extra, skip})` puts a count beside every choice that leaves out its own group; `extra(record)` is the app's own test (a time window, a tab) applied to every count. `search.match` is `"phrase"` (default) or `"words"`. A group with no `field` is left to the app.
 
