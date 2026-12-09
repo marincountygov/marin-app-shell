@@ -2503,7 +2503,7 @@
   // of ordinary headings, paragraphs, lists, tables and links, marinContentFormats(root) reads them from the page. The
   // output is clean (no classes, styles or scripts), so it pastes into a CMS or Word without the page's look. A page whose
   // content is data (a note, a report) builds its own three strings and gives them to <marin-actions> as `formats`.
-  const FORMAT_SKIP = "marin-actions, .doc-updated, .heading-anchor, script, style, nav, [data-no-copy]";
+  const FORMAT_SKIP = "marin-actions, .doc-updated, .heading-anchor, script, style, nav, [hidden], [data-no-copy]";
 
   /** { text, html, markdown } of `root`. `extraSkip` is a selector for parts to leave out (the shell already leaves out
    * <marin-actions>, .doc-updated, .heading-anchor, nav, script, style and [data-no-copy]). */
@@ -2902,7 +2902,10 @@
     return root ? (root.matches("img") ? root : root.querySelector("img")) : null;
   }
   function svgOf(root) {
-    return root ? (root.matches("svg") ? root : root.querySelector(":scope svg:not(.link-context-icon):not([data-shell-icon])")) : null;
+    // Never an icon: not the action buttons' own, a link's or the shell's.
+    if (!root) return null;
+    if (root.matches("svg")) return root;
+    return [...root.querySelectorAll("svg:not(.link-context-icon):not([data-shell-icon])")].find((svg) => !svg.closest("marin-actions, button, a")) || null;
   }
   function pngOf(root) {
     const canvas = canvasOf(root);

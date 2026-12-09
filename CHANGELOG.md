@@ -5,6 +5,7 @@
 - A chart downloads JSON as well as PNG, SVG and CSV. Its CSV, JSON and Markdown come from the chart's own data when it is a Chart.js chart, so an app no longer writes them. Pressed before the chart is drawn, the group says so.
 - A page with one table or chart offers its CSV and JSON in Download, after Text, HTML and Markdown.
 - A card of updates on a home page copies Markdown too.
+- Copy and Download leave out hidden text (a "Loading chart…" line). A chart's SVG is never one of the action buttons' own icons. Why: a group drawn a second time offered its own icon as the chart's SVG.
 - `audit-actions.py` lists a `copy` or `download` list that leaves out a standard format for its context, in HTML and in `marinActions` calls. A list of only the app's own formats (a prompt) passes, and so does a line marked `audit-actions: allow`, also at the end of an HTML comment.
 
 ## 3.4.0 - 2026-12-09

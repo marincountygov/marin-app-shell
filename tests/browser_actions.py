@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
 </script><main id="main" class="container app-main"><article class="content"><h1>Formats</h1>
 <marin-actions id="two-tables-group" context="page" for="article.content"></marin-actions>
 <section id="chart" class="chart-block"><h2>Miles paved</h2>
-  <marin-actions id="chart-group" context="chart" for="#chart" file-name="miles"></marin-actions><canvas width="20" height="10"></canvas></section>
+  <marin-actions id="chart-group" context="chart" for="#chart" file-name="miles"></marin-actions><p hidden>Loading chart…</p><canvas width="20" height="10"></canvas></section>
 <marin-actions id="event-group" context="event" for="#event" actions="copy"></marin-actions><p id="event">Board meeting, <strong>Tuesday</strong></p>
 <marin-actions id="map-group" context="map" for="#map" actions="copy"></marin-actions><div id="map"><p>Civic Center</p></div>
 <table><tr><th>A</th></tr><tr><td>1</td></tr></table><table><tr><th>B</th></tr><tr><td>2</td></tr></table>
@@ -311,6 +311,7 @@ def run_formats(page):
     """The standard formats: Markdown and JSON for a chart's data, Markdown for an event and a map, a page's CSV and JSON only with one table."""
     page.goto(f"{ORIGIN}/formats/")
     page.wait_for_selector("#chart-group .action-group")
+    page.evaluate("marinActions(document.getElementById('chart-group'), { fileName: 'miles' })")  # drawn again: its own icons are not an SVG
     menu = lambda group, action: page.eval_on_selector_all(f"#{group} [data-marin-action={action}] + .menu-panel button", "els => els.map(e => e.textContent)")
     require(menu("chart-group", "copy") == ["Image", "Text", "Markdown", "JSON"], f"A chart copies Image, Text, Markdown, JSON: {menu('chart-group', 'copy')}")
     require(menu("chart-group", "download") == ["PNG", "CSV", "JSON"], f"A chart downloads PNG, CSV, JSON (no SVG without one): {menu('chart-group', 'download')}")
@@ -327,7 +328,7 @@ def run_formats(page):
     page.click("#chart-group [data-marin-action=copy] + .menu-panel button[data-format=markdown]")
     page.wait_for_function("navigator.clipboard.readText().then(t => t.includes('| Year |'))")
     copied = page.evaluate("navigator.clipboard.readText()")
-    require("Miles paved" in copied and "| Year | Miles \\| paved |" in copied and "| 2025 | 12 |" in copied, f"Copy Markdown is the words, then the data as a table: {copied}")
+    require("Miles paved" in copied and "| Year | Miles \\| paved |" in copied and "| 2025 | 12 |" in copied and "Loading" not in copied, f"Copy Markdown is the words, then the data as a table: {copied}")
     with page.expect_download() as download:
         page.click("#chart-group [data-marin-action=download]")
         page.click("#chart-group [data-marin-action=download] + .menu-panel button[data-format=csv]")
