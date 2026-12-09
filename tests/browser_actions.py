@@ -27,7 +27,7 @@ PAGES = {
 <div class="search-results">
   <marin-actions id="list-group" context="results" for="#cards" actions="share"></marin-actions>
   <ul id="cards" class="search-results-list">
-    <li class="app-card mm-card"><div class="mm-card__body"><h3 class="mm-card__title"><a href="road.html">Road maintenance</a></h3><p class="mm-card__text">Fixes potholes.</p></div>
+    <li class="app-card" data-card="road"><div class="app-card__body"><h3 class="app-card__title"><a href="road.html">Road maintenance</a></h3><p class="app-card__text">Fixes potholes.</p></div>
       <marin-actions id="card-group" context="card" item="Road maintenance" url="road.html"></marin-actions></li>
   </ul>
 </div>

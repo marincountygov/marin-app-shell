@@ -2637,16 +2637,16 @@
   window.marinContentFormats = contentFormats;
 
   // ---- Action buttons: <marin-actions> -------------------------------------------------------------------------------
-  // One component draws every Copy, Download, Share, Bookmark, Print, RSS and Expand button, in one order, with one set
+  // One component draws every Compare, Copy, Download, Share, Bookmark, Print, RSS and Expand button, in one order, with one set
   // of words, messages, sizes and keyboard behavior. An app says what it wants and what it acts on:
   //   <marin-actions context="page" for="article.content" file-name="road-maintenance"></marin-actions>
   // Script that builds cards calls marinActions(container, { context: "card", for: card, item, url }). The rules are
   // "Action buttons" in docs/components.md. A page has one page group (a search home page has none): the shell adds one when the app has none.
-  const ACTION_ORDER = Object.freeze(["copy", "download", "share", "bookmark", "print", "rss", "expand"]);
+  const ACTION_ORDER = Object.freeze(["compare", "copy", "download", "share", "bookmark", "print", "rss", "expand"]);
   const ACTION_CONTEXTS = Object.freeze({
     page: { actions: ACTION_ORDER, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown"] },
     results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], label: "List actions", copy: ["text", "html", "markdown"], download: ["csv", "json"] },
-    card: { actions: ["copy", "share"], label: "Actions", copy: ["text", "html", "markdown"], download: [] },
+    card: { actions: ["copy", "download", "share"], label: "Actions", copy: ["text", "html", "markdown"], download: [] },
     table: { actions: ["copy", "download", "expand"], label: "Table actions", copy: ["tsv", "html", "markdown"], download: ["csv", "json"] },
     chart: { actions: ["copy", "download", "expand"], label: "Chart actions", copy: ["image", "text"], download: ["png", "svg", "csv"] },
     image: { actions: ["copy", "download", "expand"], label: "Image actions", copy: ["image"], download: ["original"] },
@@ -2668,6 +2668,9 @@
     return ["text", "tsv", "image", "original", "citation", "ics"].includes(format) ? label.toLowerCase() : label;
   };
 
+  // Compare: what marinRecordPage sets when a page lets people compare the things in its list (null otherwise).
+  let comparing = null;
+
   // Every word an action says, in one place. A success is short; a failure says what went wrong and what to do.
   const ACTION_MESSAGES = Object.freeze({
     copied: (format, item) => {
@@ -2686,6 +2689,9 @@
     printFailed: "Couldn't open printing. Use your browser's Print command.",
     expanded: "Fullscreen. Press Escape to exit.",
     collapsed: "Exited fullscreen.",
+    picked: (item, count, max) => `${item} added to Compare (${count} of ${max}).`,
+    unpicked: (item) => `${item} removed from Compare.`,
+    pickedMost: (max) => `Compare up to ${max}.`,
   });
 
   /** The steps to bookmark this page in the browser the person is using. No browser lets a page add a bookmark itself. */
@@ -2902,7 +2908,7 @@
     get target() {
       const given = this.resolve(this.option("for"));
       if (given) return given;
-      if (this.context === "card") return this.closest(".app-card, .mm-card, li, article");
+      if (this.context === "card") return this.closest(".app-card, li, article");
       if (this.context === "section") return this.closest("section");
       return null;
     }
@@ -2970,7 +2976,9 @@
     messageGroup() {
       if (this.context !== "card" || this.closest("dialog")) return this;
       const list = this.closest(".search-results, main")?.querySelector('marin-actions[context="results"]');
-      return list || document.querySelector('main marin-actions:not([context]), main marin-actions[context="page"]') || this;
+      // The list's group and the group of a thing's page drawn in place are both on the page: the one that shows says it.
+      const groups = [...document.querySelectorAll('main marin-actions:not([context]), main marin-actions[context="page"]')];
+      return list || groups.find((group) => !group.closest("[hidden]")) || groups[0] || this;
     }
 
     clearMessages() {
@@ -3022,16 +3030,21 @@
       const expandTarget = this.hasAttribute("expand") || this.marinOptions.expand
         ? this.resolve(this.option("expand")) || this.parentElement
         : null;
+      // On a card, Compare picks the thing. In the list's own group it opens the comparison, once two are picked.
+      const cardId = context === "card" ? this.closest("[data-card]")?.dataset.card : undefined;
+      const opensCompare = comparing !== null && comparing.group === this && comparing.picks.length > 1;
+      const file = this.option("file");
       const works = {
+        compare: opensCompare || (comparing !== null && cardId !== undefined),
         copy: copyFormats.length > 0,
-        download: downloadFormats.length > 0,
+        download: downloadFormats.length > 0 || Boolean(file),
         share: true,
         bookmark: context !== "card" && context !== "section",
         print: true,
         rss: Boolean(feed),
         expand: Boolean(expandTarget),
       };
-      const actions = ACTION_ORDER.filter((name) => asked.includes(name) && works[name]);
+      const actions = ACTION_ORDER.filter((name) => (asked.includes(name) || (name === "compare" && opensCompare)) && works[name]);
       const item = this.item;
       const named = (verb, rest = "") => (item ? `${verb} ${item}${rest}` : `${verb}${rest}`);
       // One format: a plain button named for it ("Copy image", "Download PNG"; on a card "Copy Road maintenance as text").
@@ -3084,7 +3097,32 @@
       };
 
       actions.forEach((action) => {
-        if (action === "copy") {
+        if (action === "compare" && cardId !== undefined) {
+          const pick = button("compare", named("Compare"), "scale");
+          pick.dataset.compareId = cardId;
+          pick.setAttribute("aria-pressed", String(comparing.picks.includes(cardId)));
+          pick.addEventListener("click", () => comparing.toggle(cardId, item || "Item", (message) => this.say(message)));
+          group.append(pick);
+        } else if (action === "compare") {
+          const link = document.createElement("a");
+          link.className = "action-button";
+          link.dataset.marinAction = "compare";
+          link.href = comparing.address();
+          link.title = `Compare ${comparing.picks.length} ${comparing.many}`;
+          link.setAttribute("aria-label", link.title);
+          link.append(createLucideIcon("scale"));
+          group.append(link);
+        } else if (action === "download" && file) {
+          const link = document.createElement("a");
+          link.className = "action-button";
+          link.dataset.marinAction = "download";
+          link.href = file;
+          link.download = "";
+          link.title = named("Download");
+          link.setAttribute("aria-label", link.title);
+          link.append(createLucideIcon("download"));
+          group.append(link);
+        } else if (action === "copy") {
           const run = (format) => () => this.copy(format);
           if (copyFormats.length === 1) {
             const only = button("copy", single("Copy", copyFormats[0]), "copy");
@@ -3592,6 +3630,229 @@
   // ---- Reports: the report model and what is made from it (window.marinReports) ------------------------------------------
   // The core is src/reports-core.js, inlined here by scripts/build.py. It has no DOM access. See docs/reports.md.
   /* __MARIN_REPORTS_CORE__ */
+
+  // ---- Cards: window.marinCard and window.marinCards ----------------------------------------------------------------------
+  // Marin UI's shared/card.js, put here by scripts/build.py. An app's Node build loads the same file as vendor/marinos/card.js.
+  /* __MARIN_CARD__ */
+
+  // ---- The page of a thing: window.marinRecordPage -------------------------------------------------------------------------
+  // Draws the page a card opens in place of the list (?place=…), and the comparison (?compare=…), in one layout, and runs the
+  // address, the title, focus and Back. The app says what is on the page; the order is the shell's. See "The page of a thing" in
+  // docs/components.md.
+  const COMPARE_MOST = 3;
+
+  function recordElement(tag, attributes = {}, ...children) {
+    const element = document.createElement(tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+    element.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== ""));
+    return element;
+  }
+
+  // A value on the page: words, an element, { text, href } for a link, or a list of these.
+  function recordValue(value) {
+    if (Array.isArray(value)) return value.flatMap(recordValue);
+    if (value instanceof Node) return [value];
+    if (value && typeof value === "object") return [recordElement("a", { href: value.href }, String(value.text))];
+    return value === null || value === undefined || value === "" ? [] : [String(value)];
+  }
+
+  function recordTable({ caption, head, rows }) {
+    const table = recordElement("table", {},
+      recordElement("caption", { class: "visually-hidden" }, caption),
+      recordElement("thead", {}, recordElement("tr", {}, head.map((cell) => recordElement("th", { scope: "col" }, recordValue(cell))))),
+      recordElement("tbody", {}, rows.map((row) => recordElement("tr", {},
+        row.map((cell, index) => (index ? recordElement("td", {}, recordValue(cell)) : recordElement("th", { scope: "row" }, recordValue(cell))))))));
+    const box = recordElement("div", { class: "record-page__table" }, table);
+    // A box that scrolls sideways can be reached by keyboard (WCAG 2.1.1); one that does not takes no tab stop.
+    new ResizeObserver(() => {
+      if (box.scrollWidth > box.clientWidth) Object.entries({ tabindex: "0", role: "region", "aria-label": caption }).forEach(([name, value]) => box.setAttribute(name, value));
+      else ["tabindex", "role", "aria-label"].forEach((name) => box.removeAttribute(name));
+    }).observe(box);
+    return box;
+  }
+
+  /** options: list, page (elements or selectors), param ("place"), noun (["place", "places"]), find(id) → record, draw(record) →
+   * { name, status, facts, sections, related, source, fileName, formats, copy, download }, compare: { name(record), fields }. */
+  function marinRecordPage(options) {
+    const pick = (value) => (value instanceof Element ? value : document.querySelector(value));
+    const list = pick(options.list);
+    const page = pick(options.page);
+    if (!list || !page) throw new Error("marinRecordPage: the list or the page was not found.");
+    const { param, find } = options;
+    const [one, many] = options.noun;
+    const fields = options.compare?.fields || [];
+    const listTitle = document.title;
+    const appName = document.querySelector("marin-app-header")?.getAttribute("app-name") || listTitle.split(" | ").pop();
+    let listAddress = location.pathname;
+    let shown = null; // the address now drawn: "", "place=…" or "compare=…"
+    let sections = 0;
+    page.classList.add("record-page");
+
+    const compareAddress = (ids) => `${location.pathname}?compare=${ids.map(encodeURIComponent).join(",")}`;
+    // The filter column and Sort rewrite the address, and a comma becomes %2C when they do.
+    const askedIds = () => (fields.length > 1 ? ((/[?&]compare=([^&]*)/.exec(location.search) || [])[1] || "").split(/,|%2C/i).filter(Boolean).map((id) => {
+      try { return decodeURIComponent(id); } catch { return id; }
+    }) : []);
+
+    if (fields.length > 1) {
+      comparing = {
+        picks: askedIds().filter((id) => find(id)).slice(0, COMPARE_MOST),
+        many,
+        group: list.querySelector('marin-actions:not([context]), marin-actions[context="page"], marin-actions[context="results"]'),
+        address: () => compareAddress(comparing.picks),
+        sync() {
+          document.querySelectorAll("button[data-compare-id]").forEach((button) => button.setAttribute("aria-pressed", String(comparing.picks.includes(button.dataset.compareId))));
+          comparing.group?.render?.();
+        },
+        toggle(id, item, say) {
+          const { picks } = comparing;
+          if (picks.includes(id)) {
+            picks.splice(picks.indexOf(id), 1);
+            comparing.sync();
+            say(ACTION_MESSAGES.unpicked(item));
+          } else if (picks.length >= COMPARE_MOST) {
+            say(ACTION_MESSAGES.pickedMost(COMPARE_MOST));
+          } else {
+            picks.push(id);
+            comparing.sync();
+            say(ACTION_MESSAGES.picked(item, picks.length, COMPARE_MOST));
+          }
+        },
+      };
+      // Cards drawn before this ran have no Compare yet.
+      document.querySelectorAll('marin-actions[context="card"]').forEach((group) => group.render?.());
+      comparing.sync();
+    }
+
+    // The page has one h1: the thing's name while it shows, the app's name while the list does.
+    function headerIsHeading(yes) {
+      const title = document.querySelector("marin-app-header .app-title");
+      const tag = yes ? "h1" : "p";
+      if (!title || title.localName === tag || (yes && !title.dataset.recordPage)) return;
+      const swapped = recordElement(tag, { class: title.className });
+      if (!yes) swapped.dataset.recordPage = "swapped";
+      swapped.append(...title.childNodes);
+      title.replaceWith(swapped);
+    }
+
+    function section(heading, content) {
+      const id = `record-section-${++sections}`;
+      return recordElement("section", { "aria-labelledby": id }, recordElement("h2", { id }, heading), content);
+    }
+
+    // The name and the buttons, the same on every page.
+    function start(name, status, actions, extra) {
+      const heading = recordElement("h1", { class: "doc-title", tabindex: "-1" }, name);
+      const badge = status?.label ? recordElement("span", { class: "app-status", ...(status.kind ? { "data-status": status.kind } : {}) }, status.label) : null;
+      const bar = recordElement("div", { class: "action-toolbar" }, extra);
+      page.replaceChildren(recordElement("div", { class: "record-page__head" }, heading, badge), bar);
+      const group = document.createElement("marin-actions");
+      marinActions(group, { context: "page", for: page, expand: page, fileName: actions.fileName, ...actions });
+      bar.prepend(group);
+      document.title = `${name} | ${appName}`;
+      headerIsHeading(false);
+      return heading;
+    }
+
+    function drawRecord(record) {
+      const spec = options.draw(record);
+      const { fileName, formats, copy, download } = spec;
+      const actions = Object.fromEntries(Object.entries({ fileName, formats, copy, download }).filter(([, value]) => value !== undefined));
+      const heading = start(spec.name, spec.status, actions);
+      const facts = (spec.facts || []).map(([label, value]) => [label, recordValue(value)]).filter(([, value]) => value.length);
+      if (facts.length) {
+        page.append(recordElement("dl", { class: "details" }, facts.flatMap(([label, value]) => [recordElement("dt", {}, label), recordElement("dd", {}, value)])));
+      }
+      (spec.sections || []).forEach((part) => page.append(section(part.heading,
+        part.table ? recordTable({ caption: `${spec.name}: ${part.heading}`, ...part.table }) : recordValue(part.content).map((value) => (value instanceof Node ? value : recordElement("p", {}, value))))));
+      if (spec.related?.cards?.length) {
+        const cards = recordElement("ul", { class: "search-results-list" });
+        cards.innerHTML = window.marinCards(spec.related.cards);
+        page.append(section(spec.related.heading, cards));
+      }
+      const source = recordValue(spec.source);
+      if (source.length) page.append(section("Source", source.every((value) => value instanceof HTMLElement && value.matches("p, ul, ol, div, dl")) ? source : recordElement("p", {}, source)));
+      return heading;
+    }
+
+    function drawCompare(records, ids) {
+      const name = `Compare ${many}`;
+      const clear = recordElement("button", { type: "button", class: "action-button" }, "Clear");
+      clear.addEventListener("click", () => {
+        comparing.picks.length = 0;
+        comparing.sync();
+        history.pushState(null, "", listAddress);
+        route(true);
+      });
+      const heading = start(name, null, { fileName: `compare-${many.replace(/\W+/g, "-")}` }, clear);
+      const title = one.charAt(0).toUpperCase() + one.slice(1);
+      page.append(recordTable({
+        caption: name,
+        head: [title, ...records.map((record, index) => ({ text: options.compare.name(record), href: `${location.pathname}?${param}=${encodeURIComponent(ids[index])}` }))],
+        rows: fields.map(([label, value]) => [label, ...records.map((record) => value(record))]),
+      }));
+      return heading;
+    }
+
+    function missing(words) {
+      const alert = recordElement("p", { role: "alert", tabindex: "-1" }, `${words} `, recordElement("a", { href: location.pathname }, `All ${many}`));
+      page.replaceChildren(alert);
+      document.title = listTitle;
+      headerIsHeading(true);
+      return alert;
+    }
+
+    function route(focus, back) {
+      const id = new URLSearchParams(location.search).get(param);
+      const ids = askedIds();
+      const wanted = ids.length ? `compare=${ids.join(",")}` : id === null ? "" : `${param}=${id}`;
+      if (wanted === shown) return; // only the hash, the filters or the sort changed
+      shown = wanted;
+      list.hidden = wanted !== "";
+      page.hidden = wanted === "";
+      let target = null;
+      if (wanted === "") {
+        page.replaceChildren();
+        document.title = listTitle;
+        headerIsHeading(true);
+        if (back) target = [...list.querySelectorAll("a[href]")].find((link) => link.getAttribute("href") === back.href);
+        if (!target && focus) target = list.querySelector("[data-filter-results], h2, h3");
+        if (target && !target.matches("a")) target.setAttribute("tabindex", "-1");
+      } else if (ids.length) {
+        const found = ids.filter((each) => find(each)).slice(0, COMPARE_MOST);
+        target = found.length > 1 ? drawCompare(found.map(find), found) : missing(`There is nothing to compare.`);
+      } else {
+        const record = find(id);
+        target = record ? drawRecord(record) : missing(`This ${one} is not in the list.`);
+      }
+      page.dispatchEvent(new CustomEvent("marin-record-page", { bubbles: true, detail: { id: wanted && !ids.length ? id : null, compare: ids } }));
+      if (!focus) return;
+      // The browser clears focus, and may scroll, right after a history event, so this comes a moment later.
+      setTimeout(() => {
+        window.scrollTo(0, wanted === "" && back ? back.y : 0);
+        target?.focus({ preventScroll: true });
+      }, 0);
+    }
+
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest?.("a[href]");
+      if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute("download")) return;
+      const url = new URL(link.href, document.baseURI);
+      if (url.origin !== location.origin || url.pathname !== location.pathname || url.hash) return;
+      if (!url.searchParams.has(param) && !(fields.length > 1 && url.searchParams.has("compare"))) return;
+      event.preventDefault();
+      if (!page.hidden && url.search === location.search) return;
+      if (shown === "") listAddress = location.pathname + location.search + location.hash;
+      history.replaceState({ ...history.state, marinRecord: { href: link.getAttribute("href"), y: window.scrollY } }, "");
+      history.pushState(null, "", url.pathname + url.search);
+      route(true);
+    });
+    window.addEventListener("popstate", (event) => route(true, event.state?.marinRecord));
+
+    route(false);
+    return { route, open(id) { history.pushState(null, "", `${location.pathname}?${param}=${encodeURIComponent(id)}`); route(true); } };
+  }
+  window.marinRecordPage = marinRecordPage;
 
   // ---- Search results that show where the words are -----------------------------------------------------------------
   // A search of document text shows a line of the text under each result with the matched words marked (marinSearchSnippet),
@@ -4568,8 +4829,7 @@
   //   data-hidden-path  optional. Dot path to a flag; when true nothing is drawn and
   //                  data-hidden-text is shown (a service that hides small counts).
   //   data-text      optional. Field shown as a short description under the byline.
-  //   data-image     optional. Field holding an http(s) address of a picture.
-  //   data-badge     optional. Field shown as a badge above the heading.
+  //   data-card-status optional. Field shown as the card's status.
   //   data-sort      optional. Field to sort by; data-sort-order is "desc" (default) or "asc".
   //   data-limit     optional. Most cards drawn (default 24).
   //   data-empty-text optional. Shown instead of "No {noun} found." when no record is left to draw.
@@ -4596,68 +4856,26 @@
 
     const field = (record, name) => asText(pickPath(record, name));
 
+    // marinCard draws every card; here each record is turned into what it takes. A value that is not set is left out.
     function draw(records) {
-      records.slice(0, limit).forEach((record) => {
-        const card = document.createElement("li");
-        card.className = "app-card mm-card";
-        const imageAddress = list.dataset.image ? field(record, list.dataset.image) : "";
-        if (isWebAddress(imageAddress)) {
-          const image = document.createElement("img");
-          image.className = "mm-card__image";
-          image.src = imageAddress;
-          image.alt = "";
-          image.loading = "lazy";
-          card.append(image);
-        }
-        const body = document.createElement("div");
-        body.className = "mm-card__body";
-        const badge = list.dataset.badge ? field(record, list.dataset.badge) : "";
-        if (badge) {
-          const row = document.createElement("div");
-          row.className = "mm-card__meta";
-          const tag = document.createElement("span");
-          tag.className = "app-badge";
-          tag.textContent = badge.charAt(0).toUpperCase() + badge.slice(1);
-          row.append(tag);
-          body.append(row);
-        }
-        const heading = document.createElement("h3");
-        heading.className = "mm-card__title";
+      cards.innerHTML = window.marinCards(records.slice(0, limit).map((record, index) => {
         // data-link names a field holding the address; data-link-template builds it from fields: "https://x.org/?id={id}".
         const address = list.dataset.linkTemplate
           ? list.dataset.linkTemplate.replace(/\{([^}]+)\}/g, (_, name) => encodeURIComponent(pickPath(record, name) ?? ""))
           : list.dataset.link ? field(record, list.dataset.link) : "";
-        if (isWebAddress(address)) {
-          const anchor = document.createElement("a");
-          anchor.href = address;
-          anchor.textContent = field(record, list.dataset.title);
-          heading.append(anchor);
-        } else {
-          heading.textContent = field(record, list.dataset.title);
-        }
-        body.append(heading);
         // "field:words" adds the words after the value ("redirects:visits" reads "5 visits").
-        const meta = (list.dataset.meta || "").split(",").map((entry) => {
+        const detail = (list.dataset.meta || "").split(",").map((entry) => {
           const [name, words] = entry.trim().split(":");
           const value = field(record, name);
           return value && words ? `${value} ${words}` : value;
         }).filter(Boolean).join(" — ");
-        if (meta) {
-          const byline = document.createElement("p");
-          byline.className = "mm-card__byline";
-          byline.textContent = meta;
-          body.append(byline);
-        }
-        const text = list.dataset.text ? field(record, list.dataset.text) : "";
-        if (text) {
-          const description = document.createElement("p");
-          description.className = "mm-card__text";
-          description.textContent = text;
-          body.append(description);
-        }
-        card.append(body);
-        cards.append(card);
-      });
+        const status = list.dataset.cardStatus ? field(record, list.dataset.cardStatus) : "";
+        return {
+          id: String(index), name: field(record, list.dataset.title), href: isWebAddress(address) ? address : "", detail,
+          text: list.dataset.text ? field(record, list.dataset.text) : "",
+          status: status ? { label: status.charAt(0).toUpperCase() + status.slice(1) } : null,
+        };
+      }));
     }
 
     whenShown(list, async () => {
@@ -4696,30 +4914,14 @@
           };
           const entries = [...groups].map(([value, members]) => ({ value, members, ...span(members) }))
             .sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.value.localeCompare(b.value, "en"));
-          entries.slice(0, limit).forEach((entry) => {
-            const card = document.createElement("li");
-            card.className = "app-card mm-card";
-            const body = document.createElement("div");
-            body.className = "mm-card__body";
-            const heading = document.createElement("h3");
-            heading.className = "mm-card__title";
+          cards.innerHTML = window.marinCards(entries.slice(0, limit).map((entry) => {
             const address = (list.dataset.groupLink || "").replace("{value}", encodeURIComponent(entry.value));
-            if (isWebAddress(address)) {
-              const anchor = document.createElement("a");
-              anchor.href = address;
-              anchor.textContent = entry.value;
-              heading.append(anchor);
-            } else {
-              heading.textContent = entry.value;
-            }
-            const byline = document.createElement("p");
-            byline.className = "mm-card__byline";
             const unit = list.dataset.groupNoun || "records";
-            byline.textContent = [`${entry.members.length} ${entry.members.length === 1 ? unit.replace(/s$/, "") : unit}`, entry.text].filter(Boolean).join(" — ");
-            body.append(heading, byline);
-            card.append(body);
-            cards.append(card);
-          });
+            return {
+              id: entry.value, name: entry.value, href: isWebAddress(address) ? address : "",
+              detail: [`${entry.members.length} ${entry.members.length === 1 ? unit.replace(/s$/, "") : unit}`, entry.text].filter(Boolean).join(" — "),
+            };
+          }));
           // A count of everything drawn says nothing a person cannot see; only a cut-off list says how much is left out.
           status.textContent = entries.length > limit ? `Showing ${limit} of ${entries.length} ${noun}.` : "";
           return;

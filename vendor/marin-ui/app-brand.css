@@ -751,31 +751,7 @@ a.app-title-row {
   box-shadow: var(--app-card-shadow, 0 1px 2px rgba(16, 24, 40, 0.06));
 }
 
-/* Secondary card: the same card, quieter. A smaller icon, title and description,
-   for a second-level list (a department among departments, a help item). */
-.app-card--secondary {
-  padding: 0.875rem 1rem;
-}
-
-.app-card--secondary .app-card__icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.app-card--secondary h2,
-.app-card--secondary h3,
-.app-card--secondary h4 {
-  margin-bottom: 0.25rem;
-  font-size: 1.125rem;
-}
-
-.app-card--secondary p {
-  margin-bottom: 0;
-  font-size: 0.875rem;
-}
-
-/* A list of record cards (the results of Marin Mentions, Budget, Pulse, Reach, Census, Jobs and Software): one card
+/* A list of cards: one card
    a row with a gap of 1rem, no bullets. `.search-results-list--2` and `--3` (below) make it columns. */
 .search-results-list {
   display: flex;
@@ -792,86 +768,157 @@ a.app-title-row {
   list-style: none;
 }
 
-/* A record card: a name that opens the page of the thing, then a line or two of text. Three sizes, the same in every app:
-   the name 1.25rem and bold (.mm-card__title), the text 1rem (.mm-card__text), a small line 0.875rem (.mm-card__byline,
-   .mm-card__meta). An app adds only what is its own (a source, a favicon, copy buttons) and never restyles these. */
-.mm-card {
+/* A card of a thing, drawn by marinCard (shared/card.js): its name, which opens its page, then a small line, a description or one or
+   two figures, and its buttons. Three sizes, the same in every app: the name 1.25rem and bold, the text 1rem, the small line
+   0.875rem. An app never writes this markup or restyles it. */
+.app-card[data-card] {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
 }
 
-/* First flex child, ahead of the optional image, so every checkbox sits at the same x-position whether or not its card has an image. */
-.mm-card__select {
+/* A column, so in a row of cards of different heights every card's buttons sit at its bottom. */
+.app-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.app-card__body > marin-actions[context="card"] {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.app-card__select {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   align-self: center;
 }
 
-.mm-card__body {
-  flex: 1 1 auto;
-  min-width: 0;
+/* The target is 24 pixels or more (WCAG 2.5.8). */
+.app-card__select input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
 }
 
-.mm-card__title {
+.app-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
   margin: 0 0 0.25rem;
+}
+
+/* The same size at any heading level: Pico sets each level's own through these properties. */
+.app-card__title {
+  --pico-line-height: 1.3;
+  --pico-color: var(--pico-h3-color);
+  min-width: 0;
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
-.mm-card__text {
+.app-card__detail {
   margin: 0 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-.mm-card__byline,
-.mm-card__meta {
   color: var(--app-muted);
   font-size: 0.875rem;
   font-weight: 400;
 }
 
-.mm-card__byline {
-  margin: 0 0 0.5rem;
+.app-card__text {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
 }
 
-.mm-card__meta {
+.app-card__figures {
+  margin: 0;
+}
+
+.app-card__figures > div {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: 0 0.5rem;
 }
 
-.mm-card__image {
-  flex: 0 0 auto;
-  width: 9rem;
-  height: 9rem;
-  object-fit: cover;
-  border-radius: var(--pico-border-radius);
+.app-card__figures dt,
+.app-card__figures dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
 }
 
+.app-card__figures dt {
+  color: var(--app-muted);
+}
+
+.app-card__choice {
+  margin-top: 0.75rem;
+}
+
+.app-card__choice[hidden] {
+  display: none;
+}
+
+/* Stacked, "centered against the row" no longer applies: line the checkbox up with the top of the card. */
 @media (max-width: 480px) {
-  .mm-card {
+  .app-card[data-card] {
     flex-direction: column;
   }
 
-  /* Stacked, "centered against the row" no longer applies: line the checkbox up with the top of the card. */
-  .mm-card__select {
+  .app-card__select {
     align-self: flex-start;
   }
+}
 
-  /* Take the card's width instead of the widest thing inside it, which would push the card past the screen edge. */
-  .mm-card__body {
-    align-self: stretch;
-  }
+/* The page of one thing, opened from its card: its name, its buttons, its facts, a section for each topic, then its source. */
+.record-page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.75rem;
+}
 
-  .mm-card__image {
-    width: 100%;
-    height: 10rem;
-  }
+.record-page__head > h1 {
+  margin: 0;
+}
+
+.record-page section > h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.5rem;
+}
+
+.record-page__table {
+  overflow-x: auto;
+}
+
+/* A grid: the table keeps its top and left edge and each cell its right and bottom edge. */
+.record-page__table table {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-top: 1px solid var(--app-border);
+  border-left: 1px solid var(--app-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.record-page__table :is(th, td) {
+  border-right: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.record-page__table:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
 }
 
 .app-toolbar {
@@ -935,7 +982,8 @@ a.app-title-row {
   text-decoration: none;
 }
 
-.app-badge {
+.app-badge,
+.app-status:not([data-status]) {
   background: color-mix(in srgb, var(--app-muted) 16%, transparent);
   color: var(--app-text);
 }
@@ -1609,32 +1657,6 @@ mark.search-hit {
 
 .directory-grid[hidden] {
   display: none;
-}
-
-.directory-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.directory-card p {
-  margin-bottom: 0.75rem;
-}
-
-/* A card title takes whatever heading level the page needs, and the card draws it the same: an h2 directly under the
-   page's h1 looks like the h3 used under a section heading. Pico sets each level's size through these properties. */
-.docs-grid > .app-card > h2,
-.directory-grid > .app-card > h2 {
-  --pico-font-size: 1.5rem;
-  --pico-line-height: 1.175;
-  --pico-typography-spacing-top: 2.25rem;
-  --pico-color: var(--pico-h3-color);
-}
-
-.directory-card__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: auto;
 }
 
 /* Search: the shell draws it (<marin-search>), on a home page, on the results page and inside a set of documents. The box, the

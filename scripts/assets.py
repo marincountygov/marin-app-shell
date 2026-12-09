@@ -28,7 +28,7 @@ ICON_NAMES = (
     "minimize", "monitor", "panel-left-open", "panel-right-open",
     "pencil", "phone", "plus", "presentation",
     "printer", "redo-2", "refresh-cw", "rotate-ccw",
-    "rss", "search", "settings", "share",
+    "rss", "scale", "search", "settings", "share",
     "share-2", "signpost", "smartphone", "sticky-note",
     "trash", "undo-2", "upload", "x",
 )
@@ -96,7 +96,7 @@ def read_lock(root: Path = ROOT) -> dict:
 
 def verify_inputs(root: Path = ROOT) -> dict:
     lock = read_lock(root)
-    expected_paths = {"vendor/marin-ui/app-brand.css", "vendor/marin-ui/filter-panel.schema.json", "vendor/marin-ui/home.schema.json", "vendor/marin-ui/search-sources.schema.json", "vendor/pico.min.css", "vendor/icons/lucide/LICENSE"}
+    expected_paths = {"vendor/marin-ui/app-brand.css", "vendor/marin-ui/card.js", "vendor/marin-ui/card.schema.json", "vendor/marin-ui/filter-panel.schema.json", "vendor/marin-ui/home.schema.json", "vendor/marin-ui/search-sources.schema.json", "vendor/pico.min.css", "vendor/icons/lucide/LICENSE"}
     expected_paths.update(f"vendor/icons/lucide/{name}.svg" for name in ICON_NAMES)
     require(set(lock.get("files", {})) == expected_paths, "Unexpected locked UI input inventory")
     for path, meta in lock["files"].items():

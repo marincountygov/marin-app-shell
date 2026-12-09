@@ -750,3 +750,15 @@ html.has-expanded {
     transition: none;
   }
 }
+
+/* The page of a thing (marinRecordPage) prints as its content alone. */
+@media print {
+  .record-page .action-toolbar,
+  body:has(.record-page:not([hidden], :empty)) .mm-page-tabs {
+    display: none !important;
+  }
+}
+
+.record-page[hidden] {
+  display: none;
+}

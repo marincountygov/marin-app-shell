@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0 - 2026-12-08
+- Add `marinCard` and `marinCards`, which draw every card from plain data and decide which parts show, in the browser and (as `card.js`) in an app's Node build. `build-home.py` and the record list draw the same card. Why: each app wrote what is inside its cards, and they had drifted.
+- Add `marinRecordPage`, which draws the page a card opens in one layout and runs its address, title, focus and Back, and Compare, which puts two or three things side by side.
+- `audit-cards.py` lists a card written by hand, an accordion or form control on a card, a name that is not a link, and the old class names. `sweep-apps.py` runs it on every repo.
+- Take Marin UI 2.0.0: the `.mm-card`, `.directory-card` and `.app-card--secondary` styles are gone, the record list no longer takes `data-image`, and its `data-badge` is now `data-card-status`. An app moves its cards in the pull request that installs this release.
+
 ## 2.26.1 - 2026-12-08
 - A home page search lists the app's own results first, as the results page does. MarinOS still puts the best match first. Why: a search for "health" in Marin Docs showed only Marin Pulse results.
 
