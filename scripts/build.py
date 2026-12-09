@@ -75,6 +75,9 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     js = js.replace("__LUCIDE_ICONS__", json.dumps(icon_map, ensure_ascii=True, sort_keys=True))
     require(js.count("/* __MARIN_REPORTS_CORE__ */") == 1, "Expected one report core slot")
     js = js.replace("/* __MARIN_REPORTS_CORE__ */", (root / "src/reports-core.js").read_text().strip())
+    card = (root / "vendor/marin-ui/card.js").read_text()
+    require(js.count("/* __MARIN_CARD__ */") == 1, "Expected one card slot")
+    js = js.replace("/* __MARIN_CARD__ */", card.strip())
     files = {"marinos.css": css.encode(), "marinos.js": js.encode(),
              "README.md": expand((root / "src/DIST_README.md").read_text()).encode(),
              "brand-source.json": (json.dumps(lock, indent=2) + "\n").encode()}
@@ -96,6 +99,8 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["filter-panel.schema.json"] = (root / "vendor/marin-ui/filter-panel.schema.json").read_bytes()  # what an app's filters.json must follow; the audit reads it from beside itself
     files["build-home.py"] = (root / "scripts/build-home.py").read_bytes()  # an app writes its home cards with this, and its check runs it with --check
     files["home.schema.json"] = (root / "vendor/marin-ui/home.schema.json").read_bytes()  # what an app's home.json must follow; build-home.py reads it from beside itself
+    files["card.js"] = card.encode()  # marinCard for an app's Node build; in the browser it is already in marinos.js
+    files["card.schema.json"] = (root / "vendor/marin-ui/card.schema.json").read_bytes()  # what a card may hold
     files["audit-search.py"] = (root / "scripts/audit-search.py").read_bytes()  # an app with a search runs this from vendor/marinos/ in its own check, with --fail
     files["search-sources.schema.json"] = (root / "vendor/marin-ui/search-sources.schema.json").read_bytes()  # what an app's search-sources.json must follow; the audit reads it from beside itself
     for name in ICON_NAMES:

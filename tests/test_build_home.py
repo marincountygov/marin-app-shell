@@ -38,10 +38,18 @@ class BuildHomeTests(unittest.TestCase):
         self.assertEqual(build_home.run(root, check=False), [])
         page = (root / "index.html").read_text()
         self.assertLess(page.index("./places/"), page.index("./people/"))
-        self.assertIn('<h2><a href="./places/">Places &amp; areas</a></h2><p>County places</p>', page)
+        self.assertIn('<h2 class="app-card__title"><a href="./places/">Places &amp; areas</a></h2></div><p class="app-card__text">County places</p>', page)
         self.assertIn('<span class="app-status" data-status="beta">Beta</span>', page)
-        self.assertIn('        <article class="app-card directory-card">', page)
+        self.assertIn('        <article class="app-card" data-card="places">', page)
         self.assertEqual(build_home.run(root, check=True), [])
+
+    @unittest.skipUnless(shutil.which("node"), "Node is not installed")
+    def test_a_home_card_is_the_card_marin_card_draws(self):
+        card = dict(CARD, badge="Beta")
+        record = {"id": card["id"], "name": card["label"], "href": card["href"], "text": card["description"], "icon": card["icon"], "status": {"label": "Beta", "kind": "beta"}}
+        script = f'process.stdout.write(require("./vendor/marin-ui/card.js").marinCards([{json.dumps(record)}], {{ tag: "article", level: 2, icons: true, actions: false }}))'
+        drawn = subprocess.run(["node", "-e", script], cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(build_home.card_html(card, "").strip(), drawn)
 
     def test_a_bad_file_is_listed(self):
         bad = dict(CARD, href="https://example.com/")

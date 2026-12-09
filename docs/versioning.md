@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.0.0 takes Marin UI 2.0.0: `marinCard` draws every card, `marinRecordPage` draws the page a card opens and the comparison, and the `.mm-card`, `.directory-card` and `.app-card--secondary` styles are gone. An app moves its cards to `marinCard` in the pull request that installs it, and runs `build-home.py` again if it has a `home.json`. An app stays on its pinned version until then.
+
 Version 2.26.1 lists an app's own results first in a home page search. An app changes nothing.
 
 Version 2.26.0 takes Marin UI 1.59.0 and adds `<marin-search>`, one search for every app, with `audit-search.py` and `search-sources.schema.json`. The `.home-search` styles are gone. An app with a search moves to `<marin-search>` in the pull request that installs this release ("Search" in `docs/components.md`); other apps change nothing.

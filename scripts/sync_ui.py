@@ -23,6 +23,8 @@ def main() -> None:
     require(re.fullmatch(r"\d+\.\d+\.\d+", version) is not None, "Invalid Marin UI BRAND_VERSION")
     mapping = {"vendor/marin-ui/app-brand.css": "shared/app-brand.css", "vendor/pico.min.css": "vendor/pico.min.css",
                "vendor/icons/lucide/LICENSE": "vendor/icons/lucide/LICENSE",
+               "vendor/marin-ui/card.js": "shared/card.js",
+               "vendor/marin-ui/card.schema.json": "schemas/card.schema.json",
                "vendor/marin-ui/filter-panel.schema.json": "schemas/filter-panel.schema.json",
                "vendor/marin-ui/home.schema.json": "schemas/home.schema.json",
                "vendor/marin-ui/search-sources.schema.json": "schemas/search-sources.schema.json"}

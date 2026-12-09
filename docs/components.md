@@ -247,7 +247,7 @@ An app whose home page is a grid of cards (Marin Pulse, Marin Docs) lists them i
 }
 ```
 
-The page holds the two generated-home lines inside its `.directory-grid`, and `python3 vendor/marinos/build-home.py .` writes the cards between them (an `.app-card.directory-card` each, the icon, an `h2` link and the description, and the badge in `.directory-card__badges`). Never edit the cards in the page. The app's `scripts/check.sh` runs `python3 vendor/marinos/build-home.py . --check`. A home page that lists records the app builds from its own data (Marin OS's apps, Marin Brand's brands) keeps its own generator.
+The page holds the two generated-home lines inside its `.directory-grid`, and `python3 vendor/marinos/build-home.py .` writes the cards between them (the shared card, with its icon and no buttons). Never edit the cards in the page. The app's `scripts/check.sh` runs `python3 vendor/marinos/build-home.py . --check`. A home page that lists records the app builds from its own data (Marin OS's apps, Marin Brand's brands) keeps its own generator.
 
 ```html
 <div class="directory-grid" id="collections">
@@ -255,6 +255,70 @@ The page holds the two generated-home lines inside its `.directory-grid`, and `p
   <!-- END generated home -->
 </div>
 ```
+
+## Cards
+
+`marinCard(record, options)` returns the HTML of one card and `marinCards(records, options)` of a whole list (App Shell 3.0.0). In the browser they are in `marinos.js`. In a Node build, `require("./vendor/marinos/card.js")`. What a record may hold is `vendor/marinos/card.schema.json`; which parts show, and when, is "Cards" in Marin UI's `docs/components.md`.
+
+```js
+list.innerHTML = marinCards(jobs.map((job) => ({
+  id: job.code,
+  name: job.title,
+  href: `?job=${encodeURIComponent(job.code)}`,
+  detail: `Class code ${job.code}`,
+  figures: [["Yearly pay", job.pay]],
+})), { compare: true });
+```
+
+| Option | What it does |
+|---|---|
+| `icons` | Leave it out for a list of results: icons show when every record has one and the records are of more than one `kind`. `true` for cards that are ways into a section. `false` for none. |
+| `compare` | `true` when the page has Compare (below). |
+| `level` | The heading level of the names. Default 3. |
+| `tag` | The element. Default `li`; `article` outside a list. |
+| `actions` | `false` for a home page's cards, which have no buttons. |
+
+A list that `<marin-sort>` sorts by itself gives each record `sort: { name, value, date }`. A long list draws a batch at a time: pass `marinCards` one batch and add its HTML with `insertAdjacentHTML`, with `compare` set from the whole list. An app never writes the markup, and `audit-cards.py` lists it when one does.
+
+## The page of a thing
+
+`marinRecordPage` draws the page a card opens in place of its list, in the one layout ("The page of a thing" in Marin UI's `docs/components.md`), and runs the address, the title, the one H1, focus and Back. Call it once, after the data has loaded and the list is drawn.
+
+```html
+<div id="jobs">…the filter column, toolbar and list…</div>
+<div id="job" hidden></div>
+```
+
+```js
+marinRecordPage({
+  list: "#jobs", page: "#job", param: "job", noun: ["job class", "job classes"],
+  find: (id) => jobs.find((job) => job.code === id),
+  draw: (job) => ({
+    name: job.title,
+    facts: [["Class code", job.code], ["Hours", job.hours]],
+    sections: [{ heading: "Pay steps", table: { head: ["Step", "Hourly", "Yearly"], rows: job.steps } }],
+    source: { text: "County of Marin open data", href: "https://data.marincounty.gov/" },
+  }),
+  compare: { name: (job) => job.title, fields: [["Class code", (job) => job.code], ["Yearly pay", (job) => job.pay]] },
+});
+```
+
+| `draw` returns | What it is |
+|---|---|
+| `name` | Required. The H1 and the tab's title. |
+| `status` | `{ label, kind }`, beside the name. |
+| `facts` | `[label, value]` pairs. One with no value is left out. |
+| `sections` | Each `{ heading, table: { head, rows } }` or `{ heading, content }`. The first cell of a row is its heading. |
+| `related` | `{ heading, cards }`, the records `marinCards` takes. |
+| `source` | Last on the page. |
+| `fileName`, `formats`, `copy`, `download` | For the page's `<marin-actions>`, as in "Action buttons". |
+
+A value is words, an element, `{ text, href }` for a link, or a list of these. Words are never read as HTML.
+
+- **Links.** Any link to this page with `?job=` in it opens the thing in place. A new tab still works.
+- **Ids** come from the source and never change. Not a row's number. An id has no comma in it.
+- **Compare** shows when `compare.fields` has two or more and the cards are drawn with `compare: true`. The picks last until the page is left; the comparison's address (`?compare=0012,0345`) keeps them.
+- **The event** `marin-record-page` bubbles from the page when it opens or closes, with `detail: { id, compare }`; `id` is `null` on the list.
 
 ## Loading messages
 
@@ -289,7 +353,7 @@ Name the panel with its visible heading, not a hidden label: put `<div class="se
 
 ## Action buttons
 
-Every Copy, Download, Share, Bookmark, Print, RSS and Expand button is drawn by `<marin-actions>` (App Shell 2.21.0 and later). The app says what it wants and what it acts on; the shell draws the buttons, menus, words, messages, spacing and keyboard behavior. Do not write these buttons by hand. The rules (where each group goes and what it shows) are "Action buttons" in Marin UI's `docs/components.md` and `marin-digital-standards/product-design/interaction-design.md`.
+Every Compare, Copy, Download, Share, Bookmark, Print, RSS and Expand button is drawn by `<marin-actions>` (App Shell 2.21.0 and later). The app says what it wants and what it acts on; the shell draws the buttons, menus, words, messages, spacing and keyboard behavior. Do not write these buttons by hand. The rules (where each group goes and what it shows) are "Action buttons" in Marin UI's `docs/components.md` and `marin-digital-standards/product-design/interaction-design.md`.
 
 ```html
 <h1>Road maintenance</h1>
@@ -301,7 +365,7 @@ Every Copy, Download, Share, Bookmark, Print, RSS and Expand button is drawn by 
 </div>
 ```
 
-**The order is always** Copy, Download, Share, Bookmark, Print, RSS, Expand, whatever order `actions` lists them in.
+**The order is always** Compare, Copy, Download, Share, Bookmark, Print, RSS, Expand, whatever order `actions` lists them in.
 
 | Attribute | What it does |
 |---|---|
@@ -313,6 +377,7 @@ Every Copy, Download, Share, Bookmark, Print, RSS and Expand button is drawn by 
 | `feed` | The address of an RSS feed. Shows RSS. |
 | `item` | The name of the thing a card or section acts on. It goes into every button's name ("Copy Road maintenance, choose a format") and every message ("Link to Road maintenance copied."), and the group is named "Actions for Road maintenance". |
 | `url`, `share-title` | What Share sends: the address (default: this page's, or for a section, this page's with the section's id) and the email subject (default: `item`, then the page title). |
+| `file` | The address of a file. Download is then a link to it. `marinCard` sets it. |
 | `file-name` | The name of downloaded files, without the extension (default: from `item` or the H1). |
 | `label` | The group's name for screen readers, when the default does not say enough. |
 | `skip` | A selector for parts of `for` to leave out of Copy and Download, as `data-formats-skip` does. |
@@ -325,7 +390,7 @@ Every Copy, Download, Share, Bookmark, Print, RSS and Expand button is drawn by 
 |---|---|---|---|
 | page | Copy, Download, Share, Bookmark, Print, RSS, Expand | Text, HTML, Markdown | Text, HTML, Markdown |
 | results | Copy, Download, Share, Bookmark, RSS, Expand | Text, HTML, Markdown | CSV, JSON |
-| card | Copy, Share | Text, HTML, Markdown | none |
+| card | Copy, Download (with `file`), Share; Compare when asked for and the page has it | Text, HTML, Markdown | the file |
 | table | Copy, Download, Expand | Text (tab-separated), HTML, Markdown | CSV, JSON |
 | chart | Copy, Download, Expand | Image, Text | PNG, SVG, CSV |
 | image | Copy, Download, Expand | Image | Original file |
@@ -589,14 +654,14 @@ Until `<marin-app-header>` is drawn, what follows it is hidden, so nothing is pa
 
 ## Record list
 
-A `[data-record-list]` element loads a JSON file and draws the records that match as the result cards the apps use (`ul.search-results-list` of `li.app-card.mm-card`), available from App Shell 1.24.0. It lets one app's records appear on another app's page without a copy of that app's code. It loads the first time it becomes visible, using the same `hidden` check as the Updates feed, so it works inside a tab section. Key numbers and charts (below) load the same way, and a file used by several of them on one page is fetched once.
+A `[data-record-list]` element loads a JSON file and draws the records that match as the result cards the apps use (see "Cards"), available from App Shell 1.24.0. It lets one app's records appear on another app's page without a copy of that app's code. It loads the first time it becomes visible, using the same `hidden` check as the Updates feed, so it works inside a tab section. Key numbers and charts (below) load the same way, and a file used by several of them on one page is fetched once.
 
 ```html
 <section id="reach" data-tab-section="reach" hidden>
   <div data-record-list data-app-name="Reach" data-noun="engagements"
        data-src="https://marincountygov.github.io/marin-reach/data/engagements.json" data-records="records"
        data-match="agencies" data-value="Community Development Agency"
-       data-title="eventName" data-meta="date,location" data-badge="status" data-text="project" data-sort="date"></div>
+       data-title="eventName" data-meta="date,location" data-card-status="status" data-text="project" data-sort="date"></div>
 </section>
 ```
 
@@ -612,8 +677,7 @@ A `[data-record-list]` element loads a JSON file and draws the records that matc
 | `data-meta` | Comma-separated fields shown under the heading, joined by a dash. `field:words` adds words after the value (`redirects:visits` reads "5 visits"). |
 | `data-hidden-path`, `data-hidden-text` | A flag that, when true, withholds the list and shows the text instead, for a service that hides small counts. |
 | `data-text` | A field shown as a short description under that line. |
-| `data-image` | A field holding an http or https address of a picture, shown beside the text. |
-| `data-badge` | A field shown as a badge above the heading. |
+| `data-card-status` | A field shown as the card's status. |
 | `data-sort`, `data-sort-order` | Sort field, and `desc` (default) or `asc`. |
 | `data-limit` | Most cards drawn. Default 24; the status line says how many were left out. |
 | `data-empty-text` | Said instead of "No … found." when nothing is left to draw. Use it when a filter (`data-match`, `data-exclude`) can leave a list empty for a reason a person cannot see. |
@@ -623,7 +687,7 @@ A `[data-record-list]` element loads a JSON file and draws the records that matc
 | `data-timeframe` | The date field. The status line then says how far back the records go, from the oldest: "(last week)", "(last month)", "(last 3 months)" or "(since Jan 5, 2026)". |
 | `data-app-name`, `data-noun` | Words for the status lines: "Loading Reach…", "2 engagements.", "No engagements found.", "Reach could not be loaded right now." |
 
-Field names can be dot paths. Values are always set as text, never as HTML. A `YYYY-MM-DD` value is shown as a long date, and a full date and time as the short form the console shows ("Nov 2, 4:12 PM", Pacific time). The card styles (`.mm-card`, `.search-results-list`) are the apps' own; a page that uses the component needs them in its stylesheet. Tested by `tests/browser_record_list.py`.
+Field names can be dot paths. Values are always set as text, never as HTML. A `YYYY-MM-DD` value is shown as a long date, and a full date and time as the short form the console shows ("Nov 2, 4:12 PM", Pacific time). `marinCard` draws the cards. Tested by `tests/browser_record_list.py`.
 
 ## Key numbers
 
