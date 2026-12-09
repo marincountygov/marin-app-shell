@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run this release's footer, header, links, action buttons, cards and steps audits against every repo checked out next to this one, before a change starts.
+"""Run this release's footer, header, links, action buttons, results line, cards and steps audits against every repo checked out next to this one, before a change starts.
 
     python3 scripts/sweep-apps.py            # list every problem, grouped by repo
     python3 scripts/sweep-apps.py --fail     # exit 1 when anything is listed
@@ -8,7 +8,8 @@ A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Mar
 `audit-footer.py`, `audit-header.py`, `audit-links.py` and `audit-actions.py` (not the copy the app has installed, which may be older), and checks that the
 repo's own `scripts/check.sh` runs them, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
-`audit-cards.py`, `audit-search.py` and `audit-steps.py`, and one whose own pages use the steps layout (`nav[data-steps]`) must run it from `scripts/check.sh`. A page description (the
+`audit-cards.py`, `audit-search.py`, `audit-results.py` and `audit-steps.py`; one whose own pages use the steps layout (`nav[data-steps]`) must run
+`audit-steps.py` from `scripts/check.sh`, and one with a list of results (a filter column or `<marin-results>`) must run `audit-results.py`. A page description (the
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
 pinned `playwright==` version, with no setup-python `cache: pip`; one that still runs `playwright install --with-deps` is listed. The output is the whole to-do list for a
@@ -28,6 +29,17 @@ LEDE_LINK = re.compile(r'<p class="[^"]*\blede\b[^"]*"[^>]*>(?:(?!</p>).)*?<a\s'
 PLAYWRIGHT_IMAGE = re.compile(r"mcr\.microsoft\.com/playwright/python:v(\d+\.\d+\.\d+)")
 PLAYWRIGHT_PIN = re.compile(r"^\s*playwright==(\d+\.\d+\.\d+)", re.M)
 SKIP_DIRS = {"vendor", "node_modules", ".git", "tests", "archive", "dist", "build"}
+
+
+def has_results(repo: Path) -> bool:
+    """The repo's own pages (not tests or vendored copies) have a list of results: a filter column or <marin-results>."""
+    for page in repo.rglob("*.html"):
+        if SKIP_DIRS & set(page.relative_to(repo).parts[:-1]):
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        if "data-filter-column=" in text or "<marin-results" in text:
+            return True
+    return False
 
 
 def uses_steps(repo: Path) -> bool:
@@ -120,6 +132,12 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
             problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
         if check_text and "audit-search.py" not in check_text and (repo / "search-sources.json").is_file():
             problems.append("scripts/check.sh does not run vendor/marinos/audit-search.py (the app has a search)")
+        # A line above a list of results the app writes by itself. Marin UI keeps its own copy of the shell for its tests.
+        if not (repo / "BRAND_VERSION").is_file():
+            result = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit-results.py"), str(repo)], capture_output=True, text=True)
+            problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
+        if check_text and "audit-results.py" not in check_text and has_results(repo):
+            problems.append("scripts/check.sh does not run vendor/marinos/audit-results.py (the app has a list of results)")
         if (repo / "home.json").is_file():
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "build-home.py"), str(repo), "--check"], capture_output=True, text=True)
             problems += [line for line in result.stdout.splitlines() if result.returncode]

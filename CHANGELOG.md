@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.6.0 - 2026-12-09
+- `<marin-results>` draws the line above a list of results: "Last updated" when the app gives a time, then the count and the choices that narrow it (`24 results / District 1`). Why: four apps carried their own copy of the line, three wrote their own words, and each named its count differently.
+- The count always says "results". The choices come from the filter column's own labels and defaults, so an app passes only the count.
+- Screen readers hear "24 results, filtered by Subjects: District 1." The slashes are not read, and "Last updated" is not said on every change.
+- A list's Copy starts with its results line, so a pasted list says what it holds. Download is unchanged. An app that copies fewer items gives `count`.
+- The search page uses the same line: `18 results / “health”`, said after a pause in typing.
+- `audit-results.py` lists an app's own results line, its styles, words passed to `setResults` and a hand-written "Last updated:" line. `sweep-apps.py` runs it on every repo.
+
 ## 3.5.0 - 2026-12-09
 - Copy offers Markdown on a chart, a map and an event, and JSON on a list, a table, a chart and a map. Why: each kind of thing had its own short list, so Markdown and JSON were missing in places.
 - A chart downloads JSON as well as PNG, SVG and CSV. Its CSV, JSON and Markdown come from the chart's own data when it is a Chart.js chart, so an app no longer writes them. Pressed before the chart is drawn, the group says so.

@@ -76,7 +76,8 @@ def serve(route):
 
 
 def line(page, words, scope="marin-search"):
-    page.wait_for_function("([s, w]) => document.querySelector(s + ' .mm-results-summary')?.innerText.trim() === w", arg=[scope, words], timeout=5000)
+    # The line as it reads on screen: <marin-results> keeps the words a screen reader hears beside it out of lineText().
+    page.wait_for_function("([s, w]) => { const r = document.querySelector(s + ' marin-results'); return r && !r.hidden && (r.lineText() || r.querySelector('.results-line').innerText.trim()) === w; }", arg=[scope, words], timeout=5000)
 
 
 def texts(page, selector):
@@ -103,23 +104,23 @@ def home(page):
     require(page.locator("main marin-actions").count() == 0, "A home page has no action buttons")
     require(page.locator("#cards").is_visible(), "The cards show")
     box.fill("health")
-    line(page, "18 results / matching “health”")
+    line(page, "18 results / “health”")
     require(page.locator("#cards").is_hidden() and len(links(page)) == 8, "The best 8 replace the cards")
     require(all(one.startswith(f"{APP}rules/") for one in links(page)), f"This app's own results come first: {links(page)}")
     all_link = page.locator(".app-search__more a")
     require(all_link.inner_text() == "All 18 results" and all_link.get_attribute("href") == f"{APP}search.html?q=health", "A link to every result")
-    page.wait_for_function("document.querySelector('marin-search [role=status]').textContent === '18 results, matching “health”'")
+    page.wait_for_function("document.querySelector('marin-search [role=status]').textContent === '18 results, filtered by Search: “health”.'")
     box.press("ArrowDown")
     require(page.evaluate("document.activeElement.matches('a[data-search-result]')"), "Down moves to the first result")
     page.keyboard.press("ArrowUp")
     require(page.evaluate("document.activeElement.id") == "marin-search-input", "Up goes back to the box")
     box.fill("hhs")
-    line(page, "1 result / matching “hhs”")
+    line(page, "1 result / “hhs”")
     require(texts(page, ".app-search__what") == ["Marin Pulse · Department"], f"A result says its app and what it is: {texts(page, '.app-search__what')}")
     box.press("Escape")
     require(box.input_value() == "" and page.locator("#cards").is_visible() and not links(page), "Escape clears the box and brings the cards back")
     box.fill("zzzz")
-    line(page, "0 results / matching “zzzz”")
+    line(page, "0 results / “zzzz”")
     require(page.locator("#cards").is_visible(), "With no match the cards stay")
     box.fill("health")
     box.press("Enter")
@@ -129,17 +130,17 @@ def home(page):
     # Another app's results follow this app's; in MarinOS the best match comes first.
     page.goto(APP)
     box.fill("county")
-    line(page, "2 results / matching “county”")
+    line(page, "2 results / “county”")
     require(all("/pulse/" in one for one in links(page)), "Another app's results show when this app has none")
     page.goto(f"{APP}all-home.html")
     box.fill("novato")
-    line(page, "252 results / matching “novato”")
+    line(page, "252 results / “novato”")
     require(links(page)[0] == f"{ORIGIN}/census/?place=novato", f"MarinOS: the best match first: {links(page)[:2]}")
 
 
 def results(page):
     page.goto(f"{APP}search.html?q=health")
-    line(page, "18 results / matching “health”")
+    line(page, "18 results / “health”")
     require(page.title() == "health | Search | Marin Docs", f"The tab title has the search: {page.title()}")
     require(page.locator("main marin-actions").count() == 1 and texts(page, "main marin-actions button") is not None, "One group of action buttons")
     require(page.eval_on_selector_all("main marin-actions [data-marin-action]", "els => els.map(e => e.dataset.marinAction)") == ["share", "bookmark", "print"], "Share, Bookmark and Print")
@@ -161,18 +162,18 @@ def results(page):
     # The address: typing keeps it, and Back returns to the last search that was sent.
     box = page.locator("#marin-search-input")
     box.fill("hhs")
-    line(page, "1 result / matching “hhs”")
+    line(page, "1 result / “hhs”")
     require(page.url == f"{APP}search.html?q=hhs", f"The address holds the search: {page.url}")
     page.go_back()
-    line(page, "18 results / matching “health”")
+    line(page, "18 results / “health”")
     require(box.input_value() == "health", "Back brings the search back")
-    for query, words in (("100", "1 result / matching “100”"), ("HÉALTH human", "3 results / matching “HÉALTH human”"), ("ealth", "0 results / matching “ealth”")):
+    for query, words in (("100", "1 result / “100”"), ("HÉALTH human", "3 results / “HÉALTH human”"), ("ealth", "0 results / “ealth”")):
         box.fill(query)
         line(page, words)
     require(page.locator("marin-search a[href='https://example.test/docs/']").inner_text() == "Marin Docs home page", "No match: a link to the home page")
     page.set_viewport_size({"width": 320, "height": 700})
     box.fill("health")
-    line(page, "18 results / matching “health”")
+    line(page, "18 results / “health”")
     require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "No sideways scroll at 320 px")
     page.set_viewport_size({"width": 1100, "height": 800})
     # The words are marked on the page a result opens.
@@ -180,10 +181,10 @@ def results(page):
     page.wait_for_selector("mark.search-hit")
     # One app: its kinds are the headings. MarinOS: each app by name, the best match first, hidden apps left out, long groups in batches.
     page.goto(f"{APP}one.html?q=health")
-    line(page, "3 results / matching “health”")
+    line(page, "3 results / “health”")
     require(sorted(texts(page, ".app-search__group h2")) == ["Organizations (2)", "Programs (1)"], f"One app: kinds: {texts(page, '.app-search__group h2')}")
     page.goto(f"{APP}all.html?q=novato")
-    line(page, "252 results / matching “novato”")
+    line(page, "252 results / “novato”")
     require(texts(page, ".app-search__group h2") == ["Marin Census (251)", "MarinOS (1)"], f"MarinOS: {texts(page, '.app-search__group h2')}")
     require(page.locator(".app-status[data-status=beta]").inner_text() == "Beta", "An app shows its status")
     button = page.locator(".app-search__group button")
@@ -196,17 +197,17 @@ def results(page):
 def failures(page):
     blocked.add("/docs/county.json")
     page.goto(f"{APP}search.html?q=health")
-    line(page, "15 results / matching “health”")
+    line(page, "15 results / “health”")
     require("Some results could not load." in page.locator("marin-search").inner_text(), "One list failed: it says so")
     blocked.clear()
     page.click("text=Try again")
-    line(page, "18 results / matching “health”")
+    line(page, "18 results / “health”")
     blocked.add("/docs/search-sources.json")
     page.goto(f"{APP}search.html?q=health")
     line(page, "Search could not load.")
     blocked.clear()
     page.click("text=Try again")
-    line(page, "18 results / matching “health”")
+    line(page, "18 results / “health”")
 
 
 def document_set(page):
@@ -215,7 +216,7 @@ def document_set(page):
         scope = f"marin-search[mode={mode}]"
         box = page.locator(f"{scope} input")
         box.fill("safety")
-        line(page, "15 results / matching “safety”", scope)
+        line(page, "15 results / “safety”", scope)
         require(page.locator(covered).is_hidden(), f"{mode}: the results replace what they cover")
         require((page.locator(f"{scope} .search-snippet").count() > 0) == (mode == "set"), f"{mode}: text only where there is room")
         require(links(page, scope)[0] == f"{APP}set/r1.html", "A result opens from the set's own folder")

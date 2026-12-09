@@ -396,6 +396,54 @@ def results_and_errors(page, base):
     require(page.locator("[data-filter-column] .app-alert").count() == 0, "Retry draws the column and clears the message")
 
 
+def results_line(page, base):
+    """<marin-results>: the count from setResults, the narrowing choices from the column, words for a screen reader,
+    and the line at the top of a list's Copy."""
+    page.goto(base + "tests/fixtures/results-line.html")
+    page.wait_for_selector("#items-filter-panel .search-input-field", state="attached")
+    line = "document.querySelector('marin-results')"
+    require(page.inner_text("marin-results .results-updated").startswith("Last updated: Dec 9"), "Last updated shows the app's time")
+    require(page.get_attribute("marin-results time", "datetime") == "2026-12-09T19:28:00.000Z", "The time is a <time>")
+    require(page.locator("marin-results .results-updated[role], marin-results .results-updated[aria-live]").count() == 0, "Last updated is not said on every change")
+    page.evaluate("window.__count = 24; document.querySelector('[data-filter-column]').setResults(24)")
+    page.wait_for_function(f"{line}.lineText() === '24 results'")
+    page.wait_for_function(f"{line}.querySelector('[role=status]').textContent === '24 results.'")
+    # A choice on by default narrows nothing; one the person picks does, in the column's order, the search last.
+    page.evaluate("document.querySelector('#items-filter-panel input[type=checkbox][value=open]').click()")
+    page.evaluate("const box = document.getElementById('item-search'); box.value = 'road'; box.dispatchEvent(new Event('search'))")
+    page.wait_for_function(f"{line}.lineText() === '24 results / Open / \u201croad\u201d'")
+    page.wait_for_function(f"{line}.querySelector('[role=status]').textContent === '24 results, filtered by Statuses: Open, Search: \u201croad\u201d.'")
+    require(page.locator("marin-results .results-slash[aria-hidden=true]").count() == 2, "The slashes are not read")
+    require(page.evaluate("getComputedStyle(document.querySelector('marin-results .results-count')).fontWeight") == "400", "Nothing is bold")
+    require(page.evaluate("getComputedStyle(document.querySelector('marin-results .results-filter')).fontStyle") == "normal", "Nothing is italic")
+    require(page.locator("marin-results button, marin-results a").count() == 0, "No Clear or Reset in the line")
+    # Every choice of a checkbox group checked narrows nothing either.
+    page.evaluate("document.querySelector('#items-filter-panel input[type=checkbox][value=closed]').click()")
+    page.wait_for_function(f"{line}.lineText() === '24 results / \u201croad\u201d'")
+    # Copy starts with the line; an app copying fewer gives its own count.
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.click("#list-actions .menu-toggle")
+    page.click("#list-actions [data-format=markdown]")
+    page.wait_for_function("navigator.clipboard.readText().then((t) => t.length > 0)")
+    copied = page.evaluate("navigator.clipboard.readText()")
+    require(copied.startswith("24 results / \u201croad\u201d\n\n"), f"Copy starts with the results line: {copied!r}")
+    page.evaluate("window.marinActions(document.getElementById('list-actions'), { count: () => 1 })")
+    page.click("#list-actions .menu-toggle")
+    page.click("#list-actions [data-format=markdown]")
+    page.wait_for_function("navigator.clipboard.readText().then((t) => t.startsWith('1 result / '))")
+    # Reset leads with "Filters reset." for the ear only.
+    page.evaluate("document.querySelector('[data-filter-column]').reset()")
+    page.wait_for_function(f"{line}.querySelector('[role=status]').textContent === 'Filters reset. 24 results.'")
+    require(page.evaluate(f"{line}.lineText()") == "24 results", "The line reads only the count after Reset")
+    # Before the first count: the app's loading message, or the first batch while the rest loads.
+    page.evaluate("const r = document.createElement('marin-results'); r.id = 'fresh'; document.querySelector('.search-results').append(r)")
+    require(page.inner_text("#fresh .results-line").startswith("Loading "), "Loading message before a count")
+    page.evaluate("const r = document.getElementById('fresh'); r.setAttribute('shown', '100'); r.setAttribute('total', '1455')")
+    require(page.inner_text("#fresh .results-line") == "Showing 100 of 1,455 results. Loading the rest\u2026", "First batch words")
+    page.evaluate("document.getElementById('fresh').show(1)")
+    require(page.inner_text("#fresh .results-line") == "1 result" and not page.get_attribute("#fresh", "shown"), "The count replaces the first-batch words")
+
+
 def focus_not_obscured(page, base):
     load(page, base)
     page.click("#department-summary")
@@ -497,6 +545,15 @@ def axe(page, base, scheme):
     page.unroute("**/filters/valid-column.json")
     EXPECTING_ERRORS["on"] = False
     require(not found, f"axe-core with the load error ({scheme}): {found}")
+    # The results line with a count and narrowing choices (its contrast in this color scheme too).
+    page.goto(base + "tests/fixtures/results-line.html")
+    page.wait_for_selector("#items-filter-panel .search-input-field", state="attached")
+    page.evaluate("document.querySelector('#items-filter-panel input[type=checkbox][value=open]').click()")
+    page.wait_for_function("document.querySelector('marin-results').lineText() !== ''")
+    page.add_script_tag(path=AXE)
+    result = page.evaluate("axe.run(document.querySelector('marin-results'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })")
+    found = [f"{v['id']}: {v['help']}" for v in result["violations"]]
+    require(not found, f"axe-core on the results line ({scheme}): {found}")
 
 
 def main():
@@ -512,7 +569,7 @@ def main():
                 page = context.new_page()
                 page.on("pageerror", lambda e: problems.append(str(e)))
                 page.on("console", lambda m: problems.append(m.text) if m.type == "error" and not EXPECTING_ERRORS["on"] else None)
-                for check in (drawn, group_types, hierarchy, app_options, small_columns, date_params, late_column, matching, results_and_errors, behaves, focus_not_obscured, sizes):
+                for check in (drawn, group_types, hierarchy, app_options, small_columns, date_params, late_column, matching, results_and_errors, results_line, behaves, focus_not_obscured, sizes):
                     check(page, base)
                 axe(page, base, scheme)
                 context.close()
