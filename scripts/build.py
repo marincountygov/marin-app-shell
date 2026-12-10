@@ -104,6 +104,7 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["description.js"] = (root / "src/description.js").read_bytes()  # metaDescription for an app's Node build: a record page's meta from its data
     files["audit-descriptions.py"] = (root / "scripts/audit-descriptions.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["card.schema.json"] = (root / "vendor/marin-ui/card.schema.json").read_bytes()  # what a card may hold
+    files["audit-pr-text.py"] = (root / "scripts/audit-pr-text.py").read_bytes()  # an app's pr-text.yml workflow runs this from vendor/marinos/ on every pull request, with --fail
     files["audit-search.py"] = (root / "scripts/audit-search.py").read_bytes()  # an app with a search runs this from vendor/marinos/ in its own check, with --fail
     files["search-sources.schema.json"] = (root / "vendor/marin-ui/search-sources.schema.json").read_bytes()  # what an app's search-sources.json must follow; the audit reads it from beside itself
     for name in ICON_NAMES:

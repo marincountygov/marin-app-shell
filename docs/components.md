@@ -176,6 +176,14 @@ License ids are shown as the names in `tech.json`'s `licenseNames` (for example 
 
 Apps do not provide the data. `marin-os` generates it with `scripts/tech.js` and its "Update tech data" workflow.
 
+### Updates
+
+The Updates section lists the app's merged pull requests, newest first: the title links to the pull request, then the date it merged and its list of updates. It shows 10, and a "Show more (10 of N left)" button adds 10 at a time, up to 100. It loads with one request to the GitHub API the first time the section opens.
+
+The list comes from the pull request body: the points under `## Updates`, or else the body's own bullets (never the template's checkboxes), or else the sentences before its first heading. A title GitHub cut at 72 characters is joined again with the rest it moved into the body. Robot commits pushed straight to the main branch are not pull requests, so they are not listed. `window.marinUpdatePoints(title, body)` gives the title and points the card shows.
+
+The words follow `marin-digital-standards/content-design/release-notes.md`. Each app's `.github/workflows/pr-text.yml` runs `vendor/marinos/audit-pr-text.py` on every pull request: it shows a failure, but does not block the merge.
+
 ### Updates introduction
 
 ```html

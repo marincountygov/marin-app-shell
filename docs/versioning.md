@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.8.0 changes the Updates section to list merged pull requests, 10 at a time up to 100, and adds `audit-pr-text.py`. An app adds `.github/workflows/pr-text.yml` and the `## Updates` pull request template from the app template. Nothing else on the page changes.
+
 Version 3.7.0 adds `audit-descriptions.py` and `description.js`. An app adds `project.description` to `marin.yml`, runs `audit-descriptions.py . --fix`, fixes what the audit lists and runs it with `--fail` in its `scripts/check.sh`. Nothing on the page changes until then.
 
 Version 3.6.0 adds `<marin-results>`, the line above a list of results: "Last updated", the count (always "results") and the choices that narrow it, all from the filter column, with words for screen readers. A list's Copy starts with that line. The search page uses it too. An app with a list puts `<marin-results>` in place of its own count line, calls `setResults(count)` with the count only, deletes its `results-line.js`, its styles and its "Last updated" line, and runs `audit-results.py` in its `scripts/check.sh`. A page with `data-filter-results` and no `<marin-results>` keeps working as before.

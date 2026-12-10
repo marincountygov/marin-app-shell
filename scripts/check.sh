@@ -65,6 +65,8 @@ python3 "$ROOT_DIR/tests/test_audit_search.py"
 python3 "$ROOT_DIR/tests/test_sweep_apps.py"
 python3 "$ROOT_DIR/tests/test_build_home.py"
 python3 "$ROOT_DIR/tests/test_audit_descriptions.py"
+python3 "$ROOT_DIR/tests/test_audit_pr_text.py"
+python3 "$ROOT_DIR/tests/test_rewrite_pr_text.py"
 python3 "$ROOT_DIR/scripts/audit-descriptions.py" "$ROOT_DIR" --fail
 # Release notes live in CHANGELOG.md only; a version list in the README drifts.
 if grep -q "^## Version " "$ROOT_DIR/README.md"; then printf 'ERROR: README.md has a "## Version" section; release notes belong in CHANGELOG.md\n' >&2; exit 1; fi
