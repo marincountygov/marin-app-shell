@@ -167,11 +167,13 @@ def updates_check(page: Page) -> None:
       marinUpdatePoints("fix: tidy the list", "The list is shorter. It loads faster.\\n\\n## Summary\\n\\nDescribe the change.\\n\\n- [ ] Keyboard tested."),
       marinUpdatePoints("Add search", "- Search finds `jobs`\\n  and courses.\\n- See [the guide](https://example.test).\\n\\nCo-Authored-By: Someone"),
       marinUpdatePoints("Add search", "Describe the change.\\n\\n- [ ] Checked."),
+      marinUpdatePoints("Add search", "- One <!-- hidden --> point.\\n- Two <!-- never closed\\n- Three"),
     ]""")
     require(parsed[0] == {"title": "Charts copy their data too, and a report copies as Text.", "points": []}, f"A cut-off title is not joined: {parsed[0]}")
     require(parsed[1] == {"title": "Tidy the list", "points": ["The list is shorter.", "It loads faster."]}, f"Prose or the prefix is wrong: {parsed[1]}")
     require(parsed[2] == {"title": "Add search", "points": ["Search finds jobs and courses.", "See the guide."]}, f"Bullets are wrong: {parsed[2]}")
     require(parsed[3]["points"] == [], f"The template shows as an update: {parsed[3]}")
+    require(parsed[4]["points"] == ["One point.", "Two"], f"HTML comments are not removed: {parsed[4]}")
 
 
 def header_parity(page: Page, fonts: dict[str, Path]) -> None:

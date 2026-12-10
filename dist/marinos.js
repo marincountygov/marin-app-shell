@@ -5189,12 +5189,29 @@
   }
 
   /**
+   * The text outside HTML comments, found by position rather than a pattern, so no "<!--" is left behind. An unclosed
+   * comment hides the rest, as it does on GitHub. The points are always escaped before they are drawn.
+   */
+  function withoutComments(text) {
+    let kept = "";
+    let at = 0;
+    for (;;) {
+      const open = text.indexOf("<!--", at);
+      if (open < 0) return kept + text.slice(at);
+      kept += text.slice(at, open);
+      const close = text.indexOf("-->", open + 4);
+      if (close < 0) return kept;
+      at = close + 3;
+    }
+  }
+
+  /**
    * The title and the points of one pull request. The points are, in this order: the bullets under "## Updates"; the
    * body's own top-level bullets (never the template's checkboxes); the sentences before the first heading.
    */
   function marinUpdatePoints(rawTitle, rawBody) {
     let title = String(rawTitle ?? "").trim();
-    let body = String(rawBody ?? "").replace(/\r\n?/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
+    let body = withoutComments(String(rawBody ?? "").replace(/\r\n?/g, "\n"));
     // GitHub cuts a long title at 72 characters with "…" and starts the body with "…" and the rest: join them again.
     if (CUT_OFF.test(title) && /^\s*(…|\.\.\.)/.test(body)) {
       const [first, ...rest] = body.trimStart().split("\n");
