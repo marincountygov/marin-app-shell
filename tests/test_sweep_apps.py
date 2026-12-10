@@ -13,7 +13,7 @@ SPEC.loader.exec_module(sweep_apps)
 
 MANIFEST = "schema: 1\nproject:\n  name: A\n  description: Find County things\n"
 GOOD = ('<html><head><title>A | Marin County</title><meta name="description" content="Find County things"></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header><marin-actions></marin-actions>'
-        '<main></main><marin-app-info app-name="A"></marin-app-info><marin-app-footer app-name="A"></marin-app-footer></body></html>')
+        '<main></main><marin-app-info app-name="A" sections="about security"></marin-app-info><marin-app-footer app-name="A"></marin-app-footer></body></html>')
 CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\npython3 vendor/marinos/audit-actions.py . --fail\npython3 vendor/marinos/audit-descriptions.py . --fail\npython3 vendor/marinos/audit-cards.py . --fail\n'
 
 
@@ -35,6 +35,18 @@ class SweepTests(unittest.TestCase):
         # The header, links, actions and descriptions lines are missing from check.sh, and the CSS names the retired tag.
         self.assertEqual(len(found["a"]), 6)
 
+
+    def test_an_updates_page_needs_the_pr_text_workflow_and_template(self):
+        page = GOOD.replace('sections="about security"', 'sections="about updates"')
+        base = {"a/marin.yml": MANIFEST, "a/index.html": page, "a/scripts/check.sh": CHECK}
+        found = self.sweep({**base, "a/.github/pull_request_template.md": "## Summary\n\n- [ ] Tested.\n"})
+        self.assertEqual(len(found["a"]), 2, found)
+        self.assertIn("pr-text.yml", found["a"][0])
+        good = {"a/.github/workflows/pr-text.yml": "run: python3 vendor/marinos/audit-pr-text.py --fail\n",
+                "a/.github/pull_request_template.md": "## Updates\n\n- \n"}
+        self.assertEqual(self.sweep({**base, **good}), {})
+        default = GOOD.replace(' sections="about security"', "")
+        self.assertEqual(len(self.sweep({**base, "a/index.html": default})["a"]), 2)
 
     def test_a_page_description_with_a_link_is_listed(self):
         page = GOOD.replace("<main></main>", '<main><h1>Places</h1><p class="lede">Marin <a href="./county.html">County</a> places</p></main>')

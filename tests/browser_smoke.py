@@ -117,7 +117,15 @@ def prepare(page: Page, fonts: dict[str, Path], legacy: bool = False) -> list[st
                {"id":"invalid-app", "name":"Invalid App", "url":"https://example.test/invalid/", "status":"active"},
                {"id":"untrusted", "name":"Untrusted icon", "url":"https://example.test/untrusted/", "status":"beta", "icon":{"viewBox":"0 0 24 24", "markup":'<script>window.badIcon=true</script><path d="M0 0" onload="window.badIcon=true"/>'}}]
     security = json.loads((ROOT / "security.json").read_text())
-    commits = [{"html_url":"https://example.test/commit", "commit":{"message":"Test release", "author":{"date":"2026-10-01T12:00:00Z"}}}]
+    # Merged pull requests, given out of order, plus one not merged and one merged into another branch: neither is listed.
+    base = {"ref": "main", "repo": {"default_branch": "main"}}
+    commits = [{"html_url": f"https://example.test/pull/{n}", "title": f"Change number {n}", "merged_at": f"2026-10-{n:02d}T12:00:00Z", "base": base,
+                "body": "## Updates\n\n- First point.\n- Second point.\n\n<!-- note -->"} for n in range(1, 24)]
+    commits.reverse()
+    commits.insert(5, commits.pop(0))
+    commits += [{"html_url": "https://example.test/pull/98", "title": "Closed, not merged", "merged_at": None, "base": base, "body": ""},
+                {"html_url": "https://example.test/pull/99", "title": "Merged elsewhere", "merged_at": "2026-10-30T12:00:00Z", "body": "",
+                 "base": {"ref": "draft", "repo": {"default_branch": "main"}}}]
     manifest = "schema: 1\nproject:\n  name: Test App\n  status: beta\n"
     page.evaluate('''([catalog, security, commits, manifest, omitManifest]) => {
       window.fetch = async input => {
@@ -135,6 +143,37 @@ def prepare(page: Page, fonts: dict[str, Path], legacy: bool = False) -> list[st
     page.add_script_tag(content=(ROOT / "dist/marinos.js").read_text())
     page.wait_for_function("Boolean(window.MarinAppShell)")
     return errors
+
+
+def updates_check(page: Page) -> None:
+    """Updates lists merged pull requests newest first, 10 at a time, with the title linked and the points as a list."""
+    cards = page.locator("#updates [data-updates-list] > article.app-card")
+    require(cards.count() == 10, f"Updates should show 10 cards first, showed {cards.count()}")
+    first = cards.first
+    require(first.locator("h3 a").inner_text().startswith("Change number 23"), f"Updates are not newest first: {cards.locator('h3').all_text_contents()}")
+    require(first.locator("h3 a").get_attribute("href") == "https://example.test/pull/23", "Updates title does not link to the pull request")
+    require(first.locator("ul li").all_text_contents() == ["First point.", "Second point."], "Updates points are not the ## Updates list")
+    button = page.locator("#updates [data-updates-more] button")
+    require(button.inner_text().startswith("Show more (10 of 13 left)"), f"Updates button reads {button.inner_text()!r}")
+    button.click()
+    require(cards.count() == 20, "Show more did not add 10 updates")
+    require(page.evaluate("document.activeElement.textContent").startswith("Change number 13"), "Show more did not move focus to the first new update")
+    require(button.inner_text().startswith("Show all 23"), f"Updates button reads {button.inner_text()!r}")
+    button.click()
+    require(cards.count() == 23 and page.locator("#updates [data-updates-more]").count() == 0, "Show all did not list every merged update")
+    require(page.locator("#updates a[href$='/pull/98'], #updates a[href$='/pull/99']").count() == 0, "An unmerged or other-branch pull request is listed")
+    parsed = page.evaluate("""() => [
+      marinUpdatePoints("Charts copy their data too, and a …", "…report copies as Text.\\n\\n## Summary\\n\\nDescribe the change.\\n\\n- [ ] Checked."),
+      marinUpdatePoints("fix: tidy the list", "The list is shorter. It loads faster.\\n\\n## Summary\\n\\nDescribe the change.\\n\\n- [ ] Keyboard tested."),
+      marinUpdatePoints("Add search", "- Search finds `jobs`\\n  and courses.\\n- See [the guide](https://example.test).\\n\\nCo-Authored-By: Someone"),
+      marinUpdatePoints("Add search", "Describe the change.\\n\\n- [ ] Checked."),
+      marinUpdatePoints("Add search", "- One <!-- hidden --> point.\\n- Two <!-- never closed\\n- Three"),
+    ]""")
+    require(parsed[0] == {"title": "Charts copy their data too, and a report copies as Text.", "points": []}, f"A cut-off title is not joined: {parsed[0]}")
+    require(parsed[1] == {"title": "Tidy the list", "points": ["The list is shorter.", "It loads faster."]}, f"Prose or the prefix is wrong: {parsed[1]}")
+    require(parsed[2] == {"title": "Add search", "points": ["Search finds jobs and courses.", "See the guide."]}, f"Bullets are wrong: {parsed[2]}")
+    require(parsed[3]["points"] == [], f"The template shows as an update: {parsed[3]}")
+    require(parsed[4]["points"] == ["One point.", "Two"], f"HTML comments are not removed: {parsed[4]}")
 
 
 def header_parity(page: Page, fonts: dict[str, Path]) -> None:
@@ -285,6 +324,7 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                         svg = card.locator(f"[data-marin-action='{action}'] svg").first
                         require(svg.evaluate("el=>getComputedStyle(el).strokeWidth")=="2px", f"Updates {action} icon is not Lucide stroke 2")
                         require(svg.get_attribute("fill")=="none", f"Updates {action} icon fill incorrect")
+                    updates_check(page)
                     page.locator(".marinos-menu__toggle").click()
                     page.get_by_text("Another App",exact=True).wait_for()
                     require(page.locator("#marinos-menu-panel .marinos-menu__status[data-status='alpha']").count()==1, "Alpha menu status missing")

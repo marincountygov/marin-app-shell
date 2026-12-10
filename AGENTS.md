@@ -9,6 +9,7 @@ Marin App Shell is the versioned runtime used by multiple independently deployed
 - Do not add application-specific workflows or content to the shell.
 - Components render into light DOM. Do not introduce Shadow DOM without a major-version design decision.
 - Consuming apps must remain static and self-contained; do not add a runtime CDN or package-manager requirement.
+- Never remove HTML tags or comments from text with a regular expression (CodeQL flags it as incomplete sanitization). Use the DOM (`DOMParser`, `textContent`), or find the markers by position, and always escape text before drawing it.
 - Preserve WCAG 2.2 AA patterns, semantic landmarks, keyboard behavior, visible focus, reduced-motion support, and plain language.
 
 ## Required checks

@@ -12,7 +12,9 @@ checked against it (`build-home.py --check`), and its `scripts/check.sh` must ru
 `audit-steps.py` from `scripts/check.sh`, and one with a list of results (a filter column or `<marin-results>`) must run `audit-results.py`. A page description (the
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
-pinned `playwright==` version, with no setup-python `cache: pip`; one that still runs `playwright install --with-deps` is listed. The output is the whole to-do list for a
+pinned `playwright==` version, with no setup-python `cache: pip`; one that still runs `playwright install --with-deps` is listed. A repo
+with an Updates page must have `.github/workflows/pr-text.yml` running `audit-pr-text.py`, and a pull request template that
+is the `## Updates` list alone. The output is the whole to-do list for a
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
 """
 from __future__ import annotations
@@ -40,6 +42,34 @@ def has_results(repo: Path) -> bool:
         if "data-filter-column=" in text or "<marin-results" in text:
             return True
     return False
+
+
+def has_updates(repo: Path) -> bool:
+    """The repo's own pages have an Updates section: a <marin-app-info> whose sections include it, or data-updates-repo."""
+    for page in repo.rglob("*.html"):
+        if SKIP_DIRS & set(page.relative_to(repo).parts[:-1]):
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        if "data-updates-repo" in text:
+            return True
+        for tag in re.findall(r"<marin-app-info\b[^>]*>", text):
+            sections = re.search(r'\bsections="([^"]*)"', tag)
+            if not sections or "updates" in sections.group(1).split():
+                return True
+    return False
+
+
+def pr_text_problems(repo: Path) -> list[str]:
+    """An app with an Updates page checks every pull request's words and starts each body with the ## Updates list."""
+    found = []
+    workflow = repo / ".github/workflows/pr-text.yml"
+    if not workflow.is_file() or "audit-pr-text.py" not in workflow.read_text(encoding="utf-8", errors="replace"):
+        found.append(".github/workflows/pr-text.yml does not run vendor/marinos/audit-pr-text.py (the app has an Updates page)")
+    template = repo / ".github/pull_request_template.md"
+    text = template.read_text(encoding="utf-8", errors="replace") if template.is_file() else ""
+    if "## Updates" not in text or re.search(r"(?m)^\s*[-*]\s+\[[ xX]\]", text):
+        found.append(".github/pull_request_template.md is not the ## Updates list alone (see the app template)")
+    return found
 
 
 def uses_steps(repo: Path) -> bool:
@@ -115,6 +145,8 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
             problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).") and not line.startswith("Reading level:")]
             if check_text and audit not in check_text:
                 problems.append(f"scripts/check.sh does not run vendor/marinos/{audit}")
+        if has_updates(repo):
+            problems += pr_text_problems(repo)
         # Marin UI is the source of the steps script (shared/app-shell.js), so it is not checked as an app that uses it.
         if not (repo / "BRAND_VERSION").is_file():
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit-steps.py"), str(repo)], capture_output=True, text=True)

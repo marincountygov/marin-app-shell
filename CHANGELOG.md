@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.8.0 - 2026-12-10
+- The Updates section lists the app's merged pull requests, newest first: the title links to the pull request, then the date it merged and its list of updates. Why: it listed commits, so one change showed as several cards, robot commits showed with no details, and titles linked to commits.
+- It shows 10, and "Show more (10 of N left)" adds 10 at a time, up to 100. Focus moves to the first new update. Search and Updates draw the button from one shared helper.
+- The list comes from the points under `## Updates` in the pull request, or else its own bullets, or else its first sentences. The template's unfilled checklist never shows, and a title GitHub cut off with "…" is joined again.
+- `audit-pr-text.py` checks a pull request's title and body against the release notes standard: a plain title of 72 characters or less, 1 to 5 points under `## Updates`, no file names, version numbers or build words, no mention of AI tools, and an 8th-grade reading level. Each app runs it from `.github/workflows/pr-text.yml`; a failure shows on the pull request and does not block the merge. `sweep-apps.py` lists an app with an Updates page that lacks the workflow or the `## Updates` template.
+
 ## 3.7.0 - 2026-12-09
 - Each app writes its description once, as `project.description` in `marin.yml`. `audit-descriptions.py . --fix` copies it into the home page's meta description and every `<marin-app-header app-description>`. Why: most apps had two or three different descriptions, typed by hand in different places.
 - `audit-descriptions.py` lists an app description that is missing, over 60 characters, ends with a period or does not start with a verb; a page with no meta description or one over 160 characters; a home card whose words are not the meta and lede of the page it opens; and County of Marin or a blocked word (CMS, SB272, view and others) in the words an app writes. A reading grade above 8 is a note with `--grade`, never a problem. `sweep-apps.py` runs it on every repo.
