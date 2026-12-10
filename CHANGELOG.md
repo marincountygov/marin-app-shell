@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.7.0 - 2026-12-09
+- Each app writes its description once, as `project.description` in `marin.yml`. `audit-descriptions.py . --fix` copies it into the home page's meta description and every `<marin-app-header app-description>`. Why: most apps had two or three different descriptions, typed by hand in different places.
+- `audit-descriptions.py` lists an app description that is missing, over 60 characters, ends with a period or does not start with a verb; a page with no meta description or one over 160 characters; a home card whose words are not the meta and lede of the page it opens; and County of Marin or a blocked word (CMS, SB272, view and others) in the words an app writes. A reading grade above 8 is a note with `--grade`, never a problem. `sweep-apps.py` runs it on every repo.
+- `vendor/marinos/description.js` gives an app's Node build `metaDescription(text, builtLine)`: a record page's meta from the whole sentences of its data that fit in 160 characters, or the built line when none fit. `appDescription(appFolder)` reads the app description from `marin.yml` for a generator that writes the header.
+
 ## 3.6.0 - 2026-12-09
 - `<marin-results>` draws the line above a list of results: "Last updated" when the app gives a time, then the count and the choices that narrow it (`24 results / District 1`). Why: four apps carried their own copy of the line, three wrote their own words, and each named its count differently.
 - The count always says "results". The choices come from the filter column's own labels and defaults, so an app passes only the count.
