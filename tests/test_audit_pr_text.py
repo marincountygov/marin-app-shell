@@ -7,6 +7,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("audit_pr_text", ROOT / "scripts/audit-pr-text.py")
@@ -73,6 +74,15 @@ class AuditPrTextTests(unittest.TestCase):
     def test_a_hard_reading_level_is_listed(self):
         body = "## Updates\n\n- Implementation of comprehensive accessibility enhancements facilitates considerably improved navigational functionality.\n"
         self.assertTrue(any("Reading level" in p for p in audit.problems("Improve the navigational functionality", body)))
+
+    def test_the_reading_level_shows_one_decimal_place(self):
+        def listed(level):
+            with mock.patch.object(audit, "grade", return_value=(level, 20)):
+                return [p for p in audit.problems(GOOD_TITLE, GOOD_BODY) if "Reading level" in p]
+        self.assertEqual(listed(8.3), ["Reading level: grade 8.3. Use shorter words and sentences to reach grade 8."])
+        self.assertIn("grade 12.0.", listed(12.04)[0])
+        self.assertEqual(listed(8.0), [])
+        self.assertEqual(listed(8.04), [])
 
     def test_the_command_reads_the_environment_and_fails(self):
         env = {"PR_TITLE": "fix: stuff.", "PR_BODY": "", "PATH": "/usr/bin:/bin"}

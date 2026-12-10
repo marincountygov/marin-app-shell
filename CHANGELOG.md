@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- `audit-pr-text.py` shows the reading grade with one decimal place. Why: a score of 8.3 was listed as "grade 8", which looked like a pass.
+
 ## 3.8.0 - 2026-12-10
 - The Updates section lists the app's merged pull requests, newest first: the title links to the pull request, then the date it merged and its list of updates. Why: it listed commits, so one change showed as several cards, robot commits showed with no details, and titles linked to commits.
 - It shows 10, and "Show more (10 of N left)" adds 10 at a time, up to 100. Focus moves to the first new update. Search and Updates draw the button from one shared helper.
