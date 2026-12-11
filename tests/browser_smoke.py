@@ -46,17 +46,13 @@ HTML = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shel
 </body></html>'''
 
 
-def chrome_path() -> str:
-    path = shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome")
-    require(path is not None, "Chromium is required for the browser fixture")
-    return path
-
-
 def launch_browser(pw):
-    """The CI machine (Linux) runs the system Chromium without a sandbox. Anywhere else, use the Chromium that Playwright installs:
-    pointing Playwright at a system browser with those flags stalls on a Mac (no error, the page never loads)."""
+    """On Linux, run without a sandbox: a system Chromium if there is one, or else the one Playwright installs (as in
+    Playwright's container on GitHub). Anywhere else, use Playwright's own Chromium: pointing Playwright at a system browser
+    with those flags stalls on a Mac (no error, the page never loads)."""
     if sys.platform.startswith("linux"):
-        return pw.chromium.launch(executable_path=chrome_path(), headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+        path = shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome")
+        return pw.chromium.launch(executable_path=path, headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
     return pw.chromium.launch(headless=True)
 
 
