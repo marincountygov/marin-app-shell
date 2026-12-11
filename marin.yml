@@ -10,7 +10,7 @@ project:
   status: active
 
 platform:
-  marin-ui: 2.3.0
+  marin-ui: 2.4.0
 
 deployment:
   target: github-pages
