@@ -1,0 +1,31 @@
+name: Accessibility
+
+# Every repo with pages calls this from its own shared-checks.yml. It opens the repo's pages in a real browser, in light
+# and dark, and runs axe-core on them.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Keep the tag the same as the playwright version in the pip install below.
+    container: mcr.microsoft.com/playwright/python:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ${{ github.event.repository.name }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: marincountygov/marin-app-shell
+          ref: main
+          path: shared/marin-app-shell
+          persist-credentials: false
+      - run: python -m pip install playwright==1.65.2
+      - run: python shared/marin-app-shell/scripts/scan-a11y.py "$REPO" --fail
+        env:
+          REPO: ${{ github.event.repository.name }}

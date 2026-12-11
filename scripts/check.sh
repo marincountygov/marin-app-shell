@@ -63,6 +63,13 @@ python3 "$ROOT_DIR/tests/test_audit_links.py"
 python3 "$ROOT_DIR/tests/test_audit_actions.py"
 python3 "$ROOT_DIR/tests/test_audit_search.py"
 python3 "$ROOT_DIR/tests/test_sweep_apps.py"
+python3 "$ROOT_DIR/tests/test_audit_dependencies.py"
+# Outside code must be on the approved list, which another repo keeps.
+if [[ -f "$ROOT_DIR/../marin-digital-standards/security/approved-dependencies.json" ]]; then
+  python3 "$ROOT_DIR/scripts/audit-dependencies.py" "$ROOT_DIR" --name marin-app-shell --fail
+else
+  printf 'SKIP: marin-digital-standards is not next to this repo; outside code was not checked against the approved list.\n' >&2
+fi
 python3 "$ROOT_DIR/tests/test_build_home.py"
 python3 "$ROOT_DIR/tests/test_audit_descriptions.py"
 python3 "$ROOT_DIR/tests/test_audit_pr_text.py"
@@ -90,6 +97,7 @@ if [[ "$BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_cards.py"
   python3 "$ROOT_DIR/tests/browser_header_menu.py"
   python3 "$ROOT_DIR/tests/browser_first_paint.py"
+  python3 "$ROOT_DIR/scripts/scan-a11y.py" "$ROOT_DIR" --fail
 else
   printf 'SKIP: Browser/font rendering not requested; add --browser for fixture checks.\n'
 fi

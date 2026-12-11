@@ -3,20 +3,18 @@
 the page, the address, the title, the one h1, focus, Back, a thing that is not there, print and narrow screens.
 
 Serves the built shell (dist/) from a fake https origin through Playwright routes. Needs Playwright for Python and Chromium.
-For the axe-core scan point AXE_CORE at axe.min.js; without it the scan is skipped and says so.
 Run: python3 tests/browser_cards.py
 """
 from __future__ import annotations
 
 import mimetypes
-import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
-AXE = os.environ.get("AXE_CORE")
+AXE = str(ROOT / "tests/vendor/axe-core/axe.min.js")
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Marin Jobs | Marin County</title>
 <link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>
 <body data-app-id="fixture"><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Jobs" app-description="Jobs"></marin-app-header>
@@ -81,8 +79,6 @@ def focus(page):
 
 
 def axe(page, where):
-    if not AXE:
-        return
     page.add_script_tag(path=AXE)
     found = page.evaluate("axe.run(document.querySelector('main'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })")["violations"]
     require(not found, f"axe-core ({where}): {[(v['id'], [n['target'] for n in v['nodes']][:3]) for v in found]}")
@@ -316,8 +312,6 @@ def main():
             require(not errors, f"Page errors ({scheme}): {errors}")
             context.close()
         browser.close()
-    if not AXE:
-        print("SKIP: axe-core scan (set AXE_CORE to axe.min.js).")
     print("Cards, Compare and the page of a thing: all checks passed (light and dark).")
 
 

@@ -2,14 +2,12 @@
 """Browser test of <marin-search> in the built shell: the home page box, the results page, and the search in a document set.
 
 Serves fixture pages from a fake https origin through Playwright routes and loads dist/. Needs Playwright for Python and Chromium.
-For the axe-core scan point AXE_CORE at axe.min.js; without it the scan is skipped and says so.
 Run: python3 tests/browser_search.py
 """
 from __future__ import annotations
 
 import json
 import mimetypes
-import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -17,7 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
 APP = f"{ORIGIN}/docs/"
-AXE = os.environ.get("AXE_CORE")
+AXE = str(ROOT / "tests/vendor/axe-core/axe.min.js")
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
 <link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>
 <body data-app-id="fixture"><main id="main" class="container app-main">{body}</main></body></html>"""
@@ -89,8 +87,6 @@ def links(page, scope="marin-search"):
 
 
 def axe(page, where):
-    if not AXE:
-        return
     page.add_script_tag(path=AXE)
     found = page.evaluate("axe.run(document.querySelector('main'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })")["violations"]
     require(not found, f"axe-core ({where}): {[(v['id'], [n['target'] for n in v['nodes']]) for v in found]}")
@@ -243,7 +239,7 @@ def main():
             context.close()
         browser.close()
     require(not errors, f"Page errors: {errors}")
-    print("Search (home page, results page, failures, document set): PASS" + ("" if AXE else " (SKIP: axe-core scan; set AXE_CORE)"))
+    print("Search (home page, results page, failures, document set): PASS")
 
 
 if __name__ == "__main__":

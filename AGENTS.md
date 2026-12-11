@@ -12,6 +12,16 @@ Marin App Shell is the versioned runtime used by multiple independently deployed
 - Never remove HTML tags or comments from text with a regular expression (CodeQL flags it as incomplete sanitization). Use the DOM (`DOMParser`, `textContent`), or find the markers by position, and always escape text before drawing it.
 - Preserve WCAG 2.2 AA patterns, semantic landmarks, keyboard behavior, visible focus, reduced-motion support, and plain language.
 
+## Outside code
+
+Do not add a library, package, font, GitHub Action, container, outside script or copied code on your own. This goes for people and tools, tests included.
+
+1. Try without it: the browser, Node or Python, the App Shell, Marin UI, or something already on `marin-digital-standards/security/approved-dependencies.json`.
+2. If that does not work, stop. Fill in the request form in `marin-digital-standards/security/dependencies.md` and give it to the platform owner.
+3. Add it only after the list has it, at the exact version listed.
+
+`.github/workflows/check.yml` checks every pull request against the list with `scripts/audit-dependencies.py`. Never change either, or hide a file from the check, to make it pass.
+
 ## Required checks
 
 Run:

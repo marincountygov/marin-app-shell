@@ -90,12 +90,28 @@ To see which apps still need the new release, run this from the shell repo. It r
 bash scripts/check.sh --apps
 ```
 
-`--apps` also runs `scripts/sweep-apps.py --fail`: this release's `audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py` and `audit-descriptions.py` against every repo checked out next to this one, plus a check that each repo's `scripts/check.sh` runs them, and for a repo with a `home.json`, `build-home.py --check` and its line in `scripts/check.sh`. It runs `audit-results.py` on every repo and lists a repo with a filter column whose `scripts/check.sh` does not run it. It also lists a workflow that runs `playwright install --with-deps` instead of using Playwright's container, a container job with no `timeout-minutes`, and a container tag that differs from the repo's `playwright==` pin. Run `python3 scripts/sweep-apps.py` on its own before a roll-out to get the whole list of fixes at once, and again at the end: done means it lists nothing.
+`--apps` also runs `scripts/sweep-apps.py --fail`: this release's `audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py` and `audit-descriptions.py` against every repo checked out next to this one, plus a check that each repo's `scripts/check.sh` runs them, and for a repo with a `home.json`, `build-home.py --check` and its line in `scripts/check.sh`. It runs `audit-results.py` on every repo and lists a repo with a filter column whose `scripts/check.sh` does not run it. It also lists a workflow that runs `playwright install --with-deps` instead of using Playwright's container, a container job with no `timeout-minutes`, and a container tag that differs from the repo's `playwright==` pin. It runs `audit-dependencies.py` on every repo, with the approved list in `marin-digital-standards`, and lists a repo that does not run the shared checks. Run `python3 scripts/sweep-apps.py` on its own before a roll-out to get the whole list of fixes at once, and again at the end: done means it lists nothing.
 
 A damaged install, a `marin.yml` that names a different shell than the one installed, or an app
 newer than this checkout still fails. It does not
 claim icon/catalog parity, deployment, accessibility, or security review has been
 completed.
+
+### Checks every repo shares
+
+Two checks run on GitHub straight from this repo's `main`, so a change here reaches every repo at once. An app calls them from `.github/workflows/shared-checks.yml` (copy it from the app template):
+
+- `.github/workflows/dependencies.yml` runs `scripts/audit-dependencies.py`: outside code must be on the approved list (`marin-digital-standards/security/dependencies.md`).
+- `.github/workflows/accessibility.yml` runs `scripts/scan-a11y.py`: axe-core on the app's pages, in light and dark.
+
+To run them by hand, with `marin-digital-standards` next to this repo:
+
+```bash
+python3 scripts/audit-dependencies.py ../marin-magic
+python3 scripts/scan-a11y.py ../marin-magic
+```
+
+### How an install works
 
 All inputs are checked and staged before replacement. The manifest update is part
 of the same rollback-protected installation and is committed last after the managed

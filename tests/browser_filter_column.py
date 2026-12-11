@@ -3,8 +3,6 @@
 served over HTTP: the page and its JSON files come from tests/fixtures, the shell from dist/.
 
 Needs Playwright for Python and Chromium:  python3 -m pip install playwright && python3 -m playwright install chromium
-For the axe-core accessibility scan, point AXE_CORE at axe.min.js (npm pack axe-core, then package/axe.min.js);
-without it the scan is skipped and says so.
 Run:  python3 tests/browser_filter_column.py
 """
 from __future__ import annotations
@@ -12,7 +10,6 @@ from __future__ import annotations
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
-import os
 from pathlib import Path
 import sys
 from threading import Thread
@@ -22,7 +19,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = "tests/fixtures/filter-column.html"
 ASSETS = {"/vendor/marinos/": ROOT / "dist", "/vendor/fonts/": ROOT / "fonts"}
-AXE = os.environ.get("AXE_CORE")
+AXE = str(ROOT / "tests/vendor/axe-core/axe.min.js")
 EXPECTING_ERRORS = {"on": False}  # a test that fails a request on purpose expects the console to say so
 
 
@@ -519,9 +516,6 @@ def forced_colors(browser, base):
 
 
 def axe(page, base, scheme):
-    if not AXE:
-        print("SKIP: axe-core scan (set AXE_CORE to axe.min.js).")
-        return
     load(page, base)
     page.click("#department-summary")
     page.add_script_tag(path=AXE)
