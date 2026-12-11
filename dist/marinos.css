@@ -215,6 +215,8 @@
   }
 
   :root:not([data-theme]) {
+    /* Pico's gray here is 4.11:1 on a card: captions and the name of a chosen file. */
+    --pico-muted-color: var(--app-muted);
     --pico-form-element-border-color: var(--app-control-border);
     --pico-primary: var(--app-link);
     --pico-primary-hover: var(--app-link-hover);
@@ -226,6 +228,7 @@
 }
 
 [data-theme=dark] {
+  --pico-muted-color: var(--app-muted);
   --app-primary-bg: #8fcaff;
   --app-primary-bg-hover: #b9dcff;
   --app-on-primary: #101418;
@@ -317,6 +320,14 @@ h6,
 
 a[href^="mailto:"] {
   overflow-wrap: anywhere;
+}
+
+/* A long path or name in code (vendor/marinos/) wraps on a narrow screen with large text.
+   Pico draws code as an inline block, so it needs a width limit; break-word, not anywhere, so a table column
+   holding code keeps its width. */
+code {
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .link-context-icon {
@@ -2194,7 +2205,7 @@ marin-search {
 
 .demo-token-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
   gap: 0.75rem;
   padding: 0;
   list-style: none;
@@ -2816,7 +2827,7 @@ a.tab-button {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 3.8.0: component integration only.
+/* Marin App Shell 3.9.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
@@ -3037,8 +3048,11 @@ a.action-button[role="button"] {
   cursor: pointer;
 }
 
-/* A button on a line of its own (Show more) wraps its words when the text is large and the screen narrow. */
-p > .action-button {
+/* A button on a line of its own (Show more), or in a row of actions, wraps its words when the text is large and the
+   screen narrow. */
+p > .action-button,
+.app-actions > .action-button,
+.app-empty > .action-button {
   max-width: 100%;
   white-space: normal;
 }

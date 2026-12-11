@@ -219,8 +219,11 @@ a.action-button[role="button"] {
   cursor: pointer;
 }
 
-/* A button on a line of its own (Show more) wraps its words when the text is large and the screen narrow. */
-p > .action-button {
+/* A button on a line of its own (Show more), or in a row of actions, wraps its words when the text is large and the
+   screen narrow. */
+p > .action-button,
+.app-actions > .action-button,
+.app-empty > .action-button {
   max-width: 100%;
   white-space: normal;
 }

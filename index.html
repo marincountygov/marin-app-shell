@@ -113,10 +113,12 @@
           <div class="table-block" id="demo-table-block">
             <h4>A table</h4>
             <marin-actions context="table" for="#demo-table" expand="#demo-table-block" file-name="demo-releases"></marin-actions>
+            <div class="app-table-wrap">
             <table id="demo-table"><caption class="visually-hidden">Shell releases</caption>
               <thead><tr><th scope="col" aria-sort="descending"><button type="button" class="sort-button" data-sort-key="release">Release</button></th><th scope="col" aria-sort="none"><button type="button" class="sort-button" data-sort-key="added">What it added</button></th></tr></thead>
               <tbody><tr data-sort-release="2.22" data-sort-added="Sort"><td>2.22.0</td><td>Sort</td></tr><tr data-sort-release="2.21" data-sort-added="Action buttons"><td>2.21.0</td><td>Action buttons</td></tr><tr data-sort-release="2.20" data-sort-added="Link context"><td>2.20.0</td><td>Link context</td></tr><tr data-sort-release="2.19" data-sort-added="Steps the app completes"><td>2.19.0</td><td>Steps the app completes</td></tr></tbody>
             </table>
+            </div>
           </div>
           <figure id="demo-image">
             <marin-actions context="image" for="#demo-image" expand="#demo-image" file-name="shell-icon"></marin-actions>
@@ -130,9 +132,9 @@
           <p>Run <code>scripts/install.sh</code> to install <code>vendor/marinos/</code> and synchronize the required local fonts. Do not edit vendored files inside an app.</p>
           <dl class="details">
             <dt>Shell release</dt>
-            <dd><code>3.8.0</code></dd>
+            <dd><code>3.9.0</code></dd>
             <dt>Marin UI baseline</dt>
-            <dd><code>1.55.0</code></dd>
+            <dd><code>2.4.2</code></dd>
             <dt>Runtime</dt>
             <dd>Static HTML, CSS, and JavaScript</dd>
             <dt>Rendering</dt>
