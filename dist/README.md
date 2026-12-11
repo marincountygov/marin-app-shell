@@ -1,6 +1,6 @@
 # Marin App Shell 3.8.0
 
-Pinned Marin UI baseline: 2.3.0.
+Pinned Marin UI baseline: 2.4.0.
 
 This directory is generated. Do not edit files inside an application. Load
 `marinos.css` before app CSS and deferred `marinos.js` before app JavaScript.

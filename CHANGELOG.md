@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Take Marin UI 2.4.0, which now holds the tab styles; the copy in `src/shell.css` is gone. The chosen tab is no longer bold, and has an outline in high contrast mode. Why: bold words are wider, so the other tabs moved each time one was chosen, and in high contrast mode bold was the only sign of the chosen tab.
+- The shared tab styles cover tabs marked `aria-current="page"` or `"step"`. Marin Mentions removes its own copies (`.mm-tabs .tab-button` and `.mm-rp-stages .tab-button[aria-current="step"]` in `assets/app.css`) in the pull request that installs this release; until then its tabs stay bold.
+- Marin UI 2.3.1 is included: its unused Updates loader is gone. Nothing changes on a page.
 - `audit-pr-text.py` shows the reading grade with one decimal place. Why: a score of 8.3 was listed as "grade 8", which looked like a pass.
 
 ## 3.8.0 - 2026-12-10

@@ -105,7 +105,7 @@ def run(page):
         ratio = page.locator(selector).evaluate(CONTRAST)
         require(ratio >= 7, f"Pressed {selector} text is {ratio:.2f}:1 on its tint, below 7:1 (WCAG 2.2 AAA)")
     page.evaluate("() => document.getElementById('dl').removeAttribute('aria-pressed')")
-    require(page.locator(".tab-button[aria-selected=true]").evaluate("e => getComputedStyle(e).fontWeight") in ("700", "bold"), "The chosen tab is bold")
+    require(style(page, "#t1", "fontWeight") == style(page, "#t2", "fontWeight"), "The chosen tab has the same weight as the others, so no tab moves")
     require(style(page, "#t1", "backgroundColor") != style(page, "#t2", "backgroundColor"), "The chosen tab is solid")
     require(style(page, "#chip-on", "fontWeight") in ("700", "bold") and style(page, "#chip-off", "fontWeight") not in ("700", "bold"), "A pressed chip is bold")
     require(style(page, "#chip-on", "borderTopLeftRadius") != "0px", "Chips are rounded")

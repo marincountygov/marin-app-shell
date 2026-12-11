@@ -581,7 +581,7 @@ Write `data-icon="name"` on a button (or any element) and the shell draws that b
 
 ## Other button kinds
 
-- **Tabs.** `.tab-list` holds `.tab-button` buttons with `role="tab"` and `aria-selected`. The chosen tab is solid with bold text.
+- **Tabs.** `.tab-list` holds `.tab-button` buttons with `role="tab"` and `aria-selected`. The chosen tab is solid, in the same weight as the others, so no tab moves when another is chosen; in high contrast mode it has an outline. A tab that is a link uses `aria-current="page"`. The styles and the full rule are in Marin UI ("Tabs" in its `docs/components.md`); the shell only draws a tab's `data-icon`.
 - **Filter chips.** `.chip-button` toggles that narrow a list; `aria-pressed` says which are on. Put a row of them in `.chip-group` with `role="group"` and an `aria-label`.
 - **Sort headers.** `.sort-button` inside a `th` that carries `aria-sort`; the arrow follows the attribute.
 - **Dialog buttons.** `.dialog-actions` right-aligns quiet word buttons (`.action-button`) and at most one solid button, the one that submits.
