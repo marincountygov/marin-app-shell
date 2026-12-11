@@ -36,5 +36,8 @@ jobs:
         with:
           node-version: "24"
       - run: python -m pip install playwright==1.65.2 jsonschema==4.26.0
+      # The fonts are not kept in this repo. Copy the checked ones from marin-ui, as on a developer's machine.
+      - run: bash scripts/sync-fonts.sh ../marin-ui
+        working-directory: marin-app-shell
       - run: bash scripts/check.sh --browser
         working-directory: marin-app-shell
