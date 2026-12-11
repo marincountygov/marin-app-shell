@@ -9,7 +9,6 @@ Run: python3 tests/browser_link_context.py
 from __future__ import annotations
 
 import mimetypes
-import os
 import sys
 from pathlib import Path
 
@@ -18,7 +17,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
 PAGE = f"{ORIGIN}/app/"
-AXE = os.environ.get("AXE_CORE")
+AXE = str(ROOT / "tests/vendor/axe-core/axe.min.js")
 HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Links fixture | Marin County</title>
 <link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>
 <body data-app-id="fixture">
@@ -98,11 +97,10 @@ def run(page):
     require(name(page, "#phone") == "415-473-6529 (phone)", f"Rewritten phone: {name(page, '#phone')!r}")
     require(page.locator("#phone svg[data-link-icon]").count() == 1, "Only one icon after a rewrite")
 
-    if AXE:
-        page.add_script_tag(path=AXE)
-        result = page.evaluate("axe.run(document.querySelector('main'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })")
-        found = [(v["id"], [n["target"] for n in v["nodes"]]) for v in result["violations"]]
-        require(not found, f"axe-core: {found}")
+    page.add_script_tag(path=AXE)
+    result = page.evaluate("axe.run(document.querySelector('main'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })")
+    found = [(v["id"], [n["target"] for n in v["nodes"]]) for v in result["violations"]]
+    require(not found, f"axe-core: {found}")
 
 
 def main():
@@ -118,8 +116,6 @@ def main():
             context.close()
         browser.close()
     require(not problems, f"Page errors: {problems}")
-    if not AXE:
-        print("SKIP: axe-core scan (set AXE_CORE to axe.min.js).")
     print("Shell link context browser test (light and dark): PASS")
 
 

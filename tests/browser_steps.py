@@ -9,7 +9,6 @@ Run: python3 tests/browser_steps.py
 from __future__ import annotations
 
 import mimetypes
-import os
 import sys
 from pathlib import Path
 
@@ -204,7 +203,7 @@ def toc_checks(page, reload):
     page.set_viewport_size(original)
 
 
-AXE = os.environ.get("AXE_CORE")
+AXE = str(ROOT / "tests/vendor/axe-core/axe.min.js")
 SPACING = "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }"
 
 
@@ -228,9 +227,6 @@ def reflow_checks(page, reload):
         require(page.locator(".step:not([hidden]) [data-next-step]").is_visible(), f"Next can be reached at {name}")
     page.set_viewport_size(original)
     reload("#answer")
-    if not AXE:
-        print("SKIP: axe-core scan (set AXE_CORE to axe.min.js).")
-        return
     page.add_script_tag(path=AXE)
     result = page.evaluate("axe.run(document.querySelector('main'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })")
     found = [(v["id"], [n["target"] for n in v["nodes"]]) for v in result["violations"]]

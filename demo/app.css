@@ -45,3 +45,8 @@ pre {
     flex-direction: column;
   }
 }
+
+/* Pico's gray is 4.11:1 here in dark mode. Marin UI 2.4.1 fixes it; remove this rule when this shell has that release. */
+figure figcaption {
+  color: var(--app-muted);
+}

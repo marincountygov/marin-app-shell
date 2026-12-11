@@ -14,7 +14,8 @@ checked against it (`build-home.py --check`), and its `scripts/check.sh` must ru
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
 pinned `playwright==` version, with no setup-python `cache: pip`; one that still runs `playwright install --with-deps` is listed. A repo
 with an Updates page must have `.github/workflows/pr-text.yml` running `audit-pr-text.py`, and a pull request template that
-is the `## Updates` list alone. The output is the whole to-do list for a
+is the `## Updates` list alone. Every repo, also one without a marin.yml, gets `audit-dependencies.py` with the approved list in
+marin-digital-standards, and must run the shared checks (`.github/workflows/shared-checks.yml`). The output is the whole to-do list for a
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
 """
 from __future__ import annotations
@@ -27,6 +28,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDITS = ("audit-footer.py", "audit-header.py", "audit-links.py", "audit-actions.py", "audit-descriptions.py")
+APPROVED_LIST = ROOT.parent / "marin-digital-standards/security/approved-dependencies.json"
+# These two run the audit from their own check.yml: one holds the audit, the other the list.
+OWN_DEPENDENCY_CHECK = {"marin-app-shell", "marin-digital-standards"}
 LEDE_LINK = re.compile(r'<p class="[^"]*\blede\b[^"]*"[^>]*>(?:(?!</p>).)*?<a\s', re.S)
 PLAYWRIGHT_IMAGE = re.compile(r"mcr\.microsoft\.com/playwright/python:v(\d+\.\d+\.\d+)")
 PLAYWRIGHT_PIN = re.compile(r"^\s*playwright==(\d+\.\d+\.\d+)", re.M)
@@ -130,8 +134,31 @@ def workflow_problems(repo: Path) -> list[str]:
     return found
 
 
-def sweep(apps_dir: Path) -> dict[str, list[str]]:
+def dependency_problems(repo: Path, approved: Path) -> list[str]:
+    """Outside code that is not on the approved list, and a repo that does not run the shared checks."""
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/audit-dependencies.py"), str(repo), "--list", str(approved)], capture_output=True, text=True)
+    if result.returncode:
+        return [f"the dependency audit did not run: {(result.stderr or result.stdout).strip()}"]
+    found = [line.strip() for line in result.stdout.splitlines() if not line.startswith(("Dependencies:", "Note:"))]
+    if repo.name in OWN_DEPENDENCY_CHECK:
+        return found
+    workflow = repo / ".github/workflows/shared-checks.yml"
+    text = workflow.read_text(encoding="utf-8", errors="replace") if workflow.is_file() else ""
+    for name in ("dependencies.yml", "accessibility.yml") if (repo / "index.html").is_file() else ("dependencies.yml",):
+        if f"marin-app-shell/.github/workflows/{name}@main" not in text:
+            found.append(f".github/workflows/shared-checks.yml does not run the shared {name} (see the app template)")
+    check = repo / "scripts/check.sh"
+    if check.is_file() and "audit-dependencies.py" not in check.read_text(encoding="utf-8", errors="replace"):
+        found.append("scripts/check.sh does not run marin-app-shell/scripts/audit-dependencies.py")
+    return found
+
+
+def sweep(apps_dir: Path, approved: Path | None = None) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
+    if approved:
+        for repo in sorted(p for p in apps_dir.glob("*") if (p / "marin.yml").is_file() or (p / ".git").exists()):
+            if repo.name.startswith("marin-") and (problems := dependency_problems(repo, approved)):
+                found[repo.name] = problems
     for marin_yml in sorted(apps_dir.glob("*/marin.yml")):
         repo = marin_yml.parent
         if repo.resolve() == ROOT.resolve():
@@ -179,7 +206,7 @@ def sweep(apps_dir: Path) -> dict[str, list[str]]:
         problems += lede_links(repo)
         problems += workflow_problems(repo)
         if problems:
-            found[repo.name] = problems
+            found[repo.name] = found.get(repo.name, []) + problems
     return found
 
 
@@ -188,7 +215,7 @@ def main() -> int:
     parser.add_argument("--apps-dir", type=Path, default=ROOT.parent, help="folder that holds the repo checkouts (default: next to this repo)")
     parser.add_argument("--fail", action="store_true", help="exit 1 when anything is listed")
     args = parser.parse_args()
-    found = sweep(args.apps_dir)
+    found = sweep(args.apps_dir, APPROVED_LIST)
     for name, problems in found.items():
         print(f"{name}: {len(problems)}")
         for problem in problems[:40]:

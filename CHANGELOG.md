@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- `audit-dependencies.py` lists outside code that is not on the approved list in marin-digital-standards (`security/approved-dependencies.json`), or does not match it: library files, fonts, packages, imports, install commands, GitHub Actions, containers, Node and Python versions and outside hosts. It exits 2 when the list is missing. Why: GitHub's alerts do not see library files copied into a repo, so nothing reported an old Excel reader with two known flaws.
+- `scan-a11y.py` opens a repo's pages in light and dark and runs axe-core. axe-core 4.14.1 is stored once, in `tests/vendor/axe-core/`, and the shell's own scans no longer skip. Why: the scans were written, but nothing turned them on.
+- Every repo runs both on each pull request, from `.github/workflows/dependencies.yml` and `accessibility.yml` here. Neither is part of `dist/`, so an app needs no shell release to get a change. This repo has its own `check.yml` now.
+- `sweep-apps.py` runs the dependency audit on every repo, and lists one that does not run the shared checks.
 - Take Marin UI 2.4.0, which now holds the tab styles; the copy in `src/shell.css` is gone. The chosen tab is no longer bold, and has an outline in high contrast mode. Why: bold words are wider, so the other tabs moved each time one was chosen, and in high contrast mode bold was the only sign of the chosen tab.
 - The shared tab styles cover tabs marked `aria-current="page"` or `"step"`. Marin Mentions removes its own copies (`.mm-tabs .tab-button` and `.mm-rp-stages .tab-button[aria-current="step"]` in `assets/app.css`) in the pull request that installs this release; until then its tabs stay bold.
 - Marin UI 2.3.1 is included: its unused Updates loader is gone. Nothing changes on a page.

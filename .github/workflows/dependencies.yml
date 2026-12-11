@@ -1,0 +1,35 @@
+name: Dependencies
+
+# Every repo calls this from its own shared-checks.yml. It compares the repo with the approved list in
+# marin-digital-standards. The audit and the list come from their own repos, never from the one being checked, so a
+# pull request cannot approve its own dependency. If either cannot be fetched, the check fails.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: marincountygov/marin-app-shell
+          ref: main
+          path: marin-app-shell
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: marincountygov/marin-digital-standards
+          ref: main
+          path: marin-digital-standards
+          persist-credentials: false
+      - run: python3 marin-app-shell/scripts/audit-dependencies.py repo --name "$REPO" --fail
+        env:
+          REPO: ${{ github.event.repository.name }}

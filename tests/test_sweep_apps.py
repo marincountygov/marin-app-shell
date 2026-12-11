@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -96,6 +97,25 @@ class SweepTests(unittest.TestCase):
         self.assertIn("not pinned", self.sweep(unpinned)["a"][0])
         unpinned["a/.github/workflows/check.yml"] = good + "      - run: python -m pip install playwright==1.65.2\n"
         self.assertEqual(self.sweep(unpinned), {})
+
+    def test_every_repo_is_checked_for_outside_code(self):
+        approved = {"dependencies": [{"name": "playwright", "version": "1.65.2", "kind": "pypi", "type": "test", "repos": ["*"], "use": "u", "source": "s",
+                                      "license": "MIT", "owner": "o", "reason": "r", "approved": "2026-12-11", "review": "2099-12-11"}]}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "list.json").write_text(json.dumps(approved))
+            repo = root / "apps/marin-a"
+            (repo / ".git").mkdir(parents=True)
+            (repo / "tests").mkdir()
+            (repo / "tests/requirements.txt").write_text("playwright==1.0.0\n")
+            found = sweep_apps.sweep(root / "apps", root / "list.json")["marin-a"]
+            self.assertEqual(len(found), 2, found)  # the old version, and no shared checks
+            (repo / "tests/requirements.txt").write_text("playwright==1.65.2\n")
+            (repo / ".github/workflows").mkdir(parents=True)
+            (repo / ".github/workflows/shared-checks.yml").write_text("    uses: marincountygov/marin-app-shell/.github/workflows/dependencies.yml@main\n")
+            self.assertEqual(sweep_apps.sweep(root / "apps", root / "list.json"), {})
+            self.assertIn("did not run", sweep_apps.sweep(root / "apps", root / "gone.json")["marin-a"][0])
+
 
 
 if __name__ == "__main__":
