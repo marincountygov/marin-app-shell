@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 3.9.0 - 2026-12-11
+- Take Marin UI 2.4.2: a long path or name in `code` wraps, and captions, notes under a field and the name of a chosen file use the brand's muted color in dark mode. Why: at 320 pixels wide with 200% text a path on this repo's home page was wider than the screen, and Pico's gray in dark mode was 4.11:1 on a card, under the 4.5:1 minimum.
+- A button in a row of actions (`.app-actions`) or alone in an empty state (`.app-empty`) wraps its words. Why: at 320 pixels wide with 200% text, "Announce demo update" and "Show empty state guidance" on Marin UI's home page were wider than the screen. A button inside a paragraph already wrapped.
+- The demo table on this repo's home page scrolls in its own box (`app-table-wrap`), and the page lists Marin UI 2.4.2 as its baseline, not 1.55.0. Why: the table was wider than a 320-pixel screen.
 - `audit-dependencies.py` lists outside code that is not on the approved list in marin-digital-standards (`security/approved-dependencies.json`), or does not match it: library files, fonts, packages, imports, install commands, GitHub Actions, containers, Node and Python versions and outside hosts. It exits 2 when the list is missing. Why: GitHub's alerts do not see library files copied into a repo, so nothing reported an old Excel reader with two known flaws.
 - `scan-a11y.py` opens a repo's pages in light and dark and runs axe-core. axe-core 4.14.1 is stored once, in `tests/vendor/axe-core/`, and the shell's own scans no longer skip. Why: the scans were written, but nothing turned them on.
 - Every repo runs both on each pull request, from `.github/workflows/dependencies.yml` and `accessibility.yml` here. Neither is part of `dist/`, so an app needs no shell release to get a change. This repo has its own `check.yml` now.

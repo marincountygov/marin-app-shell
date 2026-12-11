@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.9.0 takes Marin UI 2.4.2 and moves the tab styles into Marin UI: the chosen tab is no longer bold and has an outline in high contrast mode. Marin Mentions removes its own tab styles when it installs this release; any other app changes nothing. It adds `audit-dependencies.py` and `scan-a11y.py`, which every repo runs from the shared workflows without a release.
+
 Version 3.8.0 changes the Updates section to list merged pull requests, 10 at a time up to 100, and adds `audit-pr-text.py`. An app adds `.github/workflows/pr-text.yml` and the `## Updates` pull request template from the app template. Nothing else on the page changes.
 
 Version 3.7.0 adds `audit-descriptions.py` and `description.js`. An app adds `project.description` to `marin.yml`, runs `audit-descriptions.py . --fix`, fixes what the audit lists and runs it with `--fail` in its `scripts/check.sh`. Nothing on the page changes until then.
