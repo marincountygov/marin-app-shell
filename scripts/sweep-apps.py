@@ -14,7 +14,8 @@ checked against it (`build-home.py --check`), and its `scripts/check.sh` must ru
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
 pinned `playwright==` version, with no setup-python `cache: pip`; a page or security.json whose content policy still names MarinOS's old
-`marin-os/data/` files, not the data address (https://marincountygov.github.io/marin-data/data/), is listed; one that still runs `playwright install --with-deps` is listed. A repo
+`marin-os/data/` files, not the data address (https://marincountygov.github.io/marin-data/data/), is listed, and so is a page,
+security.json, doc or browser test that still names `api.github.com` (Updates read the data address now); one that still runs `playwright install --with-deps` is listed. A repo
 with an Updates page must have `.github/workflows/pr-text.yml` running `audit-pr-text.py`, and a pull request template that
 is the `## Updates` list alone. Every repo, also one without a marin.yml, gets `audit-dependencies.py` with the approved list in
 marin-digital-standards, and must run the shared checks (`.github/workflows/shared-checks.yml`). The output is the whole to-do list for a
@@ -153,6 +154,23 @@ def data_address_problems(repo: Path) -> list[str]:
     return [f"{len(old)} file(s) still name https://{OLD_DATA} ({shown}); list {DATA_ADDRESS} instead"]
 
 
+GITHUB_API = "api.github.com"
+
+
+def github_api_problems(repo: Path) -> list[str]:
+    """Pages, security.json, docs and browser tests that still name the GitHub API. Updates read the data address
+    (updates/<repo>.json, saved daily by marin-data), so no visitor's browser calls GitHub. Plans and changelogs are history."""
+    files = [path for path in sorted(repo.rglob("*")) if path.is_file()
+             and not SKIP_DIRS.difference({"tests"}).union({"plans"}).intersection(path.relative_to(repo).parts)
+             and ((path.suffix in {".html", ".md"} and path.name != "CHANGELOG.md") or path.name == "security.json"
+                  or (path.parent.name == "tests" and path.name.startswith("browser_") and path.suffix == ".py"))]
+    old = [path.relative_to(repo).as_posix() for path in files if GITHUB_API in path.read_text(encoding="utf-8", errors="replace")]
+    if not old:
+        return []
+    shown = ", ".join(old[:3]) + (f" and {len(old) - 3} more" if len(old) > 3 else "")
+    return [f"{len(old)} file(s) still name https://{GITHUB_API} ({shown}); Updates read updates/<repo>.json at {DATA_ADDRESS}, so take it out of the content policy and mock that file in tests"]
+
+
 def dependency_problems(repo: Path, approved: Path) -> list[str]:
     """Outside code that is not on the approved list, and a repo that does not run the shared checks."""
     result = subprocess.run([sys.executable, str(ROOT / "scripts/audit-dependencies.py"), str(repo), "--list", str(approved)], capture_output=True, text=True)
@@ -227,6 +245,7 @@ def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool 
         problems += lede_links(repo)
         problems += workflow_problems(repo)
         problems += data_address_problems(repo)
+        problems += github_api_problems(repo)
         if problems:
             found[repo.name] = found.get(repo.name, []) + problems
     return found

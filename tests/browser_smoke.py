@@ -113,15 +113,14 @@ def prepare(page: Page, fonts: dict[str, Path], legacy: bool = False) -> list[st
                {"id":"invalid-app", "name":"Invalid App", "url":"https://example.test/invalid/", "status":"active"},
                {"id":"untrusted", "name":"Untrusted icon", "url":"https://example.test/untrusted/", "status":"beta", "icon":{"viewBox":"0 0 24 24", "markup":'<script>window.badIcon=true</script><path d="M0 0" onload="window.badIcon=true"/>'}}]
     security = json.loads((ROOT / "security.json").read_text())
-    # Merged pull requests, given out of order, plus one not merged and one merged into another branch: neither is listed.
-    base = {"ref": "main", "repo": {"default_branch": "main"}}
-    commits = [{"html_url": f"https://example.test/pull/{n}", "title": f"Change number {n}", "merged_at": f"2026-10-{n:02d}T12:00:00Z", "base": base,
+    # The day's saved updates file, given out of order, plus one with no merge date: it is not listed.
+    commits = [{"number": n, "url": f"https://github.com/marincountygov/test/pull/{n}", "title": f"Change number {n}", "mergedAt": f"2026-10-{n:02d}T12:00:00Z",
                 "body": "## Updates\n\n- First point.\n- Second point.\n\n<!-- note -->"} for n in range(1, 24)]
     commits.reverse()
     commits.insert(5, commits.pop(0))
-    commits += [{"html_url": "https://example.test/pull/98", "title": "Closed, not merged", "merged_at": None, "base": base, "body": ""},
-                {"html_url": "https://example.test/pull/99", "title": "Merged elsewhere", "merged_at": "2026-10-30T12:00:00Z", "body": "",
-                 "base": {"ref": "draft", "repo": {"default_branch": "main"}}}]
+    commits += [{"number": 98, "url": "https://github.com/marincountygov/test/pull/98", "title": "No merge date", "mergedAt": None, "body": ""},
+                {"number": 99, "url": "https://example.test/pull/99", "title": "Not a GitHub link", "mergedAt": "2026-09-01T12:00:00Z", "body": ""}]
+    commits = {"repo": "marin-test", "generatedAt": "2026-10-24T12:00:00Z", "updates": commits}
     manifest = "schema: 1\nproject:\n  name: Test App\n  status: beta\n"
     page.evaluate('''([catalog, security, commits, manifest, omitManifest]) => {
       window.fetch = async input => {
@@ -132,7 +131,7 @@ def prepare(page: Page, fonts: dict[str, Path], legacy: bool = False) -> list[st
             headers:{'Content-Type':'text/yaml'}
           });
         }
-        const data = url.includes('catalog.json') ? catalog : url.includes('security.json') ? security : url.includes('api.github.com') ? commits : null;
+        const data = url.includes('catalog.json') ? catalog : url.includes('security.json') ? security : url.includes('/updates/') ? (window.updatesUrl = url, commits) : null;
         return new Response(JSON.stringify(data), {status: data ? 200 : 404, headers:{'Content-Type':'application/json'}});
       };
     }''', [catalog, security, commits, manifest, legacy])
@@ -147,17 +146,19 @@ def updates_check(page: Page) -> None:
     require(cards.count() == 10, f"Updates should show 10 cards first, showed {cards.count()}")
     first = cards.first
     require(first.locator("h3 a").inner_text().startswith("Change number 23"), f"Updates are not newest first: {cards.locator('h3').all_text_contents()}")
-    require(first.locator("h3 a").get_attribute("href") == "https://example.test/pull/23", "Updates title does not link to the pull request")
+    require(first.locator("h3 a").get_attribute("href") == "https://github.com/marincountygov/test/pull/23", "Updates title does not link to the pull request")
+    require(re.search(r"/data/updates/[a-z0-9-]+\.json$", page.evaluate("window.updatesUrl") or ""), f"Updates did not read the data address: {page.evaluate('window.updatesUrl')}")
     require(first.locator("ul li").all_text_contents() == ["First point.", "Second point."], "Updates points are not the ## Updates list")
     button = page.locator("#updates [data-updates-more] button")
-    require(button.inner_text().startswith("Show more (10 of 13 left)"), f"Updates button reads {button.inner_text()!r}")
+    require(button.inner_text().startswith("Show more (10 of 14 left)"), f"Updates button reads {button.inner_text()!r}")
     button.click()
     require(cards.count() == 20, "Show more did not add 10 updates")
     require(page.evaluate("document.activeElement.textContent").startswith("Change number 13"), "Show more did not move focus to the first new update")
-    require(button.inner_text().startswith("Show all 23"), f"Updates button reads {button.inner_text()!r}")
+    require(button.inner_text().startswith("Show all 24"), f"Updates button reads {button.inner_text()!r}")
     button.click()
-    require(cards.count() == 23 and page.locator("#updates [data-updates-more]").count() == 0, "Show all did not list every merged update")
-    require(page.locator("#updates a[href$='/pull/98'], #updates a[href$='/pull/99']").count() == 0, "An unmerged or other-branch pull request is listed")
+    require(cards.count() == 24 and page.locator("#updates [data-updates-more]").count() == 0, "Show all did not list every merged update")
+    require(page.locator("#updates a[href$='/pull/98']").count() == 0, "An update with no merge date is listed")
+    require(page.locator("#updates a[href='https://example.test/pull/99']").count() == 0, "A link that is not on GitHub is used")
     parsed = page.evaluate("""() => [
       marinUpdatePoints("Charts copy their data too, and a …", "…report copies as Text.\\n\\n## Summary\\n\\nDescribe the change.\\n\\n- [ ] Checked."),
       marinUpdatePoints("fix: tidy the list", "The list is shorter. It loads faster.\\n\\n## Summary\\n\\nDescribe the change.\\n\\n- [ ] Keyboard tested."),
