@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.11.0 reads the Updates section from `updates/<repo>.json` at the data address, which marin-data saves every day, so no visitor's browser calls GitHub. Each app takes `https://api.github.com` out of `connect-src` and `data.externalDataSources` in `security.json`, runs `python3 scripts/sync-security-meta.py --write`, and mocks `**/data/updates/*.json` in browser tests in place of the GitHub API. Nothing else on the page changes.
+
 Version 3.10.0 reads the Accessibility and Tech files from the data address, https://marincountygov.github.io/marin-data/data/, set once as `DATA_URL`. Each app lists that address in `connect-src` in `security.json`, in place of the two `marin-os/data/` files, then runs `python3 scripts/sync-security-meta.py --write`. Nothing else on the page changes. It also adds `check-advisories.py` and `sweep-apps.py --dependencies-only`, which marin-os runs every week.
 
 Version 3.9.0 takes Marin UI 2.4.2 and moves the tab styles into Marin UI: the chosen tab is no longer bold and has an outline in high contrast mode. Marin Mentions removes its own tab styles when it installs this release; any other app changes nothing. It adds `audit-dependencies.py` and `scan-a11y.py`, which every repo runs from the shared workflows without a release.

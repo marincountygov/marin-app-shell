@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.11.0 - 2026-12-14
 - The Updates section reads `updates/<repo>.json` from the data address, not the GitHub API. marin-data saves each public `marin-` repository's merged pull requests there every day. Why: each visitor's browser asked GitHub directly, which shared their address with GitHub and failed when GitHub limited the requests. A new update now shows within a day.
 - Installing this release: take `https://api.github.com` out of `connect-src` in every page and in `security.json` (change `csp.directives.connect-src`, then run `python3 scripts/sync-security-meta.py --write`), and out of `data.externalDataSources`. Browser tests that mock `api.github.com` mock `**/data/updates/*.json` instead, in the file's shape: `{"repo", "generatedAt", "updates": [{"number", "title", "body", "mergedAt", "url"}]}`. `sweep-apps.py` lists each app whose pages, `security.json`, docs or browser tests still name `api.github.com`.
 
