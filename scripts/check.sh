@@ -64,6 +64,7 @@ python3 "$ROOT_DIR/tests/test_audit_actions.py"
 python3 "$ROOT_DIR/tests/test_audit_search.py"
 python3 "$ROOT_DIR/tests/test_sweep_apps.py"
 python3 "$ROOT_DIR/tests/test_audit_dependencies.py"
+python3 "$ROOT_DIR/tests/test_check_advisories.py"
 # Outside code must be on the approved list, which another repo keeps.
 if [[ -f "$ROOT_DIR/../marin-digital-standards/security/approved-dependencies.json" ]]; then
   python3 "$ROOT_DIR/scripts/audit-dependencies.py" "$ROOT_DIR" --name marin-app-shell --fail

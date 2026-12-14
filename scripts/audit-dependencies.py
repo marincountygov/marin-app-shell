@@ -101,6 +101,12 @@ def check_list(data: dict) -> list[str]:
             found.append(f"{name}: no integrity value")
         if kind == "host" and not entry.get("directives"):
             found.append(f"{name}: no directives")
+        advisories = entry.get("advisories")
+        if advisories is not None and (kind != "file" or not isinstance(advisories, dict) or advisories.get("ecosystem") not in {"npm", "pip"} or not advisories.get("package")):
+            found.append(f"{name}: advisories is for a library file, and names its ecosystem (npm or pip) and package")
+        for accepted in entry.get("acceptedAdvisories", []):
+            if not (isinstance(accepted, dict) and str(accepted.get("id", "")).startswith("GHSA-") and accepted.get("reason") and is_date(str(accepted.get("until", "")))):
+                found.append(f"{name}: an accepted advisory needs id (GHSA-...), reason and until (YYYY-MM-DD)")
         for part in entry.get("brings", []):
             if not (part.get("name") and part.get("version")):
                 found.append(f"{name}: a package it brings has no name or version")

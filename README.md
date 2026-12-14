@@ -108,6 +108,7 @@ To run them by hand, with `marin-digital-standards` next to this repo:
 
 ```bash
 python3 scripts/audit-dependencies.py ../marin-magic
+python3 scripts/check-advisories.py          # published flaws in the approved list (weekly in marin-os)
 python3 scripts/scan-a11y.py ../marin-magic
 ```
 
