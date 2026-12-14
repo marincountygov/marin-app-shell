@@ -114,7 +114,7 @@ Attributes:
 | --- | --- | --- | --- |
 | `app-name` | Recommended | `This application` | Used in standard explanatory text and Updates labels. |
 | `repo` | Required for Updates | None | GitHub repository name or `owner/repo`. |
-| `app-id` | No | From `<marin-app-header app-id>`, `<body data-app-id>`, or URL match | MarinOS catalog ID used to find this app's Lighthouse accessibility score in MarinOS's shared `data/lighthouse.json`. |
+| `app-id` | No | From `<marin-app-header app-id>`, `<body data-app-id>`, or URL match | MarinOS catalog ID used to find this app's Lighthouse accessibility score in the shared `lighthouse/lighthouse.json` at the data address. |
 | `security-src` | No | `security.json` | Same-origin security configuration path. |
 | `sections` | No | `about security accessibility updates` | Standard sections to generate, in order. |
 | `security-standard-url` | No | MarinOS security standard | Security-standard link. |
@@ -168,13 +168,13 @@ When omitted, the shell provides generic shared-interface and reporting language
 </template>
 ```
 
-The Tech section reads MarinOS's shared `data/tech.json` by catalog id (`app-id` on `<marin-app-info>` or `<marin-app-header>`, `<body data-app-id>`, or URL matching), the same way Accessibility reads its score. It shows, in order: **Languages** (GitHub's Languages API, as percentages), **Dependencies** (GitHub's dependency graph, with the direct/transitive split and a package table read from the stored SPDX file, plus **Bundled components** copied into the repository), **Software bill of materials** (format, version, date, package count, and a link to the SPDX file), **Services used** (outside services the app itself uses, declared in `marin.yml` as `services:` or `services: none`; never credentials), and **AI**.
+The Tech section reads the shared `tech/tech.json` at the data address (see `docs/integration.md`) by catalog id (`app-id` on `<marin-app-info>` or `<marin-app-header>`, `<body data-app-id>`, or URL matching), the same way Accessibility reads its score. It shows, in order: **Languages** (GitHub's Languages API, as percentages), **Dependencies** (GitHub's dependency graph, with the direct/transitive split and a package table read from the stored SPDX file, plus **Bundled components** copied into the repository), **Software bill of materials** (format, version, date, package count, and a link to the SPDX file), **Services used** (outside services the app itself uses, declared in `marin.yml` as `services:` or `services: none`; never credentials), and **AI**.
 
 AI means AI functionality in the deployed application, never tools used to build it. It comes from the `ai:` block in the app's own `marin.yml` and is declared, never inferred. The section prints **Uses AI: Yes**, **Uses AI: No**, or **AI use: Not documented**; a missing declaration is never shown as No. Missing or failed data is shown as "Not available" or "Unable to retrieve", never as zero or none. Vulnerability findings stay in Security.
 
 License ids are shown as the names in `tech.json`'s `licenseNames` (for example "MIT License"). **Marin App Shell** and **Marin UI** in the Bundled components table link to their own Tech details on MarinOS (`#tech-marin-app-shell`, `#tech-marin-ui`). A block nested inside another section can set `data-tech-heading-level` (2-5, default 3) to move its headings down.
 
-Apps do not provide the data. `marin-os` generates it with `scripts/tech.js` and its "Update tech data" workflow.
+Apps do not provide the data. marin-data generates it with `scripts/marinos/tech.js` and its weekly "Update tech data" job, and publishes it at the data address.
 
 ### Updates
 

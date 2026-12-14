@@ -13,7 +13,8 @@ checked against it (`build-home.py --check`), and its `scripts/check.sh` must ru
 `audit-steps.py` from `scripts/check.sh`, and one with a list of results (a filter column or `<marin-results>`) must run `audit-results.py`. A page description (the
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
-pinned `playwright==` version, with no setup-python `cache: pip`; one that still runs `playwright install --with-deps` is listed. A repo
+pinned `playwright==` version, with no setup-python `cache: pip`; a page or security.json whose content policy still names MarinOS's old
+`marin-os/data/` files, not the data address (https://marincountygov.github.io/marin-data/data/), is listed; one that still runs `playwright install --with-deps` is listed. A repo
 with an Updates page must have `.github/workflows/pr-text.yml` running `audit-pr-text.py`, and a pull request template that
 is the `## Updates` list alone. Every repo, also one without a marin.yml, gets `audit-dependencies.py` with the approved list in
 marin-digital-standards, and must run the shared checks (`.github/workflows/shared-checks.yml`). The output is the whole to-do list for a
@@ -137,6 +138,21 @@ def workflow_problems(repo: Path) -> list[str]:
     return found
 
 
+OLD_DATA = "marincountygov.github.io/marin-os/data/"
+DATA_ADDRESS = "https://marincountygov.github.io/marin-data/data/"
+
+
+def data_address_problems(repo: Path) -> list[str]:
+    """Pages, security.json and docs (not changelogs) that still name MarinOS's old data files, not the data address."""
+    files = [path for path in sorted(repo.rglob("*")) if path.is_file() and (path.suffix in {".html", ".md"} or path.name == "security.json") and path.name != "CHANGELOG.md"
+             and not SKIP_DIRS.intersection(path.relative_to(repo).parts)]
+    old = [path.relative_to(repo).as_posix() for path in files if OLD_DATA in path.read_text(encoding="utf-8", errors="replace")]
+    if not old:
+        return []
+    shown = ", ".join(old[:3]) + (f" and {len(old) - 3} more" if len(old) > 3 else "")
+    return [f"{len(old)} file(s) still name https://{OLD_DATA} ({shown}); list {DATA_ADDRESS} instead"]
+
+
 def dependency_problems(repo: Path, approved: Path) -> list[str]:
     """Outside code that is not on the approved list, and a repo that does not run the shared checks."""
     result = subprocess.run([sys.executable, str(ROOT / "scripts/audit-dependencies.py"), str(repo), "--list", str(approved)], capture_output=True, text=True)
@@ -210,6 +226,7 @@ def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool 
                 problems.append("scripts/check.sh does not run vendor/marinos/build-home.py . --check")
         problems += lede_links(repo)
         problems += workflow_problems(repo)
+        problems += data_address_problems(repo)
         if problems:
             found[repo.name] = found.get(repo.name, []) + problems
     return found
