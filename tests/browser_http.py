@@ -59,8 +59,8 @@ def main() -> None:
                     page.on("requestfailed", lambda r: failures.append(r.url))
                     page.on("response", lambda r: font_responses.append((r.url, r.status)) if r.request.resource_type == "font" else None)
                     # Data/API calls are fixtures. All HTML, CSS, JS and fonts really load over local HTTP.
-                    page.route("https://api.github.com/**", lambda route: route.fulfill(status=200,
-                        content_type="application/json", headers={"Access-Control-Allow-Origin":"*"}, body="[]"))
+                    page.route("**/data/updates/*.json", lambda route: route.fulfill(status=200,
+                        content_type="application/json", headers={"Access-Control-Allow-Origin":"*"}, body='{"updates":[]}'))
                     base = f"http://127.0.0.1:{server.server_port}/test-app/"
                     page.goto(base, wait_until="networkidle")
                     page.wait_for_function("version => window.MarinAppShell?.version === version", arg=version)

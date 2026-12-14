@@ -178,7 +178,7 @@ Apps do not provide the data. marin-data generates it with `scripts/marinos/tech
 
 ### Updates
 
-The Updates section lists the app's merged pull requests, newest first: the title links to the pull request, then the date it merged and its list of updates. It shows 10, and a "Show more (10 of N left)" button adds 10 at a time, up to 100. It loads with one request to the GitHub API the first time the section opens.
+The Updates section lists the app's merged pull requests, newest first: the title links to the pull request, then the date it merged and its list of updates. It shows 10, and a "Show more (10 of N left)" button adds 10 at a time, up to 100. It loads one file, `updates/<repo>.json` at the data address, the first time the section opens. marin-data saves that file from GitHub every day, so a visitor's browser never calls GitHub and a new update shows within a day.
 
 The list comes from the pull request body: the points under `## Updates`, or else the body's own bullets (never the template's checkboxes), or else the sentences before its first heading. A title GitHub cut at 72 characters is joined again with the rest it moved into the body. Robot commits pushed straight to the main branch are not pull requests, so they are not listed. `window.marinUpdatePoints(title, body)` gives the title and points the card shows.
 

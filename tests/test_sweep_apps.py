@@ -124,6 +124,14 @@ class SweepTests(unittest.TestCase):
         new = GOOD.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="connect-src https://marincountygov.github.io/marin-data/data/">')
         self.assertEqual(self.sweep({"a/marin.yml": MANIFEST, "a/index.html": new, "a/scripts/check.sh": CHECK}), {})
 
+    def test_the_github_api_in_a_page_policy_doc_or_browser_test_is_listed(self):
+        old = GOOD.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://api.github.com">')
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": old, "a/scripts/check.sh": CHECK, "a/tests/browser_smoke.py": "route('https://api.github.com/**')",
+                            "a/plans/PLAN.md": "api.github.com", "a/CHANGELOG.md": "api.github.com", "a/tests/test_other.py": "api.github.com"})
+        self.assertEqual(len(found["a"]), 1, found)
+        self.assertIn("2 file(s)", found["a"][0])
+        self.assertIn("index.html, tests/browser_smoke.py", found["a"][0])
+
     def test_dependencies_only_skips_the_release_audits_and_named_repos(self):
         approved = {"dependencies": [{"name": "playwright", "version": "1.65.2", "kind": "pypi", "type": "test", "repos": ["*"], "use": "u", "source": "s",
                                       "license": "MIT", "owner": "o", "reason": "r", "approved": "2026-12-11", "review": "2099-12-11"}]}

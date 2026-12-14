@@ -57,7 +57,7 @@ The shell itself is same-origin. Optional features can make these requests:
 
 - MarinOS catalog menu: `https://marincountygov.github.io/marin-os/catalog.json`
 - Accessibility section score and Tech section: files under the data address, `https://marincountygov.github.io/marin-data/data/` (`lighthouse/lighthouse.json`, `tech/tech.json` and the SBOMs in `tech/sbom/`). marin-data publishes them every week. The address is `DATA_URL` in `src/marinos.js`, and app code can read it as `window.marinDataUrl`.
-- Updates section: `https://api.github.com`
+- Updates section: `updates/<repo>.json` under the same data address. marin-data saves it every day from GitHub's list of merged pull requests, so a visitor's browser never calls GitHub, and a new update shows within a day.
 - Security section: the app's same-origin `security.json`
 
 A meta-delivered CSP that enables all shell features needs an appropriate `connect-src`, for example:
@@ -65,13 +65,13 @@ A meta-delivered CSP that enables all shell features needs an appropriate `conne
 ```html
 <meta
   http-equiv="Content-Security-Policy"
-  content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com https://marincountygov.github.io; object-src 'none'; base-uri 'self'; form-action 'self'"
+  content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://marincountygov.github.io; object-src 'none'; base-uri 'self'; form-action 'self'"
 >
 ```
 
 An app that disables the catalog or Updates behavior can use a narrower policy.
 
-An app that lists the MarinOS URLs individually (as `marin-app-template` does) lists the catalog and the data address: `https://marincountygov.github.io/marin-os/catalog.json https://marincountygov.github.io/marin-data/data/`. The address ends with `/`, so it covers every file under it. If it is missing, the Accessibility and Tech sections show that they couldn't load. `sweep-apps.py` lists a page or `security.json` that still names the old `marin-os/data/` files.
+An app that lists the MarinOS URLs individually (as `marin-app-template` does) lists the catalog and the data address: `https://marincountygov.github.io/marin-os/catalog.json https://marincountygov.github.io/marin-data/data/`. The address ends with `/`, so it covers every file under it. If it is missing, the Accessibility, Tech and Updates sections show that they couldn't load. `sweep-apps.py` lists a page or `security.json` that still names the old `marin-os/data/` files, and a page, `security.json`, doc or browser test that still names `api.github.com`.
 
 When the page is served from `localhost`, the Accessibility and Tech sections read the data address from marin-data's own server, `http://localhost:8050/data/` (run `bash scripts/get-data.sh` in marin-data, then `python3 -m http.server 8050`). A CSP that follows the guidance above blocks those requests, so expect a blocked-request message in the console and a "couldn't load" note in those sections during local development. Check them on the deployed app.
 
