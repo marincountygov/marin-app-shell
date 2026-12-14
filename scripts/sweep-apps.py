@@ -3,6 +3,7 @@
 
     python3 scripts/sweep-apps.py            # list every problem, grouped by repo
     python3 scripts/sweep-apps.py --fail     # exit 1 when anything is listed
+    python3 scripts/sweep-apps.py --dependencies-only --skip marin-budget --fail   # the weekly outside-code sweep (marin-os)
 
 A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Marin OS). For each it runs this checkout's
 `audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py` and `audit-descriptions.py` (not the copy the app has installed, which may be older), and checks that the
@@ -17,6 +18,8 @@ with an Updates page must have `.github/workflows/pr-text.yml` running `audit-pr
 is the `## Updates` list alone. Every repo, also one without a marin.yml, gets `audit-dependencies.py` with the approved list in
 marin-digital-standards, and must run the shared checks (`.github/workflows/shared-checks.yml`). The output is the whole to-do list for a
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
+--dependencies-only runs the outside-code part alone, which does not depend on which shell release a repo has installed:
+marin-os runs it every week on a fresh copy of every repo, so anything that got past a repo's own checks still turns up.
 """
 from __future__ import annotations
 
@@ -153,15 +156,17 @@ def dependency_problems(repo: Path, approved: Path) -> list[str]:
     return found
 
 
-def sweep(apps_dir: Path, approved: Path | None = None) -> dict[str, list[str]]:
+def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool = False, skip: frozenset[str] = frozenset()) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     if approved:
         for repo in sorted(p for p in apps_dir.glob("*") if (p / "marin.yml").is_file() or (p / ".git").exists()):
-            if repo.name.startswith("marin-") and (problems := dependency_problems(repo, approved)):
+            if repo.name.startswith("marin-") and repo.name not in skip and (problems := dependency_problems(repo, approved)):
                 found[repo.name] = problems
+    if dependencies_only:
+        return found
     for marin_yml in sorted(apps_dir.glob("*/marin.yml")):
         repo = marin_yml.parent
-        if repo.resolve() == ROOT.resolve():
+        if repo.resolve() == ROOT.resolve() or repo.name in skip:
             continue
         problems: list[str] = []
         check = repo / "scripts/check.sh"
@@ -214,8 +219,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--apps-dir", type=Path, default=ROOT.parent, help="folder that holds the repo checkouts (default: next to this repo)")
     parser.add_argument("--fail", action="store_true", help="exit 1 when anything is listed")
+    parser.add_argument("--dependencies-only", action="store_true", help="check outside code and the shared checks only")
+    parser.add_argument("--skip", action="append", default=[], metavar="REPO", help="leave this repo out (repeatable)")
     args = parser.parse_args()
-    found = sweep(args.apps_dir, APPROVED_LIST)
+    found = sweep(args.apps_dir, APPROVED_LIST, args.dependencies_only, frozenset(args.skip))
     for name, problems in found.items():
         print(f"{name}: {len(problems)}")
         for problem in problems[:40]:

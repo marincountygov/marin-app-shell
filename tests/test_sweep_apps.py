@@ -116,6 +116,27 @@ class SweepTests(unittest.TestCase):
             self.assertEqual(sweep_apps.sweep(root / "apps", root / "list.json"), {})
             self.assertIn("did not run", sweep_apps.sweep(root / "apps", root / "gone.json")["marin-a"][0])
 
+    def test_dependencies_only_skips_the_release_audits_and_named_repos(self):
+        approved = {"dependencies": [{"name": "playwright", "version": "1.65.2", "kind": "pypi", "type": "test", "repos": ["*"], "use": "u", "source": "s",
+                                      "license": "MIT", "owner": "o", "reason": "r", "approved": "2026-12-11", "review": "2099-12-11"}]}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "list.json").write_text(json.dumps(approved))
+            for name in ("marin-a", "marin-b"):
+                repo = root / "apps" / name
+                (repo / ".github/workflows").mkdir(parents=True)
+                (repo / "marin.yml").write_text(MANIFEST)
+                (repo / "index.html").write_text("<html><body></body></html>")  # no header or footer: the release audits list it
+                (repo / ".github/workflows/shared-checks.yml").write_text(
+                    "    uses: marincountygov/marin-app-shell/.github/workflows/dependencies.yml@main\n"
+                    "    uses: marincountygov/marin-app-shell/.github/workflows/accessibility.yml@main\n")
+            (root / "apps/marin-b/vendor").mkdir()
+            (root / "apps/marin-b/vendor/lib.min.js").write_text("x")
+            self.assertIn("marin-a", sweep_apps.sweep(root / "apps", root / "list.json"))
+            found = sweep_apps.sweep(root / "apps", root / "list.json", dependencies_only=True)
+            self.assertEqual(list(found), ["marin-b"], found)
+            self.assertEqual(sweep_apps.sweep(root / "apps", root / "list.json", True, frozenset({"marin-b"})), {})
+
 
 
 if __name__ == "__main__":

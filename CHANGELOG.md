@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- `check-advisories.py` looks up every approved npm and pypi package, every package one brings, every GitHub Action and every library file that names its package in GitHub's advisory database, and lists each published flaw at the approved version with the version that fixes it. A flaw that does not affect us can be accepted until a date. It exits 2 when a lookup fails. Why: a flaw published after a library was approved reached no one.
+- `sweep-apps.py --dependencies-only` runs the outside-code part alone, and `--skip` leaves a repo out. marin-os runs both every week on a fresh copy of every repo. Neither is part of `dist/`, so no app needs a release.
+- `audit-dependencies.py --check-list` checks the two new list fields, `advisories` and `acceptedAdvisories`.
+
 ## 3.9.0 - 2026-12-11
 - Take Marin UI 2.4.2: a long path or name in `code` wraps, and captions, notes under a field and the name of a chosen file use the brand's muted color in dark mode. Why: at 320 pixels wide with 200% text a path on this repo's home page was wider than the screen, and Pico's gray in dark mode was 4.11:1 on a card, under the 4.5:1 minimum.
 - A button in a row of actions (`.app-actions`) or alone in an empty state (`.app-empty`) wraps its words. Why: at 320 pixels wide with 200% text, "Announce demo update" and "Show empty state guidance" on Marin UI's home page were wider than the screen. A button inside a paragraph already wrapped.
