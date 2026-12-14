@@ -116,6 +116,14 @@ class SweepTests(unittest.TestCase):
             self.assertEqual(sweep_apps.sweep(root / "apps", root / "list.json"), {})
             self.assertIn("did not run", sweep_apps.sweep(root / "apps", root / "gone.json")["marin-a"][0])
 
+    def test_the_old_data_files_in_a_content_policy_are_listed(self):
+        old = GOOD.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="connect-src https://marincountygov.github.io/marin-os/data/tech.json">')
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": old, "a/scripts/check.sh": CHECK, "a/security.json": '{"connect-src": ["https://marincountygov.github.io/marin-os/data/lighthouse.json"]}'})
+        self.assertEqual(len(found["a"]), 1, found)
+        self.assertIn("2 file(s)", found["a"][0])
+        new = GOOD.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="connect-src https://marincountygov.github.io/marin-data/data/">')
+        self.assertEqual(self.sweep({"a/marin.yml": MANIFEST, "a/index.html": new, "a/scripts/check.sh": CHECK}), {})
+
     def test_dependencies_only_skips_the_release_audits_and_named_repos(self):
         approved = {"dependencies": [{"name": "playwright", "version": "1.65.2", "kind": "pypi", "type": "test", "repos": ["*"], "use": "u", "source": "s",
                                       "license": "MIT", "owner": "o", "reason": "r", "approved": "2026-12-11", "review": "2099-12-11"}]}

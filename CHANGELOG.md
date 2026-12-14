@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The Accessibility and Tech sections read their files from the data address, https://marincountygov.github.io/marin-data/data/ (`lighthouse/lighthouse.json`, `tech/tech.json`, and SBOMs under `tech/sbom/`), not from marin-os. It is one setting, `DATA_URL`, and app code can read it as `window.marinDataUrl`. On your machine it is marin-data's server, `http://localhost:8050/data/`. Why: the weekly jobs moved to marin-data, which publishes their output from a data branch, so marin-os's `main` can require reviewed pull requests with no exceptions.
+- Installing this release: list `https://marincountygov.github.io/marin-data/data/` in `connect-src`, in every page and in `security.json`, in place of the `marin-os/data/lighthouse.json` and `marin-os/data/tech.json` URLs: change `csp.directives.connect-src` in `security.json`, then run `python3 scripts/sync-security-meta.py --write`. `sweep-apps.py` lists each app whose pages, `security.json` or docs still name them.
 - `check-advisories.py` looks up every approved npm and pypi package, every package one brings, every GitHub Action and every library file that names its package in GitHub's advisory database, and lists each published flaw at the approved version with the version that fixes it. A flaw that does not affect us can be accepted until a date. It exits 2 when a lookup fails. Why: a flaw published after a library was approved reached no one.
 - `sweep-apps.py --dependencies-only` runs the outside-code part alone, and `--skip` leaves a repo out. marin-os runs both every week on a fresh copy of every repo. Neither is part of `dist/`, so no app needs a release.
 - `audit-dependencies.py --check-list` checks the two new list fields, `advisories` and `acceptedAdvisories`.
