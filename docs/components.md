@@ -820,6 +820,8 @@ A chart that still names `data-chart-lib` is drawn with the page's own copy of C
 
 For a chart that changes with filters. The app draws the card and its heading; the chart goes in the element. Calling it again with new data redraws the same chart.
 
+The element is empty until the chart code has loaded, so hold its space in the app's CSS with a `min-height` near the drawn chart's height, on `:empty` (Mentions: 20rem for a line, 25rem for ten bars). Without it the cards below jump when the chart arrives (Mentions' Stats: layout shift 0.27 without it, 0.09 with it).
+
 ```js
 const chart = await marinChart(element, {
   title: "Top sources",
