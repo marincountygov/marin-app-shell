@@ -25,6 +25,7 @@ python3 "$ROOT_DIR/tests/validate_dist.py"
 if command -v node >/dev/null 2>&1; then
   node --check "$ROOT_DIR/src/marinos.js"
   node --check "$ROOT_DIR/dist/marinos.js"
+  node --check "$ROOT_DIR/dist/charts.js"
   node --check "$ROOT_DIR/demo/app.js"
   printf 'Checking viewBox-aware icon stroke defaults...\n'
   node "$ROOT_DIR/tests/icon_stroke_defaults.js"
@@ -96,6 +97,7 @@ if [[ "$BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_actions.py"
   python3 "$ROOT_DIR/tests/browser_sort.py"
   python3 "$ROOT_DIR/tests/browser_cards.py"
+  python3 "$ROOT_DIR/tests/browser_charts.py"
   python3 "$ROOT_DIR/tests/browser_header_menu.py"
   python3 "$ROOT_DIR/tests/browser_first_paint.py"
   python3 "$ROOT_DIR/scripts/scan-a11y.py" "$ROOT_DIR" --fail

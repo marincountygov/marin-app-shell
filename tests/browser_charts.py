@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Browser test of the charts in the built shell (dist/marinos.js, dist/marinos.css and dist/charts.js): charts.js loads
+once, when the first chart is shown; [data-chart] from a page's numbers and from records, and marinChart from app code;
+values match the data; the hidden table; the readout with a pointer and the keyboard; Copy and Download in every format;
+320 px with 200% text; dark mode; high contrast; redraw after hidden; a strict content security policy; axe-core.
+
+The page is served from a fake https origin through Playwright routes. Needs Playwright for Python and Chromium.
+Run: python3 tests/browser_charts.py
+"""
+from __future__ import annotations
+
+import json
+import mimetypes
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = "https://example.test"
+PAGE = f"{ORIGIN}/app/"
+AXE = str(ROOT / "tests/vendor/axe-core/axe.min.js")
+CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'"
+TYPES = {"format": "currency", "labels": ["Salaries and Benefits", "Services and Supplies", "Transfers"],
+         "series": [{"name": "FY 2025-26", "values": [16125624, 4611103, -250000]}, {"name": "FY 2026-27", "values": [17890809, 4911771, None]}],
+         "summary": "Salaries and Benefits is the largest at $17,890,809."}
+RANKED = {"format": "number", "labels": ["Marin IJ", "Point Reyes Light", "Pacific Sun"], "series": [{"name": "Mentions", "values": [120, 85, 7]}]}
+RECORDS = {"items": [{"publishedAt": "2026-12-01T10:00:00-08:00", "source": "Marin IJ"}, {"publishedAt": "2026-12-01T12:00:00-08:00", "source": "Marin IJ"},
+                     {"publishedAt": "2026-12-03T09:00:00-08:00", "source": "Pacific Sun"}]}
+HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{CSP}"><title>Charts fixture | Marin County</title>
+<link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script><script src="/app/app.js" defer></script></head>
+<body data-app-id="fixture">
+<main id="main" class="container app-main">
+  <h1>Charts fixture</h1>
+  <div class="mm-stats-grid">
+    <div class="chart-block" id="types-block"><marin-actions id="types-group" context="chart" for="#types-block" expand="#types-block" file-name="types"></marin-actions>
+      <script type="application/json" id="types-data">{json.dumps(TYPES)}</script>
+      <div data-chart data-inline="types-data" data-chart-title="Expenditure by type" data-kind="columns" data-axis="Type"></div></div>
+    <div class="chart-block" id="ranked-block"><marin-actions id="ranked-group" context="chart" for="#ranked-block" file-name="ranked"></marin-actions>
+      <script type="application/json" id="ranked-data">{json.dumps(RANKED)}</script>
+      <div data-chart data-inline="ranked-data" data-chart-title="Top sources" data-kind="bars"></div></div>
+  </div>
+  <div id="later">
+    <div id="line-box" data-chart data-app-name="Mentions" data-src="/app/records.json" data-records="items" data-chart-title="Mentions over time" data-kind="line" data-date="publishedAt" data-bucket="day"></div>
+  </div>
+  <section class="app-card" id="own-card" aria-labelledby="own-heading"><h2 id="own-heading">Own chart</h2><marin-actions id="own-group" context="chart" for="#own-card"></marin-actions><div id="own"></div></section>
+  <section class="app-card" id="late-card" aria-labelledby="late-heading" hidden><h2 id="late-heading">Drawn while hidden</h2><div id="late"></div></section>
+</main>
+</body></html>"""
+APP_JS = """window.drawOwn = (values) => marinChart(document.getElementById('own'), { title: 'Share of homes', kind: 'bars', axis: 'Place',
+  labels: ['San Rafael', 'Novato'], series: [{ name: 'Owners', values, margins: [1.5, 2], texts: values.map((v) => v.toFixed(1) + '%') }] });
+window.drawOwn([52.4, 61.2]).then((chart) => { window.ownChart = chart; });
+marinChart(document.getElementById('late'), { title: 'Late', kind: 'columns', labels: ['A', 'B'], series: [{ name: 'N', values: [3, 4] }] });"""
+
+
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def serve(route, seen):
+    path = route.request.url[len(ORIGIN):].split("?")[0]
+    if path == "/app/":
+        route.fulfill(status=200, content_type="text/html", body=HTML)
+        return
+    if path == "/app/app.js":
+        route.fulfill(status=200, content_type="text/javascript", body=APP_JS)
+        return
+    if path == "/app/records.json":
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(RECORDS))
+        return
+    if path == "/app/marin.yml":
+        route.fulfill(status=200, content_type="text/yaml", body="project:\n  status: alpha\n")
+        return
+    seen.append(path)
+    mapping = {f"/vendor/marinos/{name}": ROOT / "dist" / name for name in ("marinos.css", "marinos.js", "charts.js")}
+    mapping["/axe.min.js"] = Path(AXE)
+    target = mapping.get(path)
+    if target is None and path.startswith("/vendor/fonts/"):
+        target = ROOT / "fonts" / path[len("/vendor/fonts/"):]
+    if target is not None and target.is_file():
+        route.fulfill(status=200, content_type=mimetypes.guess_type(str(target))[0] or "application/octet-stream", body=target.read_bytes())
+    else:
+        route.fulfill(status=404, body="")
+
+
+def handler(seen):
+    # One argument only: Playwright passes the request too to a handler that takes two.
+    return lambda route: serve(route, seen)
+
+
+def axe(page, where):
+    page.add_script_tag(url=f"{ORIGIN}/axe.min.js")  # served from the page's own address: the policy allows no inline script
+    found = page.evaluate("axe.run(document.querySelector('main'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })")["violations"]
+    require(not found, f"axe-core ({where}): {[(v['id'], [n['target'] for n in v['nodes']][:3]) for v in found]}")
+
+
+def table(page, box):
+    return page.eval_on_selector(f"{box} .marin-chart table", "t => [...t.rows].map((r) => [...r.cells].map((c) => c.textContent))")
+
+
+def load(page):
+    page.goto(PAGE)
+    page.wait_for_selector("#types-block .marin-chart svg rect.marin-chart__mark")
+    page.wait_for_selector("#ranked-block .marin-chart svg rect.marin-chart__mark")
+    page.wait_for_function("() => window.ownChart")
+
+
+def menu(page, group, kind):
+    return page.eval_on_selector_all(f"#{group} [data-marin-action={kind}] + .menu-panel button", "els => els.map(e => e.textContent)")
+
+
+def run(page, scheme, seen, violations):
+    load(page)
+    require(seen.count("/vendor/marinos/charts.js") == 1, f"charts.js loads once: {seen}")
+    require(not any("chart.min" in path for path in seen), "No chart library is fetched")
+    # Values match the data: the table holds every label and value, missing values say so.
+    require(table(page, "#types-block") == [
+        ["Type", "FY 2025-26", "FY 2026-27"],
+        ["Salaries and Benefits", "$16,125,624", "$17,890,809"],
+        ["Services and Supplies", "$4,611,103", "$4,911,771"],
+        ["Transfers", "−$250,000", "No data"]], f"The hidden table: {table(page, '#types-block')}")
+    require(page.locator("#types-block rect.marin-chart__mark").count() == 5 + 2, "Five columns (one missing) and two legend swatches")
+    label = page.get_attribute("#types-block svg[role=img]", "aria-label")
+    require(label == "Expenditure by type. Salaries and Benefits is the largest at $17,890,809.", f"The chart's name is its title and result: {label}")
+    words = page.eval_on_selector_all("#ranked-block svg text", "els => els.map((e) => e.textContent)")
+    require(all(w in words for w in ["Marin IJ", "Point Reyes Light", "120", "85", "7"]), f"Bars show their names and values: {words}")
+    bars = page.eval_on_selector_all("#ranked-block rect.marin-chart__mark", "els => els.map((e) => +e.getAttribute('width'))")
+    require(bars[0] > bars[1] > bars[2] > 0 and abs(bars[0] / bars[1] - 120 / 85) < 0.02, f"Bar lengths follow the values: {bars}")
+    require(page.locator("#ranked-block .marin-chart__plot[tabindex]").count() == 0, "A chart that shows every value is not a tab stop")
+    # Own chart: margins and value labels, and calling again redraws the same chart.
+    require(menu(page, "own-group", "download") == ["PNG", "SVG", "CSV", "JSON"], f"Buttons set up before an app's chart is drawn offer its formats: {menu(page, 'own-group', 'download')}")
+    require(table(page, "#own")[1] == ["San Rafael", "52.4% (± 1.5)"], f"Margins in the table: {table(page, '#own')}")
+    first = page.evaluate("document.querySelector('#own .marin-chart') === window.ownChart.element")
+    page.evaluate("Promise.resolve(window.drawOwn([40, 45])).then((c) => { window.second = c; })")
+    page.wait_for_function("() => window.second")
+    require(first and page.evaluate("window.second === window.ownChart"), "marinChart again redraws the same chart")
+    require(table(page, "#own")[2] == ["Novato", "45.0% (± 2)"], "The table is refilled on every redraw")
+
+    # The records chart, and a chart drawn while hidden is drawn at its real width once shown.
+    page.wait_for_selector("#line-box svg path.marin-chart__line")
+    require(table(page, "#line-box") == [["Date", "Mentions"], ["Dec 1", "2"], ["Dec 2", "0"], ["Dec 3", "1"]], f"Records chart: {table(page, '#line-box')}")
+    require(page.locator("#late svg rect.marin-chart__mark").count() == 0, "A hidden chart is not drawn")
+    page.evaluate("document.getElementById('late-card').hidden = false")
+    page.wait_for_selector("#late svg rect.marin-chart__mark")
+    require(page.eval_on_selector("#late svg", "s => s.getBoundingClientRect().width") > 200, "Drawn at its real width once shown")
+
+    # Readout: one tab stop, arrow keys, Escape; a pointer too.
+    plot = page.locator("#types-block .marin-chart__plot")
+    require(plot.get_attribute("tabindex") == "0" and plot.get_attribute("role") == "group", "A chart with a readout is one tab stop")
+    plot.focus()
+    outline = plot.evaluate("e => getComputedStyle(e).outlineWidth")
+    require(outline == "3px", f"Focus outline is thick: {outline}")
+    page.keyboard.press("ArrowRight")
+    readout = page.locator("#types-block .marin-chart__readout")
+    require(readout.is_visible() and "Salaries and Benefits" in readout.inner_text() and "FY 2026-27: $17,890,809" in readout.inner_text(), f"Arrow keys read a label: {readout.inner_text()}")
+    page.keyboard.press("End")
+    live = page.locator("#types-block .marin-chart [aria-live]").inner_text()
+    require(live.startswith("Transfers.") and "No data" in live, f"The readout is spoken: {live}")
+    page.keyboard.press("Escape")
+    require(not readout.is_visible(), "Escape closes the readout")
+    page.locator("#line-box svg").scroll_into_view_if_needed()
+    box = page.locator("#line-box svg").bounding_box()
+    page.mouse.move(box["x"] + box["width"] - 3, box["y"] + box["height"] / 2)
+    line_readout = page.locator("#line-box .marin-chart__readout")
+    require(line_readout.is_visible() and "Dec 3" in line_readout.inner_text(), "A pointer opens the readout")
+    page.mouse.move(box["x"] + box["width"] - 30, box["y"] + box["height"] / 2)
+    require(line_readout.is_visible(), "Moving within the chart keeps it")
+    page.keyboard.press("Escape")
+    require(not line_readout.is_visible(), "Escape closes a pointer's readout too")
+    page.mouse.move(0, 0)
+
+    # Colors: the series token for this scheme; high contrast below.
+    fill = page.eval_on_selector("#ranked-block rect.marin-chart__mark", "e => e.getAttribute('fill')")
+    require(fill.lower() == ("#8fcaff" if scheme == "dark" else "#0777cf"), f"Series 1 is a real color, so a saved SVG keeps it ({scheme}): {fill}")
+    require(page.eval_on_selector("#types-block rect.marin-chart__s2", "e => e.getAttribute('fill').startsWith('url(#')"), "The second series is striped")
+
+    # Copy and Download.
+    require(menu(page, "types-group", "copy") == ["Image", "Text", "Markdown", "JSON"], f"Copy formats: {menu(page, 'types-group', 'copy')}")
+    require(menu(page, "types-group", "download") == ["PNG", "SVG", "CSV", "JSON"], f"Download formats: {menu(page, 'types-group', 'download')}")
+    files = {}
+    for fmt in ("csv", "svg", "png", "json"):
+        page.click("#types-group [data-marin-action=download]")
+        with page.expect_download() as info:
+            page.click(f"#types-group [data-marin-action=download] + .menu-panel button[data-format={fmt}]")
+        files[fmt] = Path(info.value.path()).read_bytes()
+    csv = files["csv"].decode("utf-8-sig").splitlines()
+    require(csv == ["Type,FY 2025-26,FY 2026-27", "Salaries and Benefits,16125624,17890809", "Services and Supplies,4611103,4911771", "Transfers,-250000,"], f"CSV: {csv}")
+    svg = files["svg"].decode()
+    require(svg.startswith("<svg") and 'xmlns="http://www.w3.org/2000/svg"' in svg and "Expenditure by type" in svg and "<script" not in svg, "SVG file stands alone, with its title")
+    require(files["png"][:8] == b"\x89PNG\r\n\x1a\n" and len(files["png"]) > 2000, "PNG is a picture")
+    require(json.loads(files["json"])[0] == {"Type": "Salaries and Benefits", "FY 2025-26": "16125624", "FY 2026-27": "17890809"}, "JSON rows")
+    page.evaluate("navigator.clipboard.writeText = (t) => { window.copiedText = t; return Promise.resolve(); }; true")
+    page.click("#types-group [data-marin-action=copy]")
+    page.click("#types-group [data-marin-action=copy] + .menu-panel button[data-format=markdown]")
+    page.wait_for_function("() => window.copiedText")
+    copied = page.evaluate("window.copiedText")
+    require("| Type | FY 2025-26 | FY 2026-27 |" in copied and "| Transfers | -250000 |  |" in copied and "Salaries and Benefits $16" not in copied, f"Markdown is the title and the table, not the chart's words: {copied}")
+    page.evaluate("window.copiedImage = null; navigator.clipboard.write = (items) => { window.copiedImage = items.length; return Promise.resolve(); }; true")
+    page.click("#types-group [data-marin-action=copy]")
+    page.click("#types-group [data-marin-action=copy] + .menu-panel button[data-format=image]")
+    page.wait_for_function("() => window.copiedImage === 1")
+
+    axe(page, f"charts, {scheme}")
+
+    # 320 px wide with 200% text: nothing scrolls sideways, every chart fits, and it was drawn again for the new size.
+    before = page.eval_on_selector("#ranked-block svg", "s => s.getAttribute('width')")
+    page.set_viewport_size({"width": 320, "height": 800})
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    page.wait_for_function(f"() => document.querySelector('#ranked-block svg').getAttribute('width') !== '{before}'")
+    page.wait_for_timeout(200)
+    wide = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+    require(wide[0] <= wide[1], f"No sideways scroll at 320 px and 200% text: {wide}")
+    sizes = page.eval_on_selector_all(".marin-chart svg", "els => els.map((s) => [s.getBoundingClientRect().right, s.closest('.marin-chart').getBoundingClientRect().right])")
+    require(all(right <= limit + 1 for right, limit in sizes), f"Every chart fits its card: {sizes}")
+    names = page.eval_on_selector_all("#types-block svg text", "els => els.map((e) => e.textContent).join(' ')")
+    require("Salaries" in names and "Benefits" in names, "Long names wrap, never cut")
+    require(not violations, f"No content security policy violations: {violations}")
+
+
+def forced(browser, seen):
+    context = browser.new_context(forced_colors="active", viewport={"width": 1000, "height": 800})
+    context.route(f"{ORIGIN}/**", handler(seen))
+    page = context.new_page()
+    load(page)
+    fill = page.eval_on_selector("#ranked-block rect.marin-chart__mark", "e => getComputedStyle(e).fill")
+    text = page.eval_on_selector("#ranked-block text.marin-chart__text-text", "e => getComputedStyle(e).fill")
+    canvas_text = page.evaluate("(() => { const p = document.createElement('p'); p.style.color = 'CanvasText'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
+    require(fill == canvas_text and text == canvas_text, f"High contrast: marks and words take the system text color ({fill}, {text}, {canvas_text})")
+    context.close()
+
+
+def main():
+    errors = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for scheme in ("light", "dark"):
+            seen, violations = [], []
+            context = browser.new_context(color_scheme=scheme, viewport={"width": 1100, "height": 900}, accept_downloads=True)
+            context.grant_permissions(["clipboard-read", "clipboard-write"], origin=ORIGIN)
+            context.route(f"{ORIGIN}/**", handler(seen))
+            page = context.new_page()
+            page.on("console", lambda msg: msg.type == "error" and errors.append(msg.text))
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.expose_function("cspViolation", lambda detail: violations.append(detail))
+            page.add_init_script("document.addEventListener('securitypolicyviolation', (e) => window.cspViolation(e.violatedDirective + ' ' + e.blockedURI))")
+            run(page, scheme, seen, violations)
+            context.close()
+        forced(browser, [])
+        browser.close()
+    real = [e for e in errors if "favicon" not in e and "404" not in e and "catalog" not in e.lower() and "Failed to load resource" not in e]
+    require(not real, f"No page errors: {real}")
+    print("PASS: charts (light, dark, high contrast)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except AssertionError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        sys.exit(1)
