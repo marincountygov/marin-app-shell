@@ -140,14 +140,21 @@
     return { min: values[0], max: values[values.length - 1], step, values };
   }
 
-  /** Words on as many lines as they need within `width`. A word wider than the line keeps a line to itself: never cut. */
+  /**
+   * Words on as many lines as they need within `width`. A word wider than the line breaks after a hyphen
+   * ("Lagunitas-" "Forest"); one that still does not fit keeps a line to itself: never cut.
+   */
   function wrap(text, width, measure) {
-    const words = String(text).split(/\s+/).filter(Boolean);
     const lines = [];
-    words.forEach((word) => {
+    const add = (piece, glued) => {
       const last = lines[lines.length - 1];
-      if (last !== undefined && measure(`${last} ${word}`) <= width) lines[lines.length - 1] = `${last} ${word}`;
-      else lines.push(word);
+      const joined = `${last}${glued ? "" : " "}${piece}`;
+      if (last !== undefined && measure(joined) <= width) lines[lines.length - 1] = joined;
+      else lines.push(piece);
+    };
+    String(text).split(/\s+/).filter(Boolean).forEach((word) => {
+      const parts = measure(word) > width ? word.split(/(?<=-)/) : [word];
+      parts.forEach((part, i) => add(part, i > 0));
     });
     return lines.length ? lines : [""];
   }
@@ -234,13 +241,23 @@
         y += rowH + Math.round(fs * 0.5);
       });
       const bottom = y;
+      let edge = -Infinity; // the right end of the last axis number; one that would touch it is left out
       scale.values.forEach((v) => {
         shapes.unshift({ t: "line", x1: xOf(v), y1: top, x2: xOf(v), y2: bottom, c: v === 0 ? "axis" : "grid" });
-        text(xOf(v), bottom + base + 2, formatValue(v, data.format, true), "middle", "muted");
+        const words = formatValue(v, data.format, true);
+        const w = measure(words);
+        const x = Math.min(width - w / 2, Math.max(w / 2, xOf(v))); // kept inside the chart
+        if (x - w / 2 < edge + fs * 0.5) return;
+        edge = x + w / 2;
+        text(x, bottom + base + 2, words, "middle", "muted");
       });
-      // The unit the values are in, under the axis numbers.
-      if (data.unit) text((x0 + x1) / 2, bottom + lineH + base + 2, data.unit, "middle", "muted");
-      return { width, height: bottom + lineH * (data.unit ? 2 : 1) + 4, shapes, slots, horizontal: true };
+      // The unit the values are in, under the axis numbers: wrapped, and kept inside the chart.
+      const unitLines = data.unit ? wrap(data.unit, width, measure) : [];
+      unitLines.forEach((one, l) => {
+        const half = measure(one) / 2;
+        text(Math.min(width - half, Math.max(half, (x0 + x1) / 2)), bottom + lineH * (l + 1) + base + 2, one, "middle", "muted");
+      });
+      return { width, height: bottom + lineH * (unitLines.length + 1) + 4, shapes, slots, horizontal: true };
     }
 
     // Columns and lines share a value axis on the left and the labels along the bottom.
