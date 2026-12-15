@@ -2810,7 +2810,7 @@ a.tab-button {
   }
 }
 
-/* Charts (shared/charts.js). The chart is SVG; its colors come from --app-chart-1 to 6 and the text tokens, and the
+/* Charts (shared/marincharts.js). The chart is SVG; its colors come from --app-chart-1 to 6 and the text tokens, and the
    picture for Copy and Download is drawn from the same shapes. */
 .marin-chart {
   position: relative;

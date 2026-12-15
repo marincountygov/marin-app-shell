@@ -422,7 +422,7 @@ Every Compare, Copy, Download, Share, Bookmark, Print, RSS and Expand button is 
 
 **The standard.** Copy offers Text, HTML and Markdown for anything with words, and JSON last for data. Download offers Text, HTML and Markdown for a page of words, and CSV and JSON for anything with data. An app may add formats; it leaves one out only when the thing has no such form (a code sample has no HTML), on a line that ends with `audit-actions: allow`. A list of only the app's own formats (`copy="prompt"`) replaces the standard ones. `audit-actions.py` lists any other short list.
 
-**Formats the shell makes itself** from the element `for` names: Text, HTML and Markdown from its content (`marinContentFormats`); tab-separated Text, CSV and JSON from a chart drawn by `charts.js` in it, else a table, else a Chart.js chart's data (a chart's Markdown adds its data as a table, and a chart group offers them as soon as its chart or canvas is there); a page's CSV and JSON only when it holds one table or chart; Image and PNG from a chart, a canvas or an image in it; SVG from a chart (a file with its title) or an SVG in it; the original file of an image in it. Any other format (a results CSV, a chart's data, Citation, a calendar file, GeoJSON), or a replacement for one of these, comes from the app through `formats`. One format is a plain button named for it ("Copy image", "Download PNG"); several are a menu.
+**Formats the shell makes itself** from the element `for` names: Text, HTML and Markdown from its content (`marinContentFormats`); tab-separated Text, CSV and JSON from a chart drawn by `marincharts.js` in it, else a table, else a Chart.js chart's data (a chart's Markdown adds its data as a table, and a chart group offers them as soon as its chart or canvas is there); a page's CSV and JSON only when it holds one table or chart; Image and PNG from a chart, a canvas or an image in it; SVG from a chart (a file with its title) or an SVG in it; the original file of an image in it. Any other format (a results CSV, a chart's data, Citation, a calendar file, GeoJSON), or a replacement for one of these, comes from the app through `formats`. One format is a plain button named for it ("Copy image", "Download PNG"); several are a menu.
 
 **From script,** `marinActions(container, options)` adds a group to `container` (or updates the `<marin-actions>` it is given) and returns it. The options are the attributes in camel case (`context`, `for`, `item`, `url`, `shareTitle`, `fileName`, `feed`, `expand`, `label`, `actions`, `copy`, `download`, `skip`), with elements where a selector would go, and `formats`: an object of format name to a string, a Blob, or a function that returns one (or a promise of one). `formats["copy:extra"]` and `formats["download:extra"]` add formats to the end of the context's own list. A format of the app's own can be described as `{ label, as, fileName, make }` (App Shell 2.21.2): `label` is its words in the menu ("CSV, Programs", "JSON (whole guide)"), `as` the kind it is (`csv`, `json`, `text`…) for its file extension and message, `fileName` its own file name without the extension, and `make` the function that returns it. Use it when a menu offers two of the same kind. A format that cannot be made yet throws an error with `marinMessage` ("Select a row, column or cell first."): the group shows those words as its alert, in place of the shell's own failure message. To add formats to a group another script also gives formats to, spread its current ones: `marinActions(group, { formats: { ...group.formats, citation } })`.
 
@@ -770,7 +770,7 @@ A `[data-key-numbers]` element shows a few numbers as the apps' stat cards (`.mm
 
 ## Charts
 
-**Every chart comes from the shared component, and no app draws its own.** `charts.js` draws it as SVG, with no outside library. It ships in the App Shell beside `marinos.js` (`vendor/marinos/charts.js`; the source is Marin UI's `shared/charts.js`), and the shell loads it when the first chart is shown, so a page with no chart never fetches it. Marin UI's `charts.html` shows every kind.
+**Every chart comes from the shared component, and no app draws its own.** `marincharts.js` draws it as SVG, with no outside library. It ships in the App Shell beside `marinos.js` (`vendor/marinos/marincharts.js`; the source is Marin UI's `shared/marincharts.js`), and the shell loads it when the first chart is shown, so a page with no chart never fetches it. Marin UI's `charts.html` shows every kind.
 
 A chart that still names `data-chart-lib` is drawn with the page's own copy of Chart.js, as before. That is still correct until its app moves (`marin-ui/plans/NATIVE-CHARTS-PLAN.md`). When it moves, remove `data-chart-lib`, the app's own drawing code, `vendor/chart.min.js`, `vendor/CHART_LICENSE.md` and the Chart.js line in `THIRD_PARTY_NOTICES.md` in the same change.
 
@@ -800,7 +800,7 @@ A chart that still names `data-chart-lib` is drawn with the page's own copy of C
 | `data-table="none"` | Leave out the Data table under the chart. Only when the same numbers are in a table right beside it. |
 | `data-empty-text` | Words for a chart with nothing to draw. |
 | `data-hide-empty` | Hide a chart drawn from records when there is nothing to draw, instead of saying so. Use it for a teaser chart above a list that already says it is empty. |
-| `data-inline` | Instead of `data-src`: the id of a `<script type="application/json">` in the page that holds the amounts (below). Nothing is fetched but `charts.js`. |
+| `data-inline` | Instead of `data-src`: the id of a `<script type="application/json">` in the page that holds the amounts (below). Nothing is fetched but `marincharts.js`. |
 | `data-kind="columns"` or `"bars"` | With `data-inline`: vertical columns, or horizontal bars. Both start at zero. |
 | `data-kind="pie"`, `data-stacked` | Chart.js only, with `data-chart-lib`, until Marin Budget moves (step 6 of the plan). |
 | `data-chart-lib` | Going away. The address of `chart.min.js`: the chart is drawn with Chart.js instead. |
@@ -852,7 +852,7 @@ A series may also have `margins` (a margin of error for each value, drawn as a l
 - **Safe.** Data reaches the page only as text (`textContent`, never `innerHTML`); the chart works under a policy of `script-src 'self'; style-src 'self'`.
 - **No animation**, no zoom or pan, and no other kinds (area, donut, scatter).
 
-Tested by Marin UI's `tests/charts.test.js` (the layout: zero, missing, negative, all the same, one value, very large, 57 labels, long names, several series, narrow) and the App Shell's `tests/browser_charts.py` (values, keyboard, pointer, every Copy and Download format, 320 px at 200% text, dark mode, high contrast, redraw after hidden, a strict content security policy, axe-core).
+Tested by Marin UI's `tests/marincharts.test.js` (the layout: zero, missing, negative, all the same, one value, very large, 57 labels, long names, several series, narrow) and the App Shell's `tests/browser_charts.py` (values, keyboard, pointer, every Copy and Download format, 320 px at 200% text, dark mode, high contrast, redraw after hidden, a strict content security policy, axe-core).
 
 ## Sub-tabs
 

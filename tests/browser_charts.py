@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser test of the charts in the built shell (dist/marinos.js, dist/marinos.css and dist/charts.js): charts.js loads
+"""Browser test of the charts in the built shell (dist/marinos.js, dist/marinos.css and dist/marincharts.js): marincharts.js loads
 once, when the first chart is shown; [data-chart] from a page's numbers and from records, and marinChart from app code;
 values match the data; the sentence made from the numbers; the Data table, its sort and print; the readout with a pointer and the keyboard; Copy and Download in every format;
 320 px with 200% text; dark mode; high contrast; redraw after hidden; a strict content security policy; axe-core.
@@ -74,7 +74,7 @@ def serve(route, seen):
         route.fulfill(status=200, content_type="text/yaml", body="project:\n  status: alpha\n")
         return
     seen.append(path)
-    mapping = {f"/vendor/marinos/{name}": ROOT / "dist" / name for name in ("marinos.css", "marinos.js", "charts.js")}
+    mapping = {f"/vendor/marinos/{name}": ROOT / "dist" / name for name in ("marinos.css", "marinos.js", "marincharts.js")}
     mapping["/axe.min.js"] = Path(AXE)
     target = mapping.get(path)
     if target is None and path.startswith("/vendor/fonts/"):
@@ -113,7 +113,7 @@ def menu(page, group, kind):
 
 def run(page, scheme, seen, violations):
     load(page)
-    require(seen.count("/vendor/marinos/charts.js") == 1, f"charts.js loads once: {seen}")
+    require(seen.count("/vendor/marinos/marincharts.js") == 1, f"marincharts.js loads once: {seen}")
     require(not any("chart.min" in path for path in seen), "No chart library is fetched")
     # Values match the data: the table holds every label and value, missing values say so.
     require(table(page, "#types-block") == [

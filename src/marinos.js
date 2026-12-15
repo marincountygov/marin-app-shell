@@ -18,7 +18,7 @@
     ? "http://localhost:8050/data/"
     : "https://marincountygov.github.io/marin-data/data/";
   window.marinDataUrl = DATA_URL;
-  // The folder this file was loaded from. Files that ship beside it in vendor/marinos/ (charts.js) are loaded from there.
+  // The folder this file was loaded from. Files that ship beside it in vendor/marinos/ (marincharts.js) are loaded from there.
   const SHELL_BASE = (() => {
     const src = document.currentScript?.src || document.querySelector('script[src*="marinos.js"]')?.src;
     try { return src ? new URL(".", src).href : ""; } catch { return ""; }
@@ -2904,7 +2904,7 @@
   function tableRows(table) {
     return [...table.rows].map((row) => [...row.cells].map((cell) => cell.innerText.replace(/\s+/g, " ").trim()));
   }
-  // A chart drawn by charts.js: its rows, picture and SVG file come from the chart itself.
+  // A chart drawn by marincharts.js: its rows, picture and SVG file come from the chart itself.
   function nativeChartOf(root) {
     if (!root) return null;
     const el = root.matches(".marin-chart") ? root : root.querySelector(".marin-chart");
@@ -5428,7 +5428,7 @@
     });
   });
 
-  // Charts: the app's chart cards. Drawn by charts.js, which ships beside this file and loads when the first chart is
+  // Charts: the app's chart cards. Drawn by marincharts.js, which ships beside this file and loads when the first chart is
   // shown. A chart that still names data-chart-lib is drawn with the page's own copy of Chart.js, until its app moves.
   //   data-chart-lib    optional, and going away. Address of chart.min.js.
   //   data-chart-title  required. The card's heading.
@@ -5442,7 +5442,7 @@
   // Amounts the page already holds (a budget): data-inline names a <script type="application/json"> in the
   // page, { labels: [...], series: [{ name, values: [...] }], format: "currency" | "number", summary: "..." },
   // instead of data-src. Then data-kind is "columns" (vertical), "bars" (horizontal) or "pie" (the first series as shares of a whole), data-stacked stacks
-  // the series, and nothing is fetched except Chart.js. With charts.js, "pie" and data-stacked are not drawn yet.
+  // the series, and nothing is fetched except Chart.js. With marincharts.js, "pie" and data-stacked are not drawn yet.
   //   data-axis         optional. The first column's name in the chart's table, CSV and JSON.
   //   data-unit         optional. What the values are in ("Mentions per day"), shown on the value axis.
   //   data-table        "none" leaves out the chart's "Data table", for a page that shows the same table beside it.
@@ -5452,11 +5452,11 @@
     if (!chartsLoad) {
       chartsLoad = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = `${SHELL_BASE}charts.js?v=${SHELL_VERSION}`;
+        script.src = `${SHELL_BASE}marincharts.js?v=${SHELL_VERSION}`;
         script.onload = resolve;
         script.onerror = () => {
           chartsLoad = null;
-          reject(new Error("charts.js could not be loaded"));
+          reject(new Error("marincharts.js could not be loaded"));
         };
         document.head.append(script);
       });
@@ -5464,7 +5464,7 @@
     return chartsLoad;
   };
   // An app's own chart: `await marinChart(element, spec)` draws it, and calling it again redraws it. The first call loads
-  // charts.js, which then puts its own marinChart here.
+  // marincharts.js, which then puts its own marinChart here.
   if (!window.marinChart) {
     window.marinChart = async (element, spec) => {
       await loadCharts();
@@ -5505,7 +5505,7 @@
     box.replaceChildren(card);
     const plotBox = document.createElement("div");
     if (native) canvas.replaceWith(plotBox);
-    // charts.js draws the chart; it says itself when there is nothing to draw.
+    // marincharts.js draws the chart; it says itself when there is nothing to draw.
     async function drawNative(spec) {
       await loadCharts();
       const chart = window.marinChart(plotBox, { title: box.dataset.chartTitle, axis: box.dataset.axis, unit: box.dataset.unit, table: box.dataset.table !== "none", emptyText: box.dataset.emptyText, ...spec });
@@ -5569,7 +5569,7 @@
       const spec = holder ? JSON.parse(holder.textContent) : null;
       if (native) {
         if (inlineKind === "pie" || box.hasAttribute("data-stacked")) {
-          componentWarning(box, "charts.js does not draw pie or stacked charts yet; keep data-chart-lib for this chart.");
+          componentWarning(box, "marincharts.js does not draw pie or stacked charts yet; keep data-chart-lib for this chart.");
           status.textContent = box.dataset.emptyText || "Nothing to show yet.";
           return;
         }

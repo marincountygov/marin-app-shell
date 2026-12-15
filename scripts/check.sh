@@ -25,7 +25,7 @@ python3 "$ROOT_DIR/tests/validate_dist.py"
 if command -v node >/dev/null 2>&1; then
   node --check "$ROOT_DIR/src/marinos.js"
   node --check "$ROOT_DIR/dist/marinos.js"
-  node --check "$ROOT_DIR/dist/charts.js"
+  node --check "$ROOT_DIR/dist/marincharts.js"
   node --check "$ROOT_DIR/demo/app.js"
   printf 'Checking viewBox-aware icon stroke defaults...\n'
   node "$ROOT_DIR/tests/icon_stroke_defaults.js"

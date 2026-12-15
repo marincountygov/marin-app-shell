@@ -24,7 +24,7 @@ def main() -> None:
     mapping = {"vendor/marin-ui/app-brand.css": "shared/app-brand.css", "vendor/pico.min.css": "vendor/pico.min.css",
                "vendor/icons/lucide/LICENSE": "vendor/icons/lucide/LICENSE",
                "vendor/marin-ui/card.js": "shared/card.js",
-               "vendor/marin-ui/charts.js": "shared/charts.js",
+               "vendor/marin-ui/marincharts.js": "shared/marincharts.js",
                "vendor/marin-ui/card.schema.json": "schemas/card.schema.json",
                "vendor/marin-ui/filter-panel.schema.json": "schemas/filter-panel.schema.json",
                "vendor/marin-ui/home.schema.json": "schemas/home.schema.json",
