@@ -820,6 +820,8 @@ A chart that still names `data-chart-lib` is drawn with the page's own copy of C
 
 For a chart that changes with filters. The app draws the card and its heading; the chart goes in the element. Calling it again with new data redraws the same chart.
 
+The element is empty until the chart code has loaded, so hold its space in the app's CSS with a `min-height` near the drawn chart's height, on `:empty` (Mentions: 20rem for a line, 25rem for ten bars). Without it the cards below jump when the chart arrives (Mentions' Stats: layout shift 0.27 without it, 0.09 with it).
+
 ```js
 const chart = await marinChart(element, {
   title: "Top sources",
@@ -847,7 +849,7 @@ A series may also have `margins` (a margin of error for each value, drawn as a l
 - **Unit.** With a `unit`, columns and lines show it above the value axis and bars show it under the numbers, wrapped when long.
 - **Series colors** are `--app-chart-1` to `--app-chart-6`: County palette colors only (`marin-digital-standards/brand/color.md`), each 3:1 or more on a card in light and dark. Light mode is Blue, Black, Brown, Green, Red, Dark Gray; dark mode is the dark-mode accent, Gold, Dark Gray, Green, Red, Light Gray, since Black fails on the dark card and Light Gray and Gold fail on white. In light mode the first three also differ in lightness. `scripts/check-contrast.js` fails a color that is off the palette or under 3:1. Use the fewest series the question needs.
 - **Named directly, not by color alone.** Several lines are named at their ends, level with their last point, when there is room; otherwise a legend names them. The first group of columns names its series under each column, and the first row of bars beside each value ("FY 2025-26: $16M"), with a legend in the same order as the bars. Each line also has its own dash. No texture fills, gradients or 3D. In Windows high contrast mode, marks and words take the system colors.
-- **Copy and Download.** Put `<marin-actions context="chart" for=".chart-block" expand=".chart-block">` on the block that holds the chart: Copy offers Image, Text, Markdown and JSON, and Download PNG, SVG, CSV and JSON. The picture and the SVG file have the card's background and the title above the chart, so they explain themselves when pasted. Copying all the charts of a page is an item of the page's Copy and Download menus (Charts, Charts (PNG)), never a separate button.
+- **Copy and Download.** Put `<marin-actions context="chart" for=".chart-block" expand=".chart-block">` on the block that holds the chart: Copy offers Image, Text, Markdown and JSON, and Download PNG, SVG, CSV and JSON. Every chart has Copy, Download and Fullscreen: never limit them with `actions`, and always set `expand` (`audit-actions.py` lists a chart that does not). The picture and the SVG file have the card's background and the title above the chart, so they explain themselves when pasted. Copying all the charts of a page is an item of the page's Copy and Download menus (Charts, Charts (PNG)), never a separate button.
 - **A chart in a report or another preview is the same chart**, from `marinChart`, never drawn another way.
 - **Safe.** Data reaches the page only as text (`textContent`, never `innerHTML`); the chart works under a policy of `script-src 'self'; style-src 'self'`.
 - **No animation**, no zoom or pan, and no other kinds (area, donut, scatter).

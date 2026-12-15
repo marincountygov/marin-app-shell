@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- `audit-actions.py` lists a chart's buttons (`context="chart"`) that leave out Copy, Download or Fullscreen: an `actions` list without all three, or no `expand`. Why: Mentions and Census limited their chart buttons, so their charts had no Fullscreen while Marin UI's example and Pulse did.
+- The comment on `data-inline` in `marinos.js` no longer names a `summary` option, which charts do not take.
+
 ## 3.12.0 - 2026-12-15
 - Charts are drawn by `marincharts.js`, which ships in `dist/` beside `marinos.js` and loads when the first chart is shown. It draws SVG with no outside library: about 11.5 KB compressed, where Chart.js is 71 KB. A `[data-chart]` without `data-chart-lib` uses it, and app code calls `await marinChart(element, spec)`. A chart that still names `data-chart-lib` keeps using Chart.js, so nothing changes for an app until it moves. Pie and stacked charts stay on Chart.js until Marin Budget moves. Why: the apps need only lines and bars, and every chart should come from one shared piece.
 - Each chart says its result in a sentence under the title and has a closed "Data table" under it that sorts and opens for printing (`data-table="none"` leaves it out). Code writes the sentence from the numbers; there is no `summary` option, so no sentence is written by hand or by AI. A chart can name its unit (`data-unit`, `unit`).
