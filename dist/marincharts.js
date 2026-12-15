@@ -6,7 +6,7 @@
 // The App Shell loads this file when the first chart comes into view. The rules are "Charts" in docs/components.md.
 //
 //   marinChart(element, { title: "Top sources", kind: "bars", labels: ["Marin IJ", "Point Reyes Light"],
-//     series: [{ name: "Mentions", values: [120, 85] }], format: "number", summary: "Top: Marin IJ with 120, of 2 shown." })
+//     series: [{ name: "Mentions", values: [120, 85] }], format: "number" })
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else Object.assign(root, factory());
@@ -200,7 +200,9 @@
       const longest = Math.max(...data.labels.map((label) => measure(label)));
       const valueW = Math.max(...data.series.flatMap((one) => one.values.map((v, i) => (v === null ? 0 : measure(valueText(one, i, short)))))) + 8;
       const negative = all.some((v) => v < 0);
-      let labelW = Math.min(longest, width * 0.4);
+      // Room for the whole name, up to 40% of the width, and never less than its longest word, which cannot wrap.
+      const widestWord = Math.max(...data.labels.flatMap((label) => String(label).split(/\s+/).map((word) => measure(word))));
+      let labelW = Math.max(Math.min(longest, width * 0.4), widestWord);
       // Narrow, or long names: each name goes on its own line above its bars.
       const stacked = width - labelW - valueW * (negative ? 2 : 1) - 12 < width * 0.4;
       if (stacked) labelW = width;
@@ -372,6 +374,8 @@
       surface: get("--app-surface", "#ffffff"),
       font: style.fontFamily,
       size: parseFloat(style.fontSize) || 14,
+      letter: parseFloat(style.letterSpacing) || 0,
+      word: parseFloat(style.wordSpacing) || 0,
     };
   }
 
@@ -496,6 +500,7 @@
     tableBox.append(tableTitle, tableWrap);
     const live = make("div", "visually-hidden", { role: "status", "aria-live": "polite", "data-no-copy": "" });
     const em = make("span", "marin-chart__em", { "aria-hidden": "true" });
+    em.textContent = "M M";
     plot.append(svg, readout);
     box.append(sentence, empty, plot, note, tableBox, live, em);
     host.replaceChildren(box);
@@ -535,7 +540,8 @@
       const colors = colorsOf(plot);
       const ctx = document.createElement("canvas").getContext("2d");
       ctx.font = `${colors.size}px ${colors.font}`;
-      const measure = (text) => ctx.measureText(text).width;
+      // The page's letter and word spacing (a reader's own, as WCAG 1.4.12 allows) widen the words the SVG draws.
+      const measure = (text) => ctx.measureText(text).width + colors.letter * String(text).length + colors.word * (String(text).split(" ").length - 1);
       state.colors = colors;
       state.lay = layout(data, { width, fontSize: colors.size, measure });
       paintSvg(svg, state.lay, colors, id);
