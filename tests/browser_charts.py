@@ -174,7 +174,13 @@ def run(page, scheme, seen, violations):
     # Colors: the series token for this scheme; high contrast below.
     fill = page.eval_on_selector("#ranked-block rect.marin-chart__mark", "e => e.getAttribute('fill')")
     require(fill.lower() == ("#8fcaff" if scheme == "dark" else "#0777cf"), f"Series 1 is a real color, so a saved SVG keeps it ({scheme}): {fill}")
-    require(page.eval_on_selector("#types-block rect.marin-chart__s2", "e => e.getAttribute('fill').startsWith('url(#')"), "The second series is striped")
+    palette = {"light": ["#0777cf", "#000000", "#a2662b"], "dark": ["#8fcaff", "#e5b53b", "#6f6f6f"]}[scheme]
+    fills = page.eval_on_selector_all("#types-block rect.marin-chart__mark", "els => [...new Set(els.map((e) => e.getAttribute('fill').toLowerCase()))]")
+    require(fills == palette[:2], f"Series are County palette colors, solid, no texture fills ({scheme}): {fills}")
+    named = page.eval_on_selector_all("#types-block text.marin-chart__text-text", "els => els.map((e) => e.textContent)")
+    require(named.count("FY 2025-26") == 2, f"The first group of columns names its series under each column, beside the legend: {named}")
+    ends = page.eval_on_selector_all("#own text", "els => els.map((e) => e.textContent)")
+    require(not any(t.startswith("Owners: ") for t in ends), f"A single series needs no series name on its bars: {ends}")
 
     # Copy and Download.
     require(menu(page, "types-group", "copy") == ["Image", "Text", "Markdown", "JSON"], f"Copy formats: {menu(page, 'types-group', 'copy')}")

@@ -17,7 +17,8 @@
   const MAX_BARS = 100;
   const MAX_POINTS = 800;
   const SERIES_COLORS = 6;
-  // Lines differ by more than color: each series has its own dash.
+  // Series differ by more than color: each line has its own dash, and series are named directly (at a line's end, on
+  // the first group of bars or columns) when there is room, or in a legend.
   const DASHES = ["", "7 4", "2 3", "9 3 2 3"];
   const MINUS = "−";
 
@@ -143,13 +144,17 @@
       all.push(value - margin, value + margin);
     }));
     const whole = all.every((value) => Number.isInteger(value));
-    const valueText = (one, i, short) => one.texts?.[i] ?? formatValue(one.values[i], data.format, short);
+    // With several series, the first group of bars names each series beside its value (a direct label).
+    const valueText = (one, i, short) => `${many > 1 && i === 0 && data.kind === "bars" ? `${one.name}: ` : ""}${one.texts?.[i] ?? formatValue(one.values[i], data.format, short)}`;
     const short = data.format === "currency";
     let y = 0;
     let readout = data.kind === "line" || many > 1;
 
-    // The legend names every series, with its line or swatch, so color is never the only sign.
-    if (many > 1) {
+    // Several lines are named at their ends when there is room (direct labels); then no legend is needed.
+    const nameW = Math.max(...data.series.map((one) => measure(one.name)));
+    const endLabels = data.kind === "line" && many > 1 && nameW + 14 <= width * 0.3;
+    // Otherwise the legend names every series, with its line or swatch, in the order the bars stand in each group.
+    if (many > 1 && !endLabels) {
       let x = 0;
       data.series.forEach((one, s) => {
         const w = fs * 1.4 + 6 + measure(one.name);
@@ -206,13 +211,14 @@
     }
 
     // Columns and lines share a value axis on the left and the labels along the bottom.
-    const scale = ticks(Math.min(...all), Math.max(...all), 5, whole);
+    // Taller as the text grows, so the axis numbers never touch at 200% text; fewer steps when room is short.
+    const plotH = Math.max(160, Math.round(fs * 11), Math.min(320, Math.round(width * 0.55)));
+    const scale = ticks(Math.min(...all), Math.max(...all), Math.max(2, Math.min(5, Math.floor(plotH / (lineH * 1.6)))), whole);
     const tickW = Math.max(...scale.values.map((v) => measure(formatValue(v, data.format, true))));
     const x0 = tickW + 8;
-    const x1 = width - 4;
+    const x1 = width - 4 - (endLabels ? nameW + 14 : 0);
     const plotW = x1 - x0;
     const top = y + lineH;
-    const plotH = Math.max(160, Math.min(320, Math.round(width * 0.55)));
     const bottom = top + plotH;
     const yOf = (v) => top + ((scale.max - v) / (scale.max - scale.min)) * plotH;
     scale.values.forEach((v) => {
@@ -228,6 +234,18 @@
     const k = Math.max(1, Math.ceil((widest + (line ? fs : 4)) / slotW));
     if (k > 1) readout = true;
     let labelLines = 1;
+    // Several series of columns: each column of the first group is named under it, when the names fit (direct labels).
+    let named = 0;
+    const groupW = slotW * (many > 1 ? 0.8 : 0.7);
+    const colW = groupW / many;
+    if (!line && many > 1) {
+      const names = data.series.map((one) => wrap(one.name, colW - 2, measure));
+      if (names.every((lines) => lines.length <= 3 && lines.every((one) => measure(one) <= colW - 2))) {
+        named = Math.max(...names.map((lines) => lines.length));
+        names.forEach((lines, s) => lines.forEach((one, l) => text(xOf(0) - groupW / 2 + s * colW + colW / 2, bottom + 4 + l * lineH + base, one, "middle")));
+      }
+    }
+    const below = bottom + 4 + (named ? named * lineH + 6 : 0);
     data.labels.forEach((label, i) => {
       if (i % k) return;
       const lines = line ? [label] : wrap(label, Math.max(room, k * slotW - 4), measure);
@@ -236,7 +254,7 @@
       let anchor = "middle";
       const w = Math.max(...lines.map((one) => measure(one)));
       if (x - w / 2 < 0) { x = 0; anchor = "start"; } else if (x + w / 2 > width) { x = width; anchor = "end"; }
-      lines.forEach((one, l) => text(x, bottom + 4 + l * lineH + base, one, anchor, "muted"));
+      lines.forEach((one, l) => text(x, below + l * lineH + base, one, anchor, "muted"));
     });
 
     if (line) {
@@ -245,9 +263,21 @@
         shapes.push({ t: "path", d, s, dash: DASHES[s % DASHES.length], w: 2.5 });
         if (n <= 60) d.forEach((point, i) => point && shapes.push({ t: "dot", x: point[0], y: point[1], r: 3, s, i }));
       });
+      if (endLabels) {
+        // Each name sits level with its line's last point, moved apart so no two touch, with a short line to the point.
+        const ends = data.series.map((one, s) => {
+          const last = one.values.map((v, i) => [v, i]).filter(([v]) => v !== null).pop();
+          return last && { s, x: xOf(last[1]), y: yOf(last[0]), at: yOf(last[0]) };
+        }).filter(Boolean).sort((a, b) => a.y - b.y);
+        ends.forEach((end, j) => { if (j) end.at = Math.max(end.at, ends[j - 1].at + lineH); });
+        const over = ends.length ? ends[ends.length - 1].at - bottom : 0;
+        if (over > 0) ends.forEach((end) => { end.at = Math.max(top, end.at - over); });
+        ends.forEach((end) => {
+          shapes.push({ t: "path", d: [[end.x + 4, end.y], [x1 + 6, end.at]], s: end.s, w: 1 });
+          text(x1 + 10, end.at + fs * 0.35, data.series[end.s].name);
+        });
+      }
     } else {
-      const groupW = slotW * (many > 1 ? 0.8 : 0.7);
-      const colW = groupW / many;
       const fits = many === 1 && data.series[0].values.every((v, i) => v === null || measure(valueText(data.series[0], i, short)) <= slotW - 2);
       if (!fits) readout = true;
       data.series.forEach((one, s) => one.values.forEach((v, i) => {
@@ -262,7 +292,7 @@
       }));
     }
     for (let i = 0; i < n; i += 1) slots.push({ i, label: data.labels[i], x: xOf(i) - slotW / 2, y: top, w: slotW, h: plotH });
-    return { width, height: bottom + 4 + labelLines * lineH + 4, shapes, slots, readout, horizontal: false };
+    return { width, height: below + labelLines * lineH + 4, shapes, slots, readout, horizontal: false };
   }
 
   // A margin of error: a line with a short cap at each end.
@@ -307,8 +337,6 @@
     };
   }
 
-  // Every second series of bars is striped as well as colored.
-  const striped = (s) => s % 2 === 1;
 
   /** The shapes as SVG elements in `svg`. With `title`, the title is drawn above the chart, for a file that stands alone. */
   function paintSvg(svg, lay, colors, id, title) {
@@ -318,14 +346,7 @@
     const h = lay.height + head + pad * 2;
     svg.replaceChildren();
     [["viewBox", `0 0 ${r1(w)} ${r1(h)}`], ["width", r1(w)], ["height", r1(h)], ["font-family", colors.font], ["font-size", colors.size]].forEach(([k, v]) => svg.setAttribute(k, v));
-    const defs = svgEl("defs");
-    colors.series.forEach((color, s) => {
-      if (!striped(s)) return;
-      const pattern = svgEl("pattern", { id: `${id}-p${s}`, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
-      pattern.append(svgEl("rect", { width: 6, height: 6, fill: color }), svgEl("rect", { width: 2, height: 6, fill: colors.surface }));
-      defs.append(pattern);
-    });
-    svg.append(defs, svgEl("rect", { class: "marin-chart__bg", width: r1(w), height: r1(h), fill: colors.surface }));
+    svg.append(svgEl("rect", { class: "marin-chart__bg", width: r1(w), height: r1(h), fill: colors.surface }));
     if (title) {
       const t = svgEl("text", { x: pad, y: pad + colors.size * 1.3, fill: colors.text, "font-weight": 700, "font-size": colors.size * 1.3 });
       t.textContent = title;
@@ -341,7 +362,7 @@
     if (shape.t === "rect") {
       const s = shape.s % SERIES_COLORS;
       return svgEl("rect", { class: `marin-chart__mark marin-chart__s${s + 1}`, x: r1(shape.x), y: r1(shape.y), width: r1(shape.w), height: r1(shape.h),
-        fill: striped(s) ? `url(#${id}-p${s})` : color(s), stroke: color(s), "stroke-width": 1 });
+        fill: color(s) });
     }
     if (shape.t === "path") {
       return svgEl("path", { class: `marin-chart__line marin-chart__s${(shape.s % SERIES_COLORS) + 1}`, d: pathData(shape.d), fill: "none", stroke: color(shape.s),
@@ -377,26 +398,10 @@
     }
     ctx.translate(pad, pad + head);
     ctx.font = `${colors.size}px ${colors.font}`;
-    const fill = (s) => {
-      if (!striped(s)) return colors.series[s];
-      const tile = document.createElement("canvas");
-      tile.width = 6;
-      tile.height = 6;
-      const t = tile.getContext("2d");
-      t.fillStyle = colors.series[s];
-      t.fillRect(0, 0, 6, 6);
-      t.strokeStyle = colors.surface;
-      t.lineWidth = 1.5;
-      t.beginPath();
-      t.moveTo(-1, 7);
-      t.lineTo(7, -1);
-      t.stroke();
-      return ctx.createPattern(tile, "repeat");
-    };
     lay.shapes.forEach((shape) => {
       if (shape.t === "rect") {
         const s = shape.s % SERIES_COLORS;
-        ctx.fillStyle = fill(s);
+        ctx.fillStyle = colors.series[s];
         ctx.fillRect(shape.x, shape.y, shape.w, shape.h);
       } else if (shape.t === "path" || shape.t === "line") {
         ctx.strokeStyle = shape.t === "path" ? colors.series[shape.s % SERIES_COLORS] : colors[shape.c];
