@@ -796,6 +796,8 @@ A chart that still names `data-chart-lib` is drawn with the page's own copy of C
 | `data-axis` | The first column's name in the chart's table, CSV and JSON. Default "Date" for a line, "Name" for bars, "Label" for amounts. |
 | `data-series-name` | The column name of the counts. Default the app's name (`data-app-name`). |
 | `data-hidden-path` | As for key numbers. When the flag is true the chart is left out, since the key numbers beside it say why. |
+| `data-unit` | Optional. What the value axis counts, when the title does not say it ("Mentions per day", "Percent of households"). Shown beside the axis and in the table's caption. |
+| `data-table="none"` | Leave out the Data table under the chart. Only when the same numbers are in a table right beside it. |
 | `data-empty-text` | Words for a chart with nothing to draw. |
 | `data-hide-empty` | Hide a chart drawn from records when there is nothing to draw, instead of saying so. Use it for a teaser chart above a list that already says it is empty. |
 | `data-inline` | Instead of `data-src`: the id of a `<script type="application/json">` in the page that holds the amounts (below). Nothing is fetched but `charts.js`. |
@@ -808,11 +810,11 @@ A chart that still names `data-chart-lib` is drawn with the page's own copy of C
 ```html
 <script type="application/json" id="types-spec">{"labels": ["Salaries and Benefits", "Services and Supplies"],
   "series": [{"name": "FY 2025-26", "values": [16125624, 4611103]}, {"name": "FY 2026-27", "values": [17890809, 4911771]}],
-  "format": "currency", "summary": "Salaries and Benefits is the largest at $17,890,809."}</script>
+  "format": "currency", "unit": "Dollars"}</script>
 <div data-chart data-inline="types-spec" data-chart-title="Expenditure by type" data-kind="columns"></div>
 ```
 
-`format` is `currency` (axis and bar values in $K, $M and $B, the readout and the table in whole dollars, a minus sign for decreases) or `number`. `summary` is the sentence screen readers get after the title; without it the component names the largest value, or each series' total. A missing value is `null`, never zero: a line has a gap and the table says "No data".
+`format` is `currency` (axis and bar values in $K, $M and $B, the readout and the table in whole dollars, a minus sign for decreases) or `number`. `unit` is the optional axis label. There is no `summary` option: the sentence under the title is made from the numbers (below). A missing value is `null`, never zero: a line has a gap and the table says "No data".
 
 ### In JavaScript: `marinChart`
 
@@ -825,7 +827,8 @@ const chart = await marinChart(element, {
   labels: ["Marin IJ", "Point Reyes Light"],
   series: [{ name: "Mentions", values: [120, 85] }],
   format: "number",
-  summary: "Top: Marin IJ with 120, of 2 shown.",
+  unit: "Mentions",              // optional axis label
+  table: true,                 // false only when the same numbers are in a table beside it
   axis: "Source",
 });
 ```
@@ -834,11 +837,14 @@ A series may also have `margins` (a margin of error for each value, drawn as a l
 
 ### What every chart does
 
+- **The result in words, made from the numbers.** A sentence under the title says what the chart shows: each series' total, a line's total and its peak, or the largest value and how many are shown ("Largest: Novato at 61.2%, of 30 shown."). Code writes it from the data on every redraw. It is never written by hand or by AI, and an app cannot pass one: a written sentence goes stale when the data changes. The same rule holds for the readout.
+- **Data table.** Under every chart is a closed "Data table" (a native `details`), with the same numbers in a table that sorts by any column. It opens for printing and closes after. It is left out of Copy (the chart's own Copy and Download have the numbers). `data-table="none"` or `table: false` removes it, only when the same table is right beside the chart.
 - **Values.** Bars show their value at the end. Columns show it when it fits. A chart draws at most 100 bars or 800 points; past that it draws the first ones and says "Showing the first 100 of 230."
-- **Readout.** Lines, charts with several series and columns whose values do not fit have a readout that works with a mouse, a tap and the arrow keys (Home and End too). Escape closes it. The chart is one tab stop with a thick focus outline, not one per point, and the readout is spoken.
+- **Readout.** Lines, charts with several series and columns whose values do not fit have a readout that works with a mouse, a tap and the arrow keys (Home and End too). Escape closes it. It names the point, where it is ("3 of 30") and, on a line, the change from the point before ("up 4 from Nov 2", "same as Nov 2"), all worked out from the data. The chart is one tab stop with a thick focus outline, not one per point, and the readout is spoken.
 - **Words.** Long names wrap onto more lines and are never cut off. When a name cannot fit under its column, every few labels are shown and the readout and table hold them all. The words are 7:1 on the card.
 - **Size and color.** The chart is drawn again when its width, the text size or the color scheme changes, and when a chart drawn while hidden is shown. Nothing is lost at 320 pixels wide or 200% text: bars put their names above them when there is no room beside.
-- **Names and tables.** The SVG is `role="img"`, named by the title and the summary. A visually hidden table holds the same numbers and is refilled on every redraw.
+- **Names and tables.** The SVG is `role="img"`, named by the title and described by the sentence. The Data table holds the same numbers and is refilled on every redraw.
+- **Unit.** With a `unit`, columns and lines show it above the value axis and bars show it under the numbers, wrapped when long.
 - **Series colors** are `--app-chart-1` to `--app-chart-6`: County palette colors only (`marin-digital-standards/brand/color.md`), each 3:1 or more on a card in light and dark. Light mode is Blue, Black, Brown, Green, Red, Dark Gray; dark mode is the dark-mode accent, Gold, Dark Gray, Green, Red, Light Gray, since Black fails on the dark card and Light Gray and Gold fail on white. In light mode the first three also differ in lightness. `scripts/check-contrast.js` fails a color that is off the palette or under 3:1. Use the fewest series the question needs.
 - **Named directly, not by color alone.** Several lines are named at their ends, level with their last point, when there is room; otherwise a legend names them. The first group of columns names its series under each column, and the first row of bars beside each value ("FY 2025-26: $16M"), with a legend in the same order as the bars. Each line also has its own dash. No texture fills, gradients or 3D. In Windows high contrast mode, marks and words take the system colors.
 - **Copy and Download.** Put `<marin-actions context="chart" for=".chart-block" expand=".chart-block">` on the block that holds the chart: Copy offers Image, Text, Markdown and JSON, and Download PNG, SVG, CSV and JSON. The picture and the SVG file have the card's background and the title above the chart, so they explain themselves when pasted. Copying all the charts of a page is an item of the page's Copy and Download menus (Charts, Charts (PNG)), never a separate button.

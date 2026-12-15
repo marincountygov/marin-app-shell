@@ -5722,6 +5722,8 @@
   // instead of data-src. Then data-kind is "columns" (vertical), "bars" (horizontal) or "pie" (the first series as shares of a whole), data-stacked stacks
   // the series, and nothing is fetched except Chart.js. With charts.js, "pie" and data-stacked are not drawn yet.
   //   data-axis         optional. The first column's name in the chart's table, CSV and JSON.
+  //   data-unit         optional. What the values are in ("Mentions per day"), shown on the value axis.
+  //   data-table        "none" leaves out the chart's "Data table", for a page that shows the same table beside it.
   let chartsLoad = null;
   const loadCharts = () => {
     if (window.marinCharts) return Promise.resolve();
@@ -5784,7 +5786,7 @@
     // charts.js draws the chart; it says itself when there is nothing to draw.
     async function drawNative(spec) {
       await loadCharts();
-      const chart = window.marinChart(plotBox, { title: box.dataset.chartTitle, axis: box.dataset.axis, emptyText: box.dataset.emptyText, ...spec });
+      const chart = window.marinChart(plotBox, { title: box.dataset.chartTitle, axis: box.dataset.axis, unit: box.dataset.unit, table: box.dataset.table !== "none", emptyText: box.dataset.emptyText, ...spec });
       status.hidden = Boolean(chart.data);
       status.textContent = chart.data ? "" : box.dataset.emptyText || "Nothing to show yet.";
       plotBox.hidden = !chart.data;
@@ -5849,7 +5851,7 @@
           status.textContent = box.dataset.emptyText || "Nothing to show yet.";
           return;
         }
-        await drawNative({ kind: inlineKind, labels: spec?.labels, series: spec?.series, format: spec?.format, summary: spec?.summary });
+        await drawNative({ kind: inlineKind, labels: spec?.labels, series: spec?.series, format: spec?.format, unit: spec?.unit || box.dataset.unit });
         return;
       }
       await loadChartLib(box.dataset.chartLib);
@@ -5969,7 +5971,6 @@
             axis: box.dataset.axis || (kind === "bar" ? "Name" : "Date"),
             labels,
             series: [{ name: box.dataset.seriesName || box.dataset.appName || "Count", values }],
-            summary: kind === "bar" ? `Top: ${labels[0]} with ${values[0]}, of ${labels.length} shown.` : `${values.reduce((a, b) => a + b, 0)} total, peaking at ${values[peak]} on ${labels[peak]}.`,
           });
           return;
         }

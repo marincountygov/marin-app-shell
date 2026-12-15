@@ -441,7 +441,7 @@
     },
     "brand-source.json": {
       "bytes": 16970,
-      "sha256": "407f68523934537329d9ab82c4ca5788a2e1f49967d98505d1d8b9d0b1bff2c7"
+      "sha256": "b42f78f1f6e32525d847c4fc9673ec4e27809dd53b1707b16371556ff2a1e7bf"
     },
     "build-home.py": {
       "bytes": 5201,
@@ -456,8 +456,8 @@
       "sha256": "1ccc7ab62707a4b4bffb19a865a000f95d07b633d0ba316c823cc56c66d8a917"
     },
     "charts.js": {
-      "bytes": 33370,
-      "sha256": "146ec76e6b7d86870714f872e79a813349ff300add054b6539c3aacd2fe07738"
+      "bytes": 37092,
+      "sha256": "2a92ec2aab767760931e10dfbc0435fde010757a08c0af915eaf31ecd70eda10"
     },
     "description.js": {
       "bytes": 2743,
@@ -764,12 +764,12 @@
       "sha256": "01cd5ffb3a528c219a86e49a814c6c53bd8a69b9a3c305dd237074ba1c811af7"
     },
     "marinos.css": {
-      "bytes": 169632,
-      "sha256": "b8ac66e602fc97dda9d2d21fb8dfb9869781f274fc73050cc8b11f614db8ee41"
+      "bytes": 170481,
+      "sha256": "1807f005b947c45259a63ea8fc07e73465ba95418920a16741cd7d7e491b8efb"
     },
     "marinos.js": {
-      "bytes": 354242,
-      "sha256": "dce0069ac80f24c928767f4a903f1fea9cca3860aefcd6d285dec1267c0460b7"
+      "bytes": 354339,
+      "sha256": "53a6bf1376f3ba05b2ce298861114b5a1c30634e7821778dc449fd74f7c8b7da"
     },
     "search-sources.schema.json": {
       "bytes": 1748,

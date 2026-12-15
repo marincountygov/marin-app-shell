@@ -40,6 +40,8 @@
       kind,
       title: String(spec.title || ""),
       axis: String(spec.axis || "Label"),
+      unit: String(spec.unit || ""),
+      table: spec.table !== false,
       format: spec.format === "currency" ? "currency" : "number",
       labels: spec.labels.slice(0, count).map((label) => String(label ?? "")),
       series: series.map((one, s) => ({
@@ -52,7 +54,8 @@
       shown: count,
     };
     if (!out.series.some((one) => one.values.some((value) => value !== null))) return null;
-    out.summary = String(spec.summary || autoSummary(out));
+    // The sentence is always made here, from the numbers: never written by hand or by AI.
+    out.summary = summarize(out);
     return out;
   }
 
@@ -69,17 +72,44 @@
     return `${sign}${abs.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
   }
 
-  function autoSummary(data) {
-    const first = data.series[0];
-    const known = first.values.map((value, i) => [value, i]).filter(([value]) => value !== null);
+  /** A value as the table and the readout give it: the value's own words, else the whole amount, and its margin. */
+  function valueWords(data, one, i) {
+    if (one.values[i] === null) return "No data";
+    const m = one.margins?.[i];
+    return `${one.texts?.[i] ?? formatValue(one.values[i], data.format)}${m ? ` (± ${formatValue(m, data.format)})` : ""}`;
+  }
+
+  /** The result in one sentence, made from the numbers. */
+  function summarize(data) {
     if (data.series.length > 1) {
       return `${data.series.map((one) => `${one.name} totals ${formatValue(one.values.reduce((a, b) => a + (b || 0), 0), data.format)}`).join("; ")}.`;
     }
-    const [top, at] = known.reduce((best, item) => (item[0] > best[0] ? item : best));
+    const first = data.series[0];
+    const known = first.values.map((value, i) => [value, i]).filter(([value]) => value !== null);
+    const [, at] = known.reduce((best, item) => (item[0] > best[0] ? item : best));
+    const top = first.texts?.[at] ?? formatValue(first.values[at], data.format);
     if (data.kind === "line") {
-      return `${formatValue(known.reduce((a, [b]) => a + b, 0), data.format)} total, peaking at ${formatValue(top, data.format)} on ${data.labels[at]}.`;
+      const total = first.texts ? "" : `${formatValue(known.reduce((a, [b]) => a + b, 0), data.format)} total, `;
+      return `${total}${total ? "peaking" : "Peaking"} at ${top} on ${data.labels[at]}.`;
     }
-    return `Largest: ${data.labels[at]} at ${formatValue(top, data.format)}, of ${data.labels.length} shown.`;
+    return `Largest: ${data.labels[at]} at ${top}, of ${data.labels.length} shown.`;
+  }
+
+  /** What the readout says at label i: where it is ("3 of 30") and each value; on a line, its change from the label before. */
+  function describe(data, i) {
+    const many = data.series.length > 1;
+    const before = i > 0 ? data.labels[i - 1] : "";
+    const lines = data.series.map((one) => {
+      let words = valueWords(data, one, i);
+      const now = one.values[i];
+      const was = i > 0 ? one.values[i - 1] : null;
+      if (data.kind === "line" && now !== null && was !== null && !one.texts) {
+        const change = Number((now - was).toPrecision(12));
+        words += change === 0 ? `, same as ${before}` : `, ${change > 0 ? "up" : "down"} ${formatValue(Math.abs(change), data.format)} from ${before}`;
+      }
+      return `${many ? `${one.name}: ` : ""}${words}`;
+    });
+    return { label: data.labels[i], position: `${i + 1} of ${data.labels.length}`, lines };
   }
 
   /** Rows for CSV, JSON, Text and Markdown: the axis and each series, then one row for each label, values as written in the data. */
@@ -146,7 +176,7 @@
     const whole = all.every((value) => Number.isInteger(value));
     // With several series, the first group of bars names each series beside its value (a direct label).
     const valueText = (one, i, short) => `${many > 1 && i === 0 && data.kind === "bars" ? `${one.name}: ` : ""}${one.texts?.[i] ?? formatValue(one.values[i], data.format, short)}`;
-    const short = data.format === "currency";
+    const short = false; // Value labels give the whole amount; only the axis is short ($16M).
     let y = 0;
     let readout = data.kind === "line" || many > 1;
 
@@ -207,7 +237,9 @@
         shapes.unshift({ t: "line", x1: xOf(v), y1: top, x2: xOf(v), y2: bottom, c: v === 0 ? "axis" : "grid" });
         text(xOf(v), bottom + base + 2, formatValue(v, data.format, true), "middle", "muted");
       });
-      return { width, height: bottom + lineH + 4, shapes, slots, readout, horizontal: true };
+      // The unit the values are in, under the axis numbers.
+      if (data.unit) text((x0 + x1) / 2, bottom + lineH + base + 2, data.unit, "middle", "muted");
+      return { width, height: bottom + lineH * (data.unit ? 2 : 1) + 4, shapes, slots, readout, horizontal: true };
     }
 
     // Columns and lines share a value axis on the left and the labels along the bottom.
@@ -218,6 +250,11 @@
     const x0 = tickW + 8;
     const x1 = width - 4 - (endLabels ? nameW + 14 : 0);
     const plotW = x1 - x0;
+    // The unit the values are in, above the value axis.
+    if (data.unit) {
+      wrap(data.unit, width, measure).forEach((one, l) => text(0, y + l * lineH + base, one, "start", "muted"));
+      y += wrap(data.unit, width, measure).length * lineH;
+    }
     const top = y + lineH;
     const bottom = top + plotH;
     const yOf = (v) => top + ((scale.max - v) / (scale.max - scale.min)) * plotH;
@@ -307,7 +344,7 @@
     }
   }
 
-  const exported = { normalize, layout, ticks, wrap, rows, formatValue };
+  const exported = { normalize, layout, ticks, wrap, rows, formatValue, summarize, describe };
   if (typeof document === "undefined") return exported;
 
   // ---- SVG ----------------------------------------------------------------------------------------------------
@@ -441,18 +478,25 @@
     const id = `marin-chart-${chartCount}`;
     const box = make("div", "marin-chart");
     const plot = make("div", "marin-chart__plot", { "data-no-copy": "" });
-    const svg = svgEl("svg", { role: "img", focusable: "false" });
+    const svg = svgEl("svg", { role: "img", focusable: "false", "aria-describedby": `${id}-summary` });
     const readout = make("div", "marin-chart__readout", { "aria-hidden": "true" });
     readout.hidden = true;
     const note = make("p", "marin-chart__note app-help-text");
     note.hidden = true;
     const empty = make("p", "marin-chart__empty app-help-text", { role: "status" });
     empty.hidden = true;
-    const tableBox = make("div", "visually-hidden", { "data-no-copy": "" });
+    // The result, as words anyone can read, under the title.
+    const sentence = make("p", "marin-chart__summary", { id: `${id}-summary` });
+    // The numbers, in a table anyone can open and sort; it opens for printing.
+    const tableBox = make("details", "marin-chart__data", { "data-no-copy": "" });
+    const tableTitle = make("summary");
+    tableTitle.textContent = "Data table";
+    const tableWrap = make("div", "app-table-wrap");
+    tableBox.append(tableTitle, tableWrap);
     const live = make("div", "visually-hidden", { role: "status", "aria-live": "polite", "data-no-copy": "" });
     const em = make("span", "marin-chart__em", { "aria-hidden": "true" });
     plot.append(svg, readout);
-    box.append(empty, plot, note, tableBox, live, em);
+    box.append(sentence, empty, plot, note, tableBox, live, em);
     host.replaceChildren(box);
 
     const state = { data: null, lay: null, colors: null, active: -1, width: 0, size: 0, spec: null };
@@ -477,7 +521,10 @@
       empty.hidden = Boolean(data);
       plot.hidden = !data;
       empty.textContent = data ? "" : state.spec?.emptyText || "Nothing to show yet.";
-      if (!data) { tableBox.replaceChildren(); state.lay = null; return; }
+      sentence.hidden = !data;
+      sentence.textContent = data ? data.summary : "";
+      tableBox.hidden = !data?.table;
+      if (!data) { tableWrap.replaceChildren(); state.lay = null; return; }
       const width = Math.floor(plot.clientWidth);
       const size = em.getBoundingClientRect().width;
       if (!width) return; // Hidden: drawn when it is shown.
@@ -491,7 +538,7 @@
       state.colors = colors;
       state.lay = layout(data, { width, fontSize: colors.size, measure });
       paintSvg(svg, state.lay, colors, id);
-      svg.setAttribute("aria-label", [data.title, data.summary].filter(Boolean).join(". "));
+      svg.setAttribute("aria-label", data.title || "Chart");
       note.hidden = data.shown === data.total;
       note.textContent = `Showing the first ${data.shown} of ${data.total}.`;
       if (state.lay.readout) {
@@ -512,14 +559,19 @@
       }
     }
 
+    // Each column sorts with the shell's table sort: the rows carry the raw values, so amounts sort as numbers.
     function fillTable(data) {
+      if (!data.table) { tableWrap.replaceChildren(); return; }
       const table = make("table");
-      const caption = make("caption");
-      caption.textContent = data.title || "Chart data";
+      const caption = make("caption", "visually-hidden");
+      caption.textContent = [data.title || "Chart data", data.unit].filter(Boolean).join(", ");
       const head = make("tr");
-      [data.axis, ...data.series.map((one) => one.name)].forEach((name) => {
-        const th = make("th", "", { scope: "col" });
-        th.textContent = name;
+      [data.axis, ...data.series.map((one) => one.name)].forEach((name, j) => {
+        const th = make("th", "", { scope: "col", "aria-sort": "none" });
+        const button = make("button", "sort-button", { type: "button", "data-sort-key": `c${j}` });
+        if (!j && data.kind === "line") button.dataset.sortType = "date";
+        button.textContent = name;
+        th.append(button);
         head.append(th);
       });
       const thead = make("thead");
@@ -527,25 +579,23 @@
       const tbody = make("tbody");
       data.labels.forEach((label, i) => {
         const tr = make("tr");
+        // A line's labels are in time order, so its first column sorts by place, not by the words.
+        tr.setAttribute("data-sort-c0", data.kind === "line" ? String(i) : label);
         const th = make("th", "", { scope: "row" });
         th.textContent = label;
         tr.append(th);
-        data.series.forEach((one) => {
+        data.series.forEach((one, j) => {
+          tr.setAttribute(`data-sort-c${j + 1}`, one.values[i] === null ? "" : String(one.values[i]));
           const td = make("td");
-          td.textContent = cellText(data, one, i);
+          td.textContent = valueWords(data, one, i);
           tr.append(td);
         });
         tbody.append(tr);
       });
       table.append(caption, thead, tbody);
-      tableBox.replaceChildren(table);
+      tableWrap.replaceChildren(table);
+      window.marinSortTable?.(table);
     }
-
-    const cellText = (data, one, i) => {
-      if (one.values[i] === null) return "No data";
-      const m = one.margins?.[i];
-      return `${one.texts?.[i] ?? formatValue(one.values[i], data.format)}${m ? ` (± ${formatValue(m, data.format)})` : ""}`;
-    };
 
     // The readout: one tab stop; arrow keys, a pointer or a tap pick a label; Escape closes it.
     function show(i) {
@@ -553,10 +603,12 @@
       const slot = state.lay?.slots[i];
       if (!slot) return;
       state.active = i;
-      const lines = data.series.map((one) => `${data.series.length > 1 ? `${one.name}: ` : ""}${cellText(data, one, i)}`);
+      const { position, lines } = describe(data, i);
       const title = make("strong");
       title.textContent = slot.label;
-      readout.replaceChildren(title, ...lines.map((words) => { const p = make("span"); p.textContent = words; return p; }));
+      const where = make("span", "marin-chart__position");
+      where.textContent = position;
+      readout.replaceChildren(title, where, ...lines.map((words) => { const p = make("span"); p.textContent = words; return p; }));
       readout.hidden = false;
       const w = readout.offsetWidth;
       const h = readout.offsetHeight;
@@ -566,7 +618,7 @@
       left = Math.max(0, Math.min(left, plot.clientWidth - w));
       top = Math.max(0, Math.min(top, plot.clientHeight - h));
       readout.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
-      live.textContent = `${slot.label}. ${lines.join(". ")}.`;
+      live.textContent = `${slot.label}, ${position}. ${lines.join(". ")}.`;
       svg.querySelectorAll(".marin-chart__guide").forEach((g) => g.remove());
       const guide = svgEl("rect", { class: "marin-chart__guide", x: r1(slot.x), y: r1(slot.y), width: r1(slot.w), height: r1(slot.h), fill: "none", stroke: state.colors.text, "stroke-width": 2, "stroke-dasharray": "3 3" });
       svg.append(guide);
@@ -620,6 +672,16 @@
     host.marinChart = ctl;
     return ctl;
   }
+
+  // Printing shows every chart's numbers: closed tables open for the print and close again after.
+  window.addEventListener("beforeprint", () => document.querySelectorAll("details.marin-chart__data:not([open]):not([hidden])").forEach((details) => {
+    details.open = true;
+    details.dataset.printOpened = "";
+  }));
+  window.addEventListener("afterprint", () => document.querySelectorAll("details.marin-chart__data[data-print-opened]").forEach((details) => {
+    details.open = false;
+    delete details.dataset.printOpened;
+  }));
 
   /** Draw `spec` in `element`; calling it again with new data redraws the same chart. Returns the chart. */
   function marinChart(element, spec) {

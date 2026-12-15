@@ -2862,6 +2862,48 @@ a.tab-button {
   margin: 0.5rem 0 0;
 }
 
+/* The result, made from the numbers, under the title. Body text color: 7:1 or more. */
+.marin-chart__summary {
+  margin: 0 0 0.75rem;
+  color: var(--app-text);
+}
+
+.marin-chart__position {
+  color: var(--app-muted);
+}
+
+/* "Data table": a native accordion under the chart. Its button is 44 px tall (2.5.5) with a thick focus outline. */
+.marin-chart__data {
+  margin: 0.75rem 0 0;
+}
+
+.marin-chart__data > summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  color: var(--app-link);
+  font-weight: 600;
+}
+
+.marin-chart__data > summary:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.marin-chart__data table {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+}
+
+@media print {
+  .marin-chart__readout,
+  .marin-chart__data > summary {
+    display: none;
+  }
+}
+
 /* Measures the text size, so the chart is drawn again when the text grows (200% text). */
 .marin-chart__em {
   position: absolute;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Browser test of the charts in the built shell (dist/marinos.js, dist/marinos.css and dist/charts.js): charts.js loads
 once, when the first chart is shown; [data-chart] from a page's numbers and from records, and marinChart from app code;
-values match the data; the hidden table; the readout with a pointer and the keyboard; Copy and Download in every format;
+values match the data; the sentence made from the numbers; the Data table, its sort and print; the readout with a pointer and the keyboard; Copy and Download in every format;
 320 px with 200% text; dark mode; high contrast; redraw after hidden; a strict content security policy; axe-core.
 
 The page is served from a fake https origin through Playwright routes. Needs Playwright for Python and Chromium.
@@ -23,7 +23,7 @@ AXE = str(ROOT / "tests/vendor/axe-core/axe.min.js")
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'"
 TYPES = {"format": "currency", "labels": ["Salaries and Benefits", "Services and Supplies", "Transfers"],
          "series": [{"name": "FY 2025-26", "values": [16125624, 4611103, -250000]}, {"name": "FY 2026-27", "values": [17890809, 4911771, None]}],
-         "summary": "Salaries and Benefits is the largest at $17,890,809."}
+         "summary": "Written by hand, and ignored."}
 RANKED = {"format": "number", "labels": ["Marin IJ", "Point Reyes Light", "Pacific Sun"], "series": [{"name": "Mentions", "values": [120, 85, 7]}]}
 RECORDS = {"items": [{"publishedAt": "2026-12-01T10:00:00-08:00", "source": "Marin IJ"}, {"publishedAt": "2026-12-01T12:00:00-08:00", "source": "Marin IJ"},
                      {"publishedAt": "2026-12-03T09:00:00-08:00", "source": "Pacific Sun"}]}
@@ -36,10 +36,10 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
   <div class="mm-stats-grid">
     <div class="chart-block" id="types-block"><marin-actions id="types-group" context="chart" for="#types-block" expand="#types-block" file-name="types"></marin-actions>
       <script type="application/json" id="types-data">{json.dumps(TYPES)}</script>
-      <div data-chart data-inline="types-data" data-chart-title="Expenditure by type" data-kind="columns" data-axis="Type"></div></div>
+      <div data-chart data-inline="types-data" data-chart-title="Expenditure by type" data-kind="columns" data-axis="Type" data-unit="Dollars"></div></div>
     <div class="chart-block" id="ranked-block"><marin-actions id="ranked-group" context="chart" for="#ranked-block" file-name="ranked"></marin-actions>
       <script type="application/json" id="ranked-data">{json.dumps(RANKED)}</script>
-      <div data-chart data-inline="ranked-data" data-chart-title="Top sources" data-kind="bars"></div></div>
+      <div data-chart data-inline="ranked-data" data-chart-title="Top sources" data-kind="bars" data-table="none"></div></div>
   </div>
   <div id="later">
     <div id="line-box" data-chart data-app-name="Mentions" data-src="/app/records.json" data-records="items" data-chart-title="Mentions over time" data-kind="line" data-date="publishedAt" data-bucket="day"></div>
@@ -120,10 +120,32 @@ def run(page, scheme, seen, violations):
         ["Type", "FY 2025-26", "FY 2026-27"],
         ["Salaries and Benefits", "$16,125,624", "$17,890,809"],
         ["Services and Supplies", "$4,611,103", "$4,911,771"],
-        ["Transfers", "−$250,000", "No data"]], f"The hidden table: {table(page, '#types-block')}")
+        ["Transfers", "−$250,000", "No data"]], f"The Data table: {table(page, '#types-block')}")
     require(page.locator("#types-block rect.marin-chart__mark").count() == 5 + 2, "Five columns (one missing) and two legend swatches")
     label = page.get_attribute("#types-block svg[role=img]", "aria-label")
-    require(label == "Expenditure by type. Salaries and Benefits is the largest at $17,890,809.", f"The chart's name is its title and result: {label}")
+    require(label == "Expenditure by type", f"The chart's name is its title: {label}")
+    sentence = page.locator("#types-block .marin-chart__summary")
+    said = "FY 2025-26 totals $20,486,727; FY 2026-27 totals $22,802,580."
+    require(sentence.is_visible() and sentence.inner_text() == said, f"The sentence under the title is made from the numbers, not given: {sentence.inner_text()}")
+    described = page.eval_on_selector("#types-block svg[role=img]", "s => document.getElementById(s.getAttribute('aria-describedby')).textContent")
+    require(described == said, "The chart is described by that sentence")
+    require("Dollars" in page.eval_on_selector_all("#types-block svg text", "els => els.map((e) => e.textContent)"), "The unit is shown on the axis")
+    # The Data table: closed, sorts by number, opens to print.
+    data = page.locator("#types-block details.marin-chart__data")
+    require(data.is_visible() and not data.evaluate("d => d.open") and data.locator("summary").inner_text() == "Data table", "A closed Data table is under the chart")
+    require(page.locator("#ranked-block details.marin-chart__data").is_hidden(), 'data-table="none" leaves it out')
+    data.locator("summary").click()
+    require(data.locator("table").is_visible(), "The Data table opens")
+    sorted_by = []
+    for _ in range(2):
+        data.locator("th button.sort-button").nth(1).click()
+        sorted_by.append([r[0] for r in table(page, "#types-block")[1:]])
+    require(sorted(sorted_by) == [["Salaries and Benefits", "Services and Supplies", "Transfers"], ["Transfers", "Services and Supplies", "Salaries and Benefits"]], f"The table sorts by number, both ways: {sorted_by}")
+    data.locator("summary").click()
+    page.evaluate("window.dispatchEvent(new Event('beforeprint')); true")
+    require(data.evaluate("d => d.open"), "It opens for printing")
+    page.evaluate("window.dispatchEvent(new Event('afterprint')); true")
+    require(not data.evaluate("d => d.open"), "and closes after")
     words = page.eval_on_selector_all("#ranked-block svg text", "els => els.map((e) => e.textContent)")
     require(all(w in words for w in ["Marin IJ", "Point Reyes Light", "120", "85", "7"]), f"Bars show their names and values: {words}")
     bars = page.eval_on_selector_all("#ranked-block rect.marin-chart__mark", "els => els.map((e) => +e.getAttribute('width'))")
@@ -154,10 +176,10 @@ def run(page, scheme, seen, violations):
     require(outline == "3px", f"Focus outline is thick: {outline}")
     page.keyboard.press("ArrowRight")
     readout = page.locator("#types-block .marin-chart__readout")
-    require(readout.is_visible() and "Salaries and Benefits" in readout.inner_text() and "FY 2026-27: $17,890,809" in readout.inner_text(), f"Arrow keys read a label: {readout.inner_text()}")
+    require(readout.is_visible() and "Salaries and Benefits" in readout.inner_text() and "FY 2026-27: $17,890,809" in readout.inner_text() and "1 of 3" in readout.inner_text(), f"Arrow keys read a label and where it is: {readout.inner_text()}")
     page.keyboard.press("End")
-    live = page.locator("#types-block .marin-chart [aria-live]").inner_text()
-    require(live.startswith("Transfers.") and "No data" in live, f"The readout is spoken: {live}")
+    live = page.locator("#types-block .marin-chart [aria-live]:not(.sort-status)").inner_text()
+    require(live.startswith("Transfers, 3 of 3.") and "No data" in live, f"The readout is spoken: {live}")
     page.keyboard.press("Escape")
     require(not readout.is_visible(), "Escape closes the readout")
     page.locator("#line-box svg").scroll_into_view_if_needed()
@@ -165,6 +187,7 @@ def run(page, scheme, seen, violations):
     page.mouse.move(box["x"] + box["width"] - 3, box["y"] + box["height"] / 2)
     line_readout = page.locator("#line-box .marin-chart__readout")
     require(line_readout.is_visible() and "Dec 3" in line_readout.inner_text(), "A pointer opens the readout")
+    require("3 of 3" in line_readout.inner_text() and "up 1 from Dec 2" in line_readout.inner_text(), f"A line's readout gives the change from the day before: {line_readout.inner_text()}")
     page.mouse.move(box["x"] + box["width"] - 30, box["y"] + box["height"] / 2)
     require(line_readout.is_visible(), "Moving within the chart keeps it")
     page.keyboard.press("Escape")
