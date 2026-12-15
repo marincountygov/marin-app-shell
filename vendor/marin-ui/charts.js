@@ -154,7 +154,7 @@
 
   /**
    * Shapes for `data` (from normalize) at `width` pixels with text `fontSize` pixels high. `measure(text)` gives a word's width;
-   * without it, an estimate. Returns { width, height, shapes, slots, readout, horizontal }. A slot is one label's place, for the readout.
+   * without it, an estimate. Returns { width, height, shapes, slots, horizontal }. A slot is one label's place, for the readout every chart has.
    */
   function layout(data, options = {}) {
     const width = Math.max(120, options.width || 600);
@@ -178,7 +178,6 @@
     const valueText = (one, i, short) => `${many > 1 && i === 0 && data.kind === "bars" ? `${one.name}: ` : ""}${one.texts?.[i] ?? formatValue(one.values[i], data.format, short)}`;
     const short = false; // Value labels give the whole amount; only the axis is short ($16M).
     let y = 0;
-    let readout = data.kind === "line" || many > 1;
 
     // Several lines are named at their ends when there is room (direct labels); then no legend is needed.
     const nameW = Math.max(...data.series.map((one) => measure(one.name)));
@@ -239,7 +238,7 @@
       });
       // The unit the values are in, under the axis numbers.
       if (data.unit) text((x0 + x1) / 2, bottom + lineH + base + 2, data.unit, "middle", "muted");
-      return { width, height: bottom + lineH * (data.unit ? 2 : 1) + 4, shapes, slots, readout, horizontal: true };
+      return { width, height: bottom + lineH * (data.unit ? 2 : 1) + 4, shapes, slots, horizontal: true };
     }
 
     // Columns and lines share a value axis on the left and the labels along the bottom.
@@ -269,7 +268,6 @@
     const room = line ? Infinity : slotW - 4;
     const widest = Math.max(...data.labels.map((label) => (line ? measure(label) : Math.max(...label.split(/\s+/).map((word) => measure(word))))));
     const k = Math.max(1, Math.ceil((widest + (line ? fs : 4)) / slotW));
-    if (k > 1) readout = true;
     let labelLines = 1;
     // Several series of columns: each column of the first group is named under it, when the names fit (direct labels).
     let named = 0;
@@ -316,7 +314,6 @@
       }
     } else {
       const fits = many === 1 && data.series[0].values.every((v, i) => v === null || measure(valueText(data.series[0], i, short)) <= slotW - 2);
-      if (!fits) readout = true;
       data.series.forEach((one, s) => one.values.forEach((v, i) => {
         if (v === null) return;
         const x = xOf(i) - groupW / 2 + s * colW;
@@ -329,7 +326,7 @@
       }));
     }
     for (let i = 0; i < n; i += 1) slots.push({ i, label: data.labels[i], x: xOf(i) - slotW / 2, y: top, w: slotW, h: plotH });
-    return { width, height: below + labelLines * lineH + 4, shapes, slots, readout, horizontal: false };
+    return { width, height: below + labelLines * lineH + 4, shapes, slots, horizontal: false };
   }
 
   // A margin of error: a line with a short cap at each end.
@@ -541,15 +538,9 @@
       svg.setAttribute("aria-label", data.title || "Chart");
       note.hidden = data.shown === data.total;
       note.textContent = `Showing the first ${data.shown} of ${data.total}.`;
-      if (state.lay.readout) {
-        plot.tabIndex = 0;
-        plot.setAttribute("role", "group");
-        plot.setAttribute("aria-label", `${data.title || "Chart"}. Use the arrow keys to read each value.`);
-      } else {
-        plot.removeAttribute("tabindex");
-        plot.removeAttribute("role");
-        plot.removeAttribute("aria-label");
-      }
+      plot.tabIndex = 0;
+      plot.setAttribute("role", "group");
+      plot.setAttribute("aria-label", `${data.title || "Chart"}. Use the arrow keys to read each value.`);
       hide();
       fillTable(data);
       // The first drawing tells the page, so the chart's Copy and Download buttons offer its picture and data.
@@ -636,7 +627,7 @@
       hide();
     }
     plot.addEventListener("keydown", (event) => {
-      if (!state.lay?.readout) return;
+      if (!state.lay) return;
       const last = state.lay.slots.length - 1;
       const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
       let next = null;
@@ -650,7 +641,7 @@
     });
     plot.addEventListener("focusout", (event) => { if (!plot.contains(event.relatedTarget)) hide(); });
     const pick = (event) => {
-      if (!state.lay?.readout || event.target.closest?.(".marin-chart__readout")) return;
+      if (!state.lay || event.target.closest?.(".marin-chart__readout")) return;
       const rect = svg.getBoundingClientRect();
       const scaleX = state.lay.width / rect.width || 1;
       const px = (event.clientX - rect.left) * scaleX;

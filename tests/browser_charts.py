@@ -150,7 +150,7 @@ def run(page, scheme, seen, violations):
     require(all(w in words for w in ["Marin IJ", "Point Reyes Light", "120", "85", "7"]), f"Bars show their names and values: {words}")
     bars = page.eval_on_selector_all("#ranked-block rect.marin-chart__mark", "els => els.map((e) => +e.getAttribute('width'))")
     require(bars[0] > bars[1] > bars[2] > 0 and abs(bars[0] / bars[1] - 120 / 85) < 0.02, f"Bar lengths follow the values: {bars}")
-    require(page.locator("#ranked-block .marin-chart__plot[tabindex]").count() == 0, "A chart that shows every value is not a tab stop")
+    require(page.locator("#ranked-block .marin-chart__plot[tabindex='0']").count() == 1, "Every chart has a readout, bars too")
     # Own chart: margins and value labels, and calling again redraws the same chart.
     require(menu(page, "own-group", "download") == ["PNG", "SVG", "CSV", "JSON"], f"Buttons set up before an app's chart is drawn offer its formats: {menu(page, 'own-group', 'download')}")
     require(table(page, "#own")[1] == ["San Rafael", "52.4% (± 1.5)"], f"Margins in the table: {table(page, '#own')}")
@@ -159,6 +159,14 @@ def run(page, scheme, seen, violations):
     page.wait_for_function("() => window.second")
     require(first and page.evaluate("window.second === window.ownChart"), "marinChart again redraws the same chart")
     require(table(page, "#own")[2] == ["Novato", "45.0% (± 2)"], "The table is refilled on every redraw")
+    bar = page.locator("#own rect.marin-chart__mark").first
+    bar.scroll_into_view_if_needed()
+    bar.hover()
+    own_readout = page.locator("#own .marin-chart__readout")
+    words = own_readout.inner_text()
+    require(own_readout.is_visible() and "San Rafael" in words and "1 of 2" in words and "40.0% (± 1.5)" in words, f"Hovering a bar shows its value, margin and place: {words}")
+    page.keyboard.press("Escape")
+    page.mouse.move(0, 0)
 
     # The records chart, and a chart drawn while hidden is drawn at its real width once shown.
     page.wait_for_selector("#line-box svg path.marin-chart__line")

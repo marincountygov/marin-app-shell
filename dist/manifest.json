@@ -441,7 +441,7 @@
     },
     "brand-source.json": {
       "bytes": 16970,
-      "sha256": "b42f78f1f6e32525d847c4fc9673ec4e27809dd53b1707b16371556ff2a1e7bf"
+      "sha256": "7a352f90e533afdcaba8847e71c4ba20ed49fad2c552377209f366b99331d43b"
     },
     "build-home.py": {
       "bytes": 5201,
@@ -456,8 +456,8 @@
       "sha256": "1ccc7ab62707a4b4bffb19a865a000f95d07b633d0ba316c823cc56c66d8a917"
     },
     "charts.js": {
-      "bytes": 37092,
-      "sha256": "2a92ec2aab767760931e10dfbc0435fde010757a08c0af915eaf31ecd70eda10"
+      "bytes": 36763,
+      "sha256": "9eb6f297f893ab2641c4f1b305e2ea64f66d125fdc53bb4dda401385d2258fff"
     },
     "description.js": {
       "bytes": 2743,
