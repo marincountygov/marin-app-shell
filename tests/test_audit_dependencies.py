@@ -17,7 +17,7 @@ SPEC = importlib.util.spec_from_file_location("audit_dependencies", SCRIPT)
 audit = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(audit)
 
-LIBRARY = "/*! Chart v1 */var a=1;\n"
+LIBRARY = "/*! Grid v1 */var a=1;\n"
 SHA = "a" * 40
 TODAY = "2026-12-11"
 
@@ -29,7 +29,7 @@ def entry(name, version, kind, **more):
 
 def approved():
     return {"schema": 1, "firstParty": [{"repo": "app", "path": "js/own.js", "reason": "Ours."}], "dependencies": [
-        entry("Chart", "1.0.0", "file", repos=["app"], sha256={"chart.min.js": hashlib.sha256(LIBRARY.encode()).hexdigest()}),
+        entry("Grid", "1.0.0", "file", repos=["app"], sha256={"grid.min.js": hashlib.sha256(LIBRARY.encode()).hexdigest()}),
         entry("parser", "2.0.0", "npm", integrity="sha512-p", brings=[{"name": "part", "version": "1.0.0", "integrity": "sha512-q"}]),
         entry("playwright", "1.65.2", "pypi"),
         entry("opencv-python-headless", "4.1", "pypi", modules=["cv2"]),
@@ -63,7 +63,7 @@ class AuditTests(unittest.TestCase):
 
     def test_approved_code_is_not_listed(self):
         self.assertEqual(self.problems({
-            "vendor/chart.min.js": LIBRARY, "js/own.js": "x" * 3000, "assets/app.js": "import { a } from './a.js';\nimport fs from 'node:fs';\nexport const KIND = 'draft';\n",
+            "vendor/grid.min.js": LIBRARY, "js/own.js": "x" * 3000, "assets/app.js": "import { a } from './a.js';\nimport fs from 'node:fs';\nexport const KIND = 'draft';\n",
             "tests/requirements.txt": "# Tests\nplaywright==1.65.2\n", "tests/test_a.py": "import os, sys\nimport cv2\nfrom playwright.sync_api import sync_playwright\nimport helper\n", "tests/helper.py": "",
             "security.json": json.dumps({"csp": {"directives": {"connect-src": ["'self'", "data:", "https://data.example.gov", "https://marincountygov.github.io/marin-os/a.json"]}}}),
             "index.html": '<a href="https://other.example/">A link</a><link rel="canonical" href="https://other.example/">',
@@ -77,8 +77,8 @@ class AuditTests(unittest.TestCase):
         self.one({"assets/app.js": "/*! Other v2 */\n"}, "license comment")
         self.one({"assets/app.js": "a" * 2500}, "minified code")
         self.one({"assets/font.woff2": "f"}, "font or a compiled file")
-        self.one({"vendor/chart.min.js": LIBRARY + "changed"}, "does not match the approved Chart 1.0.0")
-        self.one({"vendor/chart.min.js": LIBRARY}, "not for other", name="other")
+        self.one({"vendor/grid.min.js": LIBRARY + "changed"}, "does not match the approved Grid 1.0.0")
+        self.one({"vendor/grid.min.js": LIBRARY}, "not for other", name="other")
 
     def test_a_file_hidden_in_the_shell_folder_is_listed(self):
         manifest = json.dumps({"files": {"marinos.js": {"sha256": hashlib.sha256(b"shell").hexdigest()}}})
@@ -129,13 +129,13 @@ class AuditTests(unittest.TestCase):
     def test_an_approval_ends_the_day_after_its_end_date(self):
         data = approved()
         data["dependencies"][0]["ends"] = "2026-12-31"
-        files = {"vendor/chart.min.js": LIBRARY}
+        files = {"vendor/grid.min.js": LIBRARY}
         self.assertEqual(self.problems(files, data=data, today="2026-12-31"), [])
         self.one(files, "ended 2026-12-31", data=data, today="2027-01-01")
         self.assertTrue(any("ends 2026-12-31" in note for note in self.run_audit(files, data=data).notes))
 
     def test_an_approval_nobody_uses_is_a_note(self):
-        self.assertTrue(any(note.startswith("Chart is approved for app but not found") for note in self.run_audit({}).notes))
+        self.assertTrue(any(note.startswith("Grid is approved for app but not found") for note in self.run_audit({}).notes))
 
     def test_problems_in_the_list(self):
         def broken(index, **change):
@@ -147,7 +147,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("not exact", broken(1, version="^2.0.0")[0])
         self.assertIn("no commit", broken(4, commit="v7")[0])
         self.assertIn("not a date", broken(0, review="2027-02-30")[0])
-        self.assertEqual(broken(0, advisories={"ecosystem": "npm", "package": "chart.js"}), [])
+        self.assertEqual(broken(0, advisories={"ecosystem": "npm", "package": "grid"}), [])
         self.assertIn("advisories is for a library file", broken(0, advisories={"ecosystem": "maven", "package": "x"})[0])
         self.assertIn("advisories is for a library file", broken(1, advisories={"ecosystem": "npm", "package": "parser"})[0])
         self.assertEqual(broken(1, acceptedAdvisories=[{"id": "GHSA-abcd", "reason": "Not used.", "until": "2027-01-31"}]), [])

@@ -23,7 +23,7 @@ LIST = {"dependencies": [
     {"name": "fast-xml-parser", "version": "5.12.1", "kind": "npm", "repos": ["marin-mentions"], "brings": [{"name": "strnum", "version": "2.1.1"}]},
     {"name": "PyYAML", "version": "6.0.3", "kind": "pypi", "repos": ["*"]},
     {"name": "actions/checkout", "version": "7.0.1", "kind": "action", "repos": ["*"]},
-    {"name": "Chart.js", "version": "4.5.1", "kind": "file", "repos": ["marin-mentions"], "advisories": {"ecosystem": "npm", "package": "chart.js"}},
+    {"name": "Leaflet", "version": "4.5.1", "kind": "file", "repos": ["marin-mentions"], "advisories": {"ecosystem": "npm", "package": "leaflet"}},
     {"name": "QR", "version": "copy", "kind": "file", "repos": ["marin-qr"], "advisories": {"ecosystem": "npm", "package": "qrcode-terminal", "version": "0.12.0"}},
     {"name": "Jost", "version": "3.710", "kind": "file", "repos": ["*"]},
     {"name": "api.github.com", "version": "v3", "kind": "service", "repos": ["*"]},
@@ -44,26 +44,26 @@ class AdvisoryTests(unittest.TestCase):
         problems, notes, asked = self.run_check({})
         self.assertEqual(problems, [])
         self.assertEqual(asked, [("actions", ["actions/checkout@7.0.1"]),
-                                 ("npm", ["chart.js@4.5.1", "fast-xml-parser@5.12.1", "qrcode-terminal@0.12.0", "strnum@2.1.1"]),
+                                 ("npm", ["fast-xml-parser@5.12.1", "leaflet@4.5.1", "qrcode-terminal@0.12.0", "strnum@2.1.1"]),
                                  ("pip", ["PyYAML@6.0.3"])])
         self.assertEqual(notes, ["Note: not looked up, no package named: Jost"])
 
     def test_an_advisory_at_the_approved_version_is_listed(self):
-        problems, _, _ = self.run_check({"npm": [advisory("GHSA-1", "chart.js", "< 4.6.0"), advisory("GHSA-2", "strnum", ">= 2.0.0, < 2.1.2")],
+        problems, _, _ = self.run_check({"npm": [advisory("GHSA-1", "leaflet", "< 4.6.0"), advisory("GHSA-2", "strnum", ">= 2.0.0, < 2.1.2")],
                                          "pip": [advisory("GHSA-3", "pyyaml", "<= 6.0.3")]})
         self.assertEqual(len(problems), 3, problems)
-        self.assertTrue(problems[0].startswith("chart.js 4.5.1 (marin-mentions): GHSA-1, high: A flaw. Fixed in 9.9.9."), problems[0])
+        self.assertTrue(problems[0].startswith("leaflet 4.5.1 (marin-mentions): GHSA-1, high: A flaw. Fixed in 9.9.9."), problems[0])
         self.assertIn("brought by fast-xml-parser", problems[2])
         self.assertTrue(problems[1].startswith("PyYAML 6.0.3"), problems[1])
 
     def test_a_version_outside_the_range_or_a_withdrawn_advisory_is_not_listed(self):
-        problems, _, _ = self.run_check({"npm": [advisory("GHSA-1", "chart.js", "< 4.5.0"), advisory("GHSA-2", "chart.js", "< 5.0.0", withdrawn=True),
+        problems, _, _ = self.run_check({"npm": [advisory("GHSA-1", "leaflet", "< 4.5.0"), advisory("GHSA-2", "leaflet", "< 5.0.0", withdrawn=True),
                                                  advisory("GHSA-4", "other", "< 9")]})
         self.assertEqual(problems, [])
 
     def test_an_accepted_advisory_is_listed_again_after_its_date(self):
         data = {"dependencies": [dict(LIST["dependencies"][3], acceptedAdvisories=[{"id": "GHSA-1", "reason": "not used", "until": "2027-01-31"}])]}
-        database = {"npm": [advisory("GHSA-1", "chart.js", "< 4.6.0")]}
+        database = {"npm": [advisory("GHSA-1", "leaflet", "< 4.6.0")]}
         self.assertEqual(self.run_check(database, data)[0], [])
         data["dependencies"][0]["acceptedAdvisories"][0]["until"] = "2026-12-01"
         problems = self.run_check(database, data)[0]

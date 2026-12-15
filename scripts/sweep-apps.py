@@ -6,7 +6,7 @@
     python3 scripts/sweep-apps.py --dependencies-only --skip marin-budget --fail   # the weekly outside-code sweep (marin-os)
 
 A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Marin OS). For each it runs this checkout's
-`audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py` and `audit-descriptions.py` (not the copy the app has installed, which may be older), and checks that the
+`audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py`, `audit-descriptions.py` and `audit-charts.py` (not the copy the app has installed, which may be older), and checks that the
 repo's own `scripts/check.sh` runs them, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
 `audit-cards.py`, `audit-search.py`, `audit-results.py` and `audit-steps.py`; one whose own pages use the steps layout (`nav[data-steps]`) must run
@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDITS = ("audit-footer.py", "audit-header.py", "audit-links.py", "audit-actions.py", "audit-descriptions.py")
+AUDITS = ("audit-footer.py", "audit-header.py", "audit-links.py", "audit-actions.py", "audit-descriptions.py", "audit-charts.py")
 APPROVED_LIST = ROOT.parent / "marin-digital-standards/security/approved-dependencies.json"
 # These two run the audit from their own check.yml: one holds the audit, the other the list.
 OWN_DEPENDENCY_CHECK = {"marin-app-shell", "marin-digital-standards"}

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Chart.js support is gone. `[data-chart]` always draws with `marincharts.js`; a chart that still names `data-chart-lib` is drawn the same way and warns to remove it. Copy and Download no longer read a Chart.js chart's data. Installing this release: an app changes nothing, since every app but Marin Budget has moved; Budget, on hold, keeps its older shell.
+- New `audit-charts.py`, shipped in `dist/`: it fails when an app carries or loads a chart library (Chart.js, D3, ECharts, Highcharts, Plotly and the like), names `data-chart-lib`, or lists one in `package.json` or `THIRD_PARTY_NOTICES.md`. Run `python3 vendor/marinos/audit-charts.py "$ROOT_DIR" --fail` in `scripts/check.sh`. `sweep-apps.py` runs it on every repo and lists a `scripts/check.sh` that does not. Why: so a chart library cannot come back once the apps have moved.
 - `audit-actions.py` lists a chart's buttons (`context="chart"`) that leave out Copy, Download or Fullscreen: an `actions` list without all three, or no `expand`. Why: Mentions and Census limited their chart buttons, so their charts had no Fullscreen while Marin UI's example and Pulse did.
 - The comment on `data-inline` in `marinos.js` no longer names a `summary` option, which charts do not take.
 - Chart labels stay inside the chart when a reader widens letter and word spacing (WCAG 1.4.12), from Marin UI's `marincharts.js`. `tests/browser_charts.py` checks it. Why: in Marin Pulse, a long bar name was cut off at the chart's left edge.
