@@ -190,17 +190,22 @@
     const nameW = Math.max(...data.series.map((one) => measure(one.name)));
     const endLabels = data.kind === "line" && many > 1 && nameW + 14 <= width * 0.3;
     // Otherwise the legend names every series, with its line or swatch, in the order the bars stand in each group.
+    // A name too wide for the chart wraps under itself, so it never runs past the chart's edge.
     if (many > 1 && !endLabels) {
+      const keyW = fs * 1.4 + 6;
       let x = 0;
+      let rowLines = 1;
       data.series.forEach((one, s) => {
-        const w = fs * 1.4 + 6 + measure(one.name);
-        if (x > 0 && x + w > width) { x = 0; y += lineH; }
+        const lines = wrap(one.name, width - keyW, measure);
+        const w = keyW + Math.max(...lines.map((piece) => measure(piece)));
+        if (x > 0 && (x + w > width || lines.length > 1)) { x = 0; y += rowLines * lineH; rowLines = 1; }
         if (data.kind === "line") shapes.push({ t: "path", d: [[x, y + lineH / 2], [x + fs * 1.4, y + lineH / 2]], s, dash: DASHES[s % DASHES.length] });
         else shapes.push({ t: "rect", x, y: y + (lineH - fs) / 2, w: fs, h: fs, s });
-        text(x + fs * 1.4 + 6, y + base, one.name);
+        lines.forEach((piece, l) => text(x + keyW, y + l * lineH + base, piece));
+        rowLines = Math.max(rowLines, lines.length);
         x += w + fs;
       });
-      y += lineH + Math.round(fs * 0.5);
+      y += rowLines * lineH + Math.round(fs * 0.5);
     }
 
     if (data.kind === "bars") {
@@ -299,7 +304,10 @@
         names.forEach((lines, s) => lines.forEach((one, l) => text(xOf(0) - groupW / 2 + s * colW + colW / 2, bottom + 4 + l * lineH + base, one, "middle")));
       }
     }
-    const below = bottom + 4 + (named ? named * lineH + 6 : 0);
+    // A name under the first column or point that reaches into the axis numbers starts below the lowest of them, so they never touch.
+    const first = line ? [data.labels[0]] : wrap(data.labels[0], Math.max(room, k * slotW - 4), measure);
+    const intoAxis = xOf(0) - Math.max(...first.map((one) => measure(one))) / 2 < x0 - 2;
+    const below = Math.max(bottom + 4 + (named ? named * lineH + 6 : 0), intoAxis ? bottom + Math.round(fs * 0.4) + 2 : 0);
     let edge = -Infinity; // the right end of the last label drawn; a label that would touch it is left out
     data.labels.forEach((label, i) => {
       if (i % k) return;
