@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 3.12.0 - 2026-12-15
 - Charts are drawn by `marincharts.js`, which ships in `dist/` beside `marinos.js` and loads when the first chart is shown. It draws SVG with no outside library: about 11.5 KB compressed, where Chart.js is 71 KB. A `[data-chart]` without `data-chart-lib` uses it, and app code calls `await marinChart(element, spec)`. A chart that still names `data-chart-lib` keeps using Chart.js, so nothing changes for an app until it moves. Pie and stacked charts stay on Chart.js until Marin Budget moves. Why: the apps need only lines and bars, and every chart should come from one shared piece.
 - Each chart says its result in a sentence under the title and has a closed "Data table" under it that sorts and opens for printing (`data-table="none"` leaves it out). Code writes the sentence from the numbers; there is no `summary` option, so no sentence is written by hand or by AI. A chart can name its unit (`data-unit`, `unit`).
 - Each chart is one tab stop with a readout for the arrow keys that says where the point is ("3 of 30") and, on a line, the change from the point before, wraps long names, and is drawn again when its width, the text size or the color scheme changes. Its colors are Marin UI's new `--app-chart-1` to `--app-chart-6`, each 3:1 or more on a card in light and dark.
 - A chart's buttons sit at its top right, beside its heading, and go under the heading when there is no room. A `[data-chart]` card takes the buttons from its `.chart-block` into the card. Why: they sat above the card, apart from the chart they belong to.
 - A chart's Copy and Download make its Image, PNG, CSV, JSON and Markdown from the chart itself, and Download SVG works, as a file with the chart's title.
+- Installing this release: an app changes nothing. Charts an app draws with its own Chart.js stay as they are until the app moves (`marin-ui/plans/NATIVE-CHARTS-PLAN.md`). A `[data-chart]` chart that names `data-chart-lib` (Marin Pulse) still uses Chart.js; its buttons now sit in its card, so a test that looks for them outside the card changes.
 - Take Marin UI 2.5.0: `shared/marincharts.js`, the chart styles and the chart colors.
 - `tests/browser_charts.py` tests the charts in light, dark and high contrast, at 320 pixels wide with 200% text, under a strict content security policy, with axe-core.
 - `sweep-apps.py` lists a `THIRD_PARTY_NOTICES.md` that names a shell version, such as "App Shell 1.12.2". Why: the version changes at every install, so five apps and marin-os named one that was many releases out of date. Say the version is in `vendor/marinos/manifest.json`, as the app template does. Not part of `dist/`, so no app needs a release.
