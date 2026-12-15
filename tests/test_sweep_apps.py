@@ -15,7 +15,7 @@ SPEC.loader.exec_module(sweep_apps)
 MANIFEST = "schema: 1\nproject:\n  name: A\n  description: Find County things\n"
 GOOD = ('<html><head><title>A | Marin County</title><meta name="description" content="Find County things"></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header><marin-actions></marin-actions>'
         '<main></main><marin-app-info app-name="A" sections="about security"></marin-app-info><marin-app-footer app-name="A"></marin-app-footer></body></html>')
-CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\npython3 vendor/marinos/audit-actions.py . --fail\npython3 vendor/marinos/audit-descriptions.py . --fail\npython3 vendor/marinos/audit-cards.py . --fail\n'
+CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\npython3 vendor/marinos/audit-actions.py . --fail\npython3 vendor/marinos/audit-descriptions.py . --fail\npython3 vendor/marinos/audit-cards.py . --fail\npython3 vendor/marinos/audit-charts.py . --fail\n'
 
 
 class SweepTests(unittest.TestCase):
@@ -33,8 +33,12 @@ class SweepTests(unittest.TestCase):
     def test_a_missing_audit_line_and_old_code_are_listed(self):
         found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK.splitlines()[0] + "\n",
                             "a/assets/app.css": "marin-app-feedback { display: none; }\n"})
-        # The header, links, actions and descriptions lines are missing from check.sh, and the CSS names the retired tag.
-        self.assertEqual(len(found["a"]), 6)
+        # The header, links, actions, descriptions and charts lines are missing from check.sh, and the CSS names the retired tag.
+        self.assertEqual(len(found["a"]), 7)
+
+    def test_a_chart_library_is_listed(self):
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/vendor/chart.min.js": "x"})
+        self.assertEqual(found["a"], ["  vendor/chart.min.js:1: a chart library's file; delete it and draw it with the shell's [data-chart] or marinChart"])
 
 
     def test_an_updates_page_needs_the_pr_text_workflow_and_template(self):

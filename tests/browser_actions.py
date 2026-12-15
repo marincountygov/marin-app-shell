@@ -39,18 +39,21 @@ PAGES = {
 </div>
 <marin-actions id="odd-group" context="page" actions="share nonsense"></marin-actions>
 </article></main></body></html>""",
-    # A Chart.js chart (a stand-in for window.Chart), an event, a map, and a page with two tables.
+    # A chart drawn by marincharts.js (a stand-in for its element), an event, a map, and a page with two tables.
     "/formats/": HEAD.format(title="Formats | Actions fixture") + """
 <body data-app-id="fixture"><script>
-window.Chart = { getChart: (canvas) => canvas.chart };
 document.addEventListener("DOMContentLoaded", () => {
-  document.querySelector("#chart canvas").chart = { data: { labels: ["2025", "2026"], datasets: [{ label: "Miles | paved", data: [12, { x: 1, y: 15 }] }] },
-    options: { scales: { x: { title: { text: "Year" } } } } };
+  document.querySelector("#chart .marin-chart").marinChart = {
+    data: { labels: ["2025", "2026"], series: [{ name: "Miles | paved", values: [12, 15] }] },
+    rows: () => [["Year", "Miles | paved"], ["2025", "12"], ["2026", "15"]],
+    picture: () => new Promise((resolve) => { const c = document.createElement("canvas"); c.width = 2; c.height = 2; c.toBlob(resolve); }),
+    svgText: () => '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  };
 });
 </script><main id="main" class="container app-main"><article class="content"><h1>Formats</h1>
 <marin-actions id="two-tables-group" context="page" for="article.content"></marin-actions>
 <section id="chart" class="chart-block"><h2>Miles paved</h2>
-  <marin-actions id="chart-group" context="chart" for="#chart" file-name="miles"></marin-actions><p hidden>Loading chart…</p><canvas width="20" height="10"></canvas></section>
+  <marin-actions id="chart-group" context="chart" for="#chart" file-name="miles"></marin-actions><p hidden>Loading chart…</p><div data-chart><div class="marin-chart"></div></div></section>
 <marin-actions id="event-group" context="event" for="#event" actions="copy"></marin-actions><p id="event">Board meeting, <strong>Tuesday</strong></p>
 <marin-actions id="map-group" context="map" for="#map" actions="copy"></marin-actions><div id="map"><p>Civic Center</p></div>
 <table><tr><th>A</th></tr><tr><td>1</td></tr></table><table><tr><th>B</th></tr><tr><td>2</td></tr></table>
@@ -314,7 +317,7 @@ def run_formats(page):
     page.evaluate("marinActions(document.getElementById('chart-group'), { fileName: 'miles' })")  # drawn again: its own icons are not an SVG
     menu = lambda group, action: page.eval_on_selector_all(f"#{group} [data-marin-action={action}] + .menu-panel button", "els => els.map(e => e.textContent)")
     require(menu("chart-group", "copy") == ["Image", "Text", "Markdown", "JSON"], f"A chart copies Image, Text, Markdown, JSON: {menu('chart-group', 'copy')}")
-    require(menu("chart-group", "download") == ["PNG", "CSV", "JSON"], f"A chart downloads PNG, CSV, JSON (no SVG without one): {menu('chart-group', 'download')}")
+    require(menu("chart-group", "download") == ["PNG", "SVG", "CSV", "JSON"], f"A chart downloads PNG, SVG, CSV, JSON: {menu('chart-group', 'download')}")
     require(menu("event-group", "copy") == ["Text", "Markdown"], f"An event copies Text, Markdown: {menu('event-group', 'copy')}")
     require(menu("map-group", "copy") == ["Text", "Markdown"], f"A map copies Text, Markdown (JSON only from data): {menu('map-group', 'copy')}")
     require(menu("two-tables-group", "download") == ["Text", "HTML", "Markdown"], f"A page with two tables downloads no CSV or JSON: {menu('two-tables-group', 'download')}")
@@ -334,7 +337,7 @@ def run_formats(page):
         page.click("#chart-group [data-marin-action=download] + .menu-panel button[data-format=csv]")
     require(download.value.suggested_filename == "miles.csv", f"The CSV is named for the group: {download.value.suggested_filename}")
     # Pressed before the chart is drawn, it says so.
-    page.evaluate("document.querySelector('#chart canvas').chart = undefined")
+    page.evaluate("document.querySelector('#chart .marin-chart').marinChart = undefined")
     page.click("#chart-group [data-marin-action=download]")
     page.click("#chart-group [data-marin-action=download] + .menu-panel button[data-format=json]")
     page.wait_for_function("document.querySelector('#chart-group .action-status--alert').textContent !== ''")

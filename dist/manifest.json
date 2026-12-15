@@ -395,6 +395,10 @@
       "bytes": 9407,
       "sha256": "c6cbc150050082439f87ea2d6f24a83afc1b2d53a651ad18523d84817dcdab75"
     },
+    "audit-charts.py": {
+      "bytes": 6835,
+      "sha256": "2fe05c97925e7fb4d1e216eb50a0ed38065ddf50de7c9d8a12d84376e8d537e2"
+    },
     "audit-descriptions.py": {
       "bytes": 10942,
       "sha256": "c539da1dd22e1be1e546f027437447cc6d3966283dad212ea64e395153c73665"
@@ -768,8 +772,8 @@
       "sha256": "4e19bdf32c8b27a8af62aac7575b918d9fde34178b1629dc575bf5401af741e7"
     },
     "marinos.js": {
-      "bytes": 354761,
-      "sha256": "46b95eda111846fc4320c0974b2294f6bf318823456faf793ad8f0f0f48538c6"
+      "bytes": 345540,
+      "sha256": "60565e878b2df8cca2cfd7b45b1b454cb31ada997ef324db0b78a9acee5f04db"
     },
     "search-sources.schema.json": {
       "bytes": 1748,
