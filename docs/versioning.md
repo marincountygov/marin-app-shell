@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.12.0 adds the shared charts: `marincharts.js` ships beside `marinos.js` and draws `[data-chart]` and `marinChart` as SVG, with a result sentence made from the numbers, a Data table and a readout, and takes Marin UI 2.5.0. An app changes nothing; each app moves its own Chart.js charts in its own pull request. A chart's buttons sit in its card, beside its heading.
+
 Version 3.11.0 reads the Updates section from `updates/<repo>.json` at the data address, which marin-data saves every day, so no visitor's browser calls GitHub. Each app takes `https://api.github.com` out of `connect-src` and `data.externalDataSources` in `security.json`, runs `python3 scripts/sync-security-meta.py --write`, and mocks `**/data/updates/*.json` in browser tests in place of the GitHub API. Nothing else on the page changes.
 
 Version 3.10.0 reads the Accessibility and Tech files from the data address, https://marincountygov.github.io/marin-data/data/, set once as `DATA_URL`. Each app lists that address in `connect-src` in `security.json`, in place of the two `marin-os/data/` files, then runs `python3 scripts/sync-security-meta.py --write`. Nothing else on the page changes. It also adds `check-advisories.py` and `sweep-apps.py --dependencies-only`, which marin-os runs every week.
