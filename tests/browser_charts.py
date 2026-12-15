@@ -275,9 +275,14 @@ def forced(browser, seen):
     context.route(f"{ORIGIN}/**", handler(seen))
     page = context.new_page()
     load(page)
+    canvas_text = page.evaluate("(() => { const p = document.createElement('p'); p.style.color = 'CanvasText'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
+    # Chromium can report no fill for a moment after the page loads in this mode; wait for the colors, then check them.
+    try:
+        page.wait_for_function("c => ['rect.marin-chart__mark', 'text.marin-chart__text-text'].every((s) => getComputedStyle(document.querySelector('#ranked-block ' + s)).fill === c)", arg=canvas_text, timeout=5000)
+    except Exception:
+        pass
     fill = page.eval_on_selector("#ranked-block rect.marin-chart__mark", "e => getComputedStyle(e).fill")
     text = page.eval_on_selector("#ranked-block text.marin-chart__text-text", "e => getComputedStyle(e).fill")
-    canvas_text = page.evaluate("(() => { const p = document.createElement('p'); p.style.color = 'CanvasText'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
     require(fill == canvas_text and text == canvas_text, f"High contrast: marks and words take the system text color ({fill}, {text}, {canvas_text})")
     context.close()
 
