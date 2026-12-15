@@ -132,6 +132,13 @@ class SweepTests(unittest.TestCase):
         self.assertIn("2 file(s)", found["a"][0])
         self.assertIn("index.html, tests/browser_smoke.py", found["a"][0])
 
+    def test_a_shell_version_in_the_notices_is_listed(self):
+        found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/THIRD_PARTY_NOTICES.md": "This app vendors Marin App Shell 1.12.2 under vendor/marinos/."})
+        self.assertEqual(len(found["a"]), 1, found)
+        self.assertIn('"App Shell 1.12.2"', found["a"][0])
+        manifest = "This app vendors the Marin App Shell. Its version is recorded in vendor/marinos/manifest.json."
+        self.assertEqual(self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/THIRD_PARTY_NOTICES.md": manifest}), {})
+
     def test_dependencies_only_skips_the_release_audits_and_named_repos(self):
         approved = {"dependencies": [{"name": "playwright", "version": "1.65.2", "kind": "pypi", "type": "test", "repos": ["*"], "use": "u", "source": "s",
                                       "license": "MIT", "owner": "o", "reason": "r", "approved": "2026-12-11", "review": "2099-12-11"}]}

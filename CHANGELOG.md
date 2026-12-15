@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- `sweep-apps.py` lists a `THIRD_PARTY_NOTICES.md` that names a shell version, such as "App Shell 1.12.2". Why: the version changes at every install, so five apps and marin-os named one that was many releases out of date. Say the version is in `vendor/marinos/manifest.json`, as the app template does. Not part of `dist/`, so no app needs a release.
+
 ## 3.11.0 - 2026-12-14
 - The Updates section reads `updates/<repo>.json` from the data address, not the GitHub API. marin-data saves each public `marin-` repository's merged pull requests there every day. Why: each visitor's browser asked GitHub directly, which shared their address with GitHub and failed when GitHub limited the requests. A new update now shows within a day.
 - Installing this release: take `https://api.github.com` out of `connect-src` in every page and in `security.json` (change `csp.directives.connect-src`, then run `python3 scripts/sync-security-meta.py --write`), and out of `data.externalDataSources`. Browser tests that mocked `api.github.com` answer the data address instead (`updates/<repo>.json`, and `{"apps": {}}` for the score and Tech files), and serve the page as `app.localhost`, not `127.0.0.1`: on `127.0.0.1` or `localhost` the shell reads marin-data's local server, which the app's policy blocks. Chromium sends any `*.localhost` name to this machine and treats it as secure, so features like `crypto.subtle` still work. The app template's `tests/browser_smoke.py` shows how. The updates file's shape is `{"repo", "generatedAt", "updates": [{"number", "title", "body", "mergedAt", "url"}]}`. `sweep-apps.py` lists each app whose pages, `security.json`, docs or browser tests still name `api.github.com`.

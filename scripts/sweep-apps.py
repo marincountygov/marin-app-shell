@@ -15,7 +15,8 @@ checked against it (`build-home.py --check`), and its `scripts/check.sh` must ru
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
 pinned `playwright==` version, with no setup-python `cache: pip`; a page or security.json whose content policy still names MarinOS's old
 `marin-os/data/` files, not the data address (https://marincountygov.github.io/marin-data/data/), is listed, and so is a page,
-security.json, doc or browser test that still names `api.github.com` (Updates read the data address now); one that still runs `playwright install --with-deps` is listed. A repo
+security.json, doc or browser test that still names `api.github.com` (Updates read the data address now), and so is a
+THIRD_PARTY_NOTICES.md that names a shell version (it goes stale; the manifest records it); one that still runs `playwright install --with-deps` is listed. A repo
 with an Updates page must have `.github/workflows/pr-text.yml` running `audit-pr-text.py`, and a pull request template that
 is the `## Updates` list alone. Every repo, also one without a marin.yml, gets `audit-dependencies.py` with the approved list in
 marin-digital-standards, and must run the shared checks (`.github/workflows/shared-checks.yml`). The output is the whole to-do list for a
@@ -171,6 +172,16 @@ def github_api_problems(repo: Path) -> list[str]:
     return [f"{len(old)} file(s) still name https://{GITHUB_API} ({shown}); Updates read updates/<repo>.json at {DATA_ADDRESS}, so take it out of the content policy and mock that file in tests"]
 
 
+SHELL_VERSION_NOTICE = re.compile(r"App Shell \d+\.\d+(?:\.\d+)?")
+
+
+def notices_problems(repo: Path) -> list[str]:
+    """A THIRD_PARTY_NOTICES.md that names a shell version goes stale at the next install. It points to vendor/marinos/manifest.json instead."""
+    notices = repo / "THIRD_PARTY_NOTICES.md"
+    found = SHELL_VERSION_NOTICE.search(notices.read_text(encoding="utf-8", errors="replace")) if notices.is_file() else None
+    return [f"THIRD_PARTY_NOTICES.md names \"{found.group(0)}\"; say the version is in vendor/marinos/manifest.json, as the app template does"] if found else []
+
+
 def dependency_problems(repo: Path, approved: Path) -> list[str]:
     """Outside code that is not on the approved list, and a repo that does not run the shared checks."""
     result = subprocess.run([sys.executable, str(ROOT / "scripts/audit-dependencies.py"), str(repo), "--list", str(approved)], capture_output=True, text=True)
@@ -246,6 +257,7 @@ def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool 
         problems += workflow_problems(repo)
         problems += data_address_problems(repo)
         problems += github_api_problems(repo)
+        problems += notices_problems(repo)
         if problems:
             found[repo.name] = found.get(repo.name, []) + problems
     return found
