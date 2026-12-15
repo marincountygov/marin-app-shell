@@ -5718,7 +5718,7 @@
   //   data-top          bar. Most bars drawn (default 10).
   //   data-hidden-path  optional. As for key numbers.
   // Amounts the page already holds (a budget): data-inline names a <script type="application/json"> in the
-  // page, { labels: [...], series: [{ name, values: [...] }], format: "currency" | "number", summary: "..." },
+  // page, { labels: [...], series: [{ name, values: [...] }], format: "currency" | "number" },
   // instead of data-src. Then data-kind is "columns" (vertical), "bars" (horizontal) or "pie" (the first series as shares of a whole), data-stacked stacks
   // the series, and nothing is fetched except Chart.js. With marincharts.js, "pie" and data-stacked are not drawn yet.
   //   data-axis         optional. The first column's name in the chart's table, CSV and JSON.

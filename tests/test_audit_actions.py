@@ -82,7 +82,7 @@ class AuditActionsTests(unittest.TestCase):
         self.assertEqual(self.audit(js=js), [])
 
     def test_a_list_that_leaves_out_standard_formats_is_listed(self):
-        found = self.audit(PAGE.format('<marin-actions></marin-actions><marin-actions context="chart" copy="image text" download="png"></marin-actions>'))
+        found = self.audit(PAGE.format('<marin-actions></marin-actions><marin-actions context="chart" expand="main" copy="image text" download="png"></marin-actions>'))
         self.assertEqual(len(found), 2)
         self.assertIn("copy leaves out markdown, json", found[0])
         self.assertIn("download leaves out csv, json", found[1])
@@ -96,6 +96,21 @@ class AuditActionsTests(unittest.TestCase):
                            '\n<marin-actions context="section" copy="text"></marin-actions> <!-- audit-actions: allow -->\n')
         self.assertEqual(self.audit(html), [])
         self.assertEqual(self.audit(js="marinActions(card, { context: 'section', copy: ['text'] }); // audit-actions: allow\n"), [])
+
+    def test_a_chart_without_the_full_set_of_buttons_is_listed(self):
+        found = self.audit(PAGE.format('<h1>Roads</h1><marin-actions context="page"></marin-actions>'
+                                       '<div id="c"><marin-actions context="chart" for="#c" actions="copy download" expand="#c"></marin-actions></div>'
+                                       '<div id="d"><marin-actions context="chart" for="#d"></marin-actions></div>'),
+                           "window.marinActions(card, { context: 'chart', for: card, actions: ['copy', 'download'] });\n")
+        chart = [p for p in found if "chart's buttons" in p]
+        self.assertEqual(len(chart), 3, found)
+        self.assertTrue(all("expand" in p for p in chart), chart)
+
+    def test_a_chart_with_the_full_set_of_buttons_passes(self):
+        found = self.audit(PAGE.format('<h1>Roads</h1><marin-actions context="page"></marin-actions>'
+                                       '<div id="c"><marin-actions context="chart" for="#c" expand="#c"></marin-actions></div>'),
+                           "window.marinActions(card, { context: 'chart', for: card, expand: card });\n")
+        self.assertEqual(found, [])
 
     def test_hand_built_sort_is_listed(self):
         html = PAGE.format('<marin-actions></marin-actions><div class="action-group" role="group" aria-label="Sort by date">'
