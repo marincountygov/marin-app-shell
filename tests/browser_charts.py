@@ -115,6 +115,8 @@ def run(page, scheme, seen, violations):
     load(page)
     require(seen.count("/vendor/marinos/marincharts.js") == 1, f"marincharts.js loads once: {seen}")
     require(not any("chart.min" in path for path in seen), "No chart library is fetched")
+    inside = page.eval_on_selector("#types-group", "g => g.parentElement.matches('#types-block .app-card') && g.previousElementSibling.tagName")
+    require(inside == "H3", f"The chart's buttons are in its card, under the heading: {inside}")
     # Values match the data: the table holds every label and value, missing values say so.
     require(table(page, "#types-block") == [
         ["Type", "FY 2025-26", "FY 2026-27"],

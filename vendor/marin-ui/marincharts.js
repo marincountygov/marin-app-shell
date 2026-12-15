@@ -281,14 +281,18 @@
       }
     }
     const below = bottom + 4 + (named ? named * lineH + 6 : 0);
+    let edge = -Infinity; // the right end of the last label drawn; a label that would touch it is left out
     data.labels.forEach((label, i) => {
       if (i % k) return;
       const lines = line ? [label] : wrap(label, Math.max(room, k * slotW - 4), measure);
-      labelLines = Math.max(labelLines, lines.length);
       let x = xOf(i);
       let anchor = "middle";
       const w = Math.max(...lines.map((one) => measure(one)));
-      if (x - w / 2 < 0) { x = 0; anchor = "start"; } else if (x + w / 2 > width) { x = width; anchor = "end"; }
+      let left = x - w / 2;
+      if (left < 0) { x = 0; anchor = "start"; left = 0; } else if (x + w / 2 > width) { x = width; anchor = "end"; left = width - w; }
+      if (left < edge + fs * 0.5) return;
+      edge = left + w;
+      labelLines = Math.max(labelLines, lines.length);
       lines.forEach((one, l) => text(x, below + l * lineH + base, one, anchor, "muted"));
     });
 

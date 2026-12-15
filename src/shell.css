@@ -568,6 +568,30 @@ marin-actions:is([context="chart"], [context="image"]) {
   justify-content: flex-end;
 }
 
+/* Right after a card's heading, they share the heading's row, and go under it when the row has no room (320 px, 200%
+   text). Everything else in the card keeps a row of its own. */
+.app-card:has(> :is(h2, h3) + marin-actions:is([context="chart"], [context="image"])) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 1rem;
+}
+
+.app-card:has(> :is(h2, h3) + marin-actions:is([context="chart"], [context="image"])) > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.app-card > :is(h2, h3):has(+ marin-actions:is([context="chart"], [context="image"])) {
+  flex: 1 1 12rem;
+}
+
+.app-card > :is(h2, h3) + marin-actions:is([context="chart"], [context="image"]) {
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin-left: auto;
+}
+
 marin-actions .menu-toggle .menu-toggle__caret {
   margin-left: 0.125rem;
 }

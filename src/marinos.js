@@ -5503,6 +5503,11 @@
     canvas.hidden = true;
     card.append(heading, status, canvas);
     box.replaceChildren(card);
+    // The chart's own buttons (<marin-actions context="chart"> beside the box in its .chart-block) go in the card,
+    // under its heading, as on a card the app draws itself.
+    const block = box.parentElement;
+    const buttons = block?.querySelector(":scope > marin-actions[context=chart]");
+    if (buttons && block.querySelectorAll("[data-chart]").length === 1) heading.after(buttons);
     const plotBox = document.createElement("div");
     if (native) canvas.replaceWith(plotBox);
     // marincharts.js draws the chart; it says itself when there is nothing to draw.
