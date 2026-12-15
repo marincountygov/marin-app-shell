@@ -816,6 +816,8 @@ A chart that still names `data-chart-lib` is drawn with the page's own copy of C
 
 `format` is `currency` (axis and bar values in $K, $M and $B, the readout and the table in whole dollars, a minus sign for decreases) or `number`. `unit` is the optional axis label. There is no `summary` option: the sentence under the title is made from the numbers (below). A missing value is `null`, never zero: a line has a gap and the table says "No data".
 
+A `[data-chart]` box is empty until the shell runs, then its card's chart area is an empty `div` until `marincharts.js` loads. Hold both in the app's CSS, by kind: `[data-chart]:empty` at about the whole card's height, and `[data-chart] > .app-card > div:empty` at about the chart's (Marin Pulse, on a phone: 19rem for a line, 18rem for a few budget bars, 28rem for ten bars, 24rem for columns, and more on a wide screen).
+
 ### In JavaScript: `marinChart`
 
 For a chart that changes with filters. The app draws the card and its heading; the chart goes in the element. Calling it again with new data redraws the same chart.

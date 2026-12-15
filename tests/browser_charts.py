@@ -243,6 +243,18 @@ def run(page, scheme, seen, violations):
 
     axe(page, f"charts, {scheme}")
 
+    # Wider letter and word spacing (WCAG 1.4.12): the charts are drawn again and every word stays inside its chart.
+    before = page.eval_on_selector("#ranked-block svg text", "t => t.getBoundingClientRect().width")
+    page.evaluate("Object.assign(document.documentElement.style, { letterSpacing: '0.12em', wordSpacing: '0.16em', lineHeight: '1.5' })")
+    page.wait_for_function(f"() => document.querySelector('#ranked-block svg text').getBoundingClientRect().width !== {before}")
+    page.wait_for_timeout(200)
+    outside = page.evaluate("""() => [...document.querySelectorAll('.marin-chart svg text')].filter((t) => {
+      const r = t.getBoundingClientRect(), c = t.closest('.marin-chart').getBoundingClientRect();
+      return r.width && (r.left < c.left - 1 || r.right > c.right + 1);
+    }).map((t) => t.textContent)""")
+    require(not outside, f"With wider text spacing, every word stays inside its chart: {outside}")
+    page.evaluate("Object.assign(document.documentElement.style, { letterSpacing: '', wordSpacing: '', lineHeight: '' })")
+
     # 320 px wide with 200% text: nothing scrolls sideways, every chart fits, and it was drawn again for the new size.
     before = page.eval_on_selector("#ranked-block svg", "s => s.getAttribute('width')")
     page.set_viewport_size({"width": 320, "height": 800})
