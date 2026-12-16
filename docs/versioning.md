@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.14.0 reads every MarinOS address from the catalog: `CATALOG_URL` is the one written address, `dist/sites.json` is the built-in copy, install writes `security.json`'s MarinOS addresses from it, and `audit-hosts.py` lists hand-written ones. `marinSearchRemember` returns the address to open, which an app that calls it itself should use. Nothing else changes for an app.
+
 Version 3.13.0 removes Chart.js support: every `[data-chart]` is drawn by `marincharts.js`, and `audit-charts.py` fails when an app carries a chart library. Each app adds `audit-charts.py` to its `scripts/check.sh`. It takes Marin UI 2.5.1.
 
 Version 3.12.0 adds the shared charts: `marincharts.js` ships beside `marinos.js` and draws `[data-chart]` and `marinChart` as SVG, with a result sentence made from the numbers, a Data table and a readout, and takes Marin UI 2.5.0. An app changes nothing; each app moves its own Chart.js charts in its own pull request. A chart's buttons sit in its card, beside its heading.
@@ -139,6 +141,8 @@ preserved. Missing or duplicate `platform.shell` keys and unsupported YAML
 structures are rejected rather than rewritten.
 
 The installer does not stage, commit, or push application changes; delete unrelated
-fonts/icons; or rewrite app code, CSS, security policies, or other manifest fields.
+fonts/icons; or rewrite app code, CSS, or other manifest fields. It does write the
+MarinOS addresses in `security.json` from the catalog (`docs/integration.md`, "MarinOS
+addresses"), then runs the app's `scripts/sync-security-meta.py --write`.
 Font and icon companions are part of the release contract, so copying only `dist/`
 is not a sufficient installation procedure.

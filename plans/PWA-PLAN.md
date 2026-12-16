@@ -1,0 +1,92 @@
+# Plan: every MarinOS app can be added to a home screen
+
+Status: Not approved (2026-12-15). Build nothing until the owner approves. Requires [BASE-URL-PLAN.md](BASE-URL-PLAN.md) built first (decided 2026-12-16), so the shell changes for both do not overlap and apps have lasting addresses before staff install them. Replaces `marin-emergency/plans/PWA-PLAN.md`, which was on hold since 2026-12-07.
+
+## Problem
+
+MarinOS apps suit home-screen install (a progressive web app, or PWA), but none has a shared way to install, work offline, keep saved files or take updates. Only Marin Emergency has offline use, in its own `sw.js`. Building this in each repo would copy code and make each app behave differently.
+
+## Goal
+
+The App Shell gives every app install, offline use and updates. Each app turns it on and picks its offline mode in `marin.yml`. Apps stay on GitHub Pages, stay plain JavaScript, and get it through a normal shell update. New apps get it from the template.
+
+## Limits
+
+- No new hosting, backend, framework or build system.
+- Keep MarinOS accessibility (WCAG 2.2 AA), security, privacy and brand rules.
+- Offline use never gets in the way of live data, outside APIs, analytics or unsaved work.
+- No app store. The link keeps working in any browser.
+
+## Decisions
+
+- **Settings live in `marin.yml`:**
+
+  ```yaml
+  pwa:
+    install: true        # default true
+    offline: shell       # none | shell | full
+    short_name: Meter    # optional; defaults to project.name, cut to fit under an icon
+  ```
+
+- **Three offline modes:**
+  - `none`: can be installed, needs a connection. No saved files.
+  - `shell`: the page frame, styles and scripts open offline; a clear notice says what needs a connection.
+  - `full`: the app's own files and its own data open offline. Network first, saved copy when the network fails or is slow (the Emergency rule).
+- **Any domain:** apps may share a domain or each have their own (see [BASE-URL-PLAN.md](BASE-URL-PLAN.md)). Each app's scope is its own folder (`/marin-meeting-meter/`), and every cache name starts with the repo name, so apps on a shared domain never read or delete each other's caches. No app claims a domain's root.
+- **Never saved:** requests to other sites, anything that is not a GET, responses marked `no-store` or private, responses with cookies or sign-in, chat or AI replies, analytics.
+- **Updates:** the cache version is the shell version plus a hash of the app's file list. A new version waits, then a shell message offers "Update now". It never reloads a page with unsaved work. Old caches with the app's own prefix are removed.
+- **Messages:** offline, back-online and update messages use the shell's status area (`role="status"`), so screen readers announce them. Keyboard reachable, 24px targets, light and dark.
+- **Deploy:** apps publish from their branch, with no deploy workflow. `install.py` writes `manifest.webmanifest`, `sw.js` and icons into the repo, so they ship with the next merge. `check.yml` runs the new audit, so nothing goes out of step.
+- **Icons:** made from each app's catalog icon (`catalog-entry.json`) in the brand colors: 192, 512, maskable 512 and a 180 Apple touch icon.
+- **Security settings:** the page's `default-src 'self'` already allows the manifest and worker. The audit checks that no app blocks them.
+
+## Proposed offline mode per app
+
+Picked with each app owner in step 4. Budget waits while it is on hold.
+
+- `full`: Emergency, Meeting Meter, Anonymizer, CSV, QR, Zipper, Magic
+- `shell`: Brand, Census, Docs, Jobs, Learn, Links, Mentions, OS, Pulse, Software
+- `none`: Chat (live answers only)
+
+## Steps
+
+### 1. Shell: install, offline and updates (marin-app-shell)
+
+- Add the `pwa:` block to the `marin.yml` reader (`scripts/marin_manifest.py`) with defaults and checks.
+- Teach `install.py` to write `manifest.webmanifest`, `sw.js` and icons for the app, built from one shared worker in `src/sw.js`. Start from `marin-emergency/sw.js`; it already covers prefixes, timeouts and the file list.
+- Build the file list from what the app's pages load, so it cannot fall behind.
+- Add registration, the update offer and online/offline messages to `marinos.js`, with styles in `shell.css`.
+- Add `audit-pwa.py` (manifest, icons, scope, cache prefix, never-saved rules, security settings) and add it to `sweep-apps.py`.
+- Move Emergency's `tests/browser_offline.py` into a shared browser test: install, offline per mode, update, and old caches removed.
+- Document it in `docs/integration.md` and `docs/components.md`. Release as a minor shell version.
+- **Check:** `bash scripts/check.sh`, the browser test, axe-core (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) on each message in light and dark.
+
+### 2. Reference app: Meeting Meter (marin-meeting-meter)
+
+- Update the shell, set `offline: full`, keep live County data network-only.
+- Try install and airplane mode on a County iPhone, iPad and Android device. If County device settings block install, stop and report.
+- **Check:** shared browser test, `check.sh --browser`, then by hand on devices.
+
+### 3. Emergency moves to the shared worker (marin-emergency)
+
+- Set `offline: full`, keep vendor data network-first and the password screen asked again after the app is fully closed.
+- Remove its own `sw.js` and offline test once the shared ones cover them.
+- Add to `SPEC.md` and get owner approval: REQ-033 (P2) install on a phone or tablet; AC-038 icon and name appear and it opens in its own window; AC-039 opened once while connected, then the password screen and vendor list work offline; AC-040 every page has a way back without browser buttons.
+- Commit the removal of the old `marin-emergency/plans/PWA-PLAN.md` (already deleted on disk).
+- **Check:** shared browser test, then airplane mode from the icon on a real device.
+
+### 4. Every other app (one session, one PR per repo)
+
+- Update the shell and set `pwa:` in each app listed above, except Budget.
+- Check each page has a way back in its own window, and that call, email and outside links still work.
+- Add a line to each app's `CHANGELOG.md`, `README.md` and `security.json`.
+- **Check:** `sweep-apps.py` first, then the shared browser test per app, one browser check at a time.
+
+### 5. New projects and shared guidance
+
+- `marin-app-template`: ship with `pwa: { install: true, offline: none }` and the generated files.
+- `marin-skills/marin-new-project` and `marin-app-builder`: pick the offline mode during the spec stage.
+- `marin-digital-standards`: add the install and offline rules.
+- `marin-ui/docs/components.md`: replace "Offline use" (which says to copy Emergency's files) with a pointer to the shell.
+- Add Budget's step to `marin-budget/plans/BUDGET-OFF-HOLD-PLAN.md`.
+- Grep every repo for leftover per-app worker code; delete this plan once clean.

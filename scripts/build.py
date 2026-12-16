@@ -71,6 +71,9 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
            + (root / "src/brand-compat.css").read_text() + "\n"
            + expand((root / "src/shell.css").read_text()))
     js = expand((root / "src/marinos.js").read_text())
+    sites = (root / "src/sites.json").read_bytes()  # every MarinOS site's address, from the catalog (scripts/sync-sites.py)
+    require(js.count("__MARINOS_SITES__") == 1, "Expected one MarinOS sites slot")
+    js = js.replace("__MARINOS_SITES__", json.dumps(json.loads(sites), ensure_ascii=True, separators=(",", ":")))
     require(js.count("__LUCIDE_ICONS__") == 1, "Expected one generated Lucide input slot")
     js = js.replace("__LUCIDE_ICONS__", json.dumps(icon_map, ensure_ascii=True, sort_keys=True))
     require(js.count("/* __MARIN_REPORTS_CORE__ */") == 1, "Expected one report core slot")
@@ -107,6 +110,8 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["audit-descriptions.py"] = (root / "scripts/audit-descriptions.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["card.schema.json"] = (root / "vendor/marin-ui/card.schema.json").read_bytes()  # what a card may hold
     files["audit-pr-text.py"] = (root / "scripts/audit-pr-text.py").read_bytes()  # an app's pr-text.yml workflow runs this from vendor/marinos/ on every pull request, with --fail
+    files["sites.json"] = sites  # the catalog's addresses as built in; install.py writes an app's security settings from it, audit-hosts.py reads it from beside itself
+    files["audit-hosts.py"] = (root / "scripts/audit-hosts.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["audit-search.py"] = (root / "scripts/audit-search.py").read_bytes()  # an app with a search runs this from vendor/marinos/ in its own check, with --fail
     files["search-sources.schema.json"] = (root / "vendor/marin-ui/search-sources.schema.json").read_bytes()  # what an app's search-sources.json must follow; the audit reads it from beside itself
     for name in ICON_NAMES:

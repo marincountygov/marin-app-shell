@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://example.test"
+OTHER = "https://other.test"  # another domain: the words travel after # (App Shell 3.14.0)
 PAGE = f"{ORIGIN}/app/page.html"
 TEXT = ("The County has a long list of rules. " * 4 + "An employee who is on probation may be released during the probationary period. "
         + "The rest of the text goes on for a while so the line is cut on both sides of the match. " * 3)
@@ -32,7 +33,8 @@ def require(condition, message):
 
 
 def serve(route):
-    path = route.request.url[len(ORIGIN):].split("?")[0]
+    url = route.request.url
+    path = url[len(OTHER if url.startswith(OTHER) else ORIGIN):].split("?")[0].split("#")[0]
     if path == "/app/page.html":
         route.fulfill(status=200, content_type="text/html", body=HTML)
         return
@@ -95,6 +97,26 @@ def run(page):
     page.wait_for_timeout(200)
     require(marks(page) == [], "Words more than two minutes old are not used")
 
+    # A result on another domain, which cannot read this one's storage: the words go after #, and are taken out on arrival.
+    page.goto(PAGE)
+    page.wait_for_function("typeof window.marinSearchRemember === 'function'")
+    same = page.evaluate("marinSearchRemember('/app/page.html#two', ['probation'])")
+    require(same == f"{ORIGIN}/app/page.html#two", f"A page on this domain opens at its own address: {same}")
+    other = page.evaluate(f"marinSearchRemember('{OTHER}/app/page.html#two', ['probation', 'employee'])")
+    require(other == f"{OTHER}/app/page.html#two&marin-search=probation%20employee", f"The words after # for another domain: {other}")
+    page.goto(other)
+    page.wait_for_function("document.querySelectorAll('mark.search-hit').length > 0")
+    got = marks(page)
+    require(sorted(set(m.lower() for m in got)) == ["employee", "employees", "probation", "probationary"], f"Marked from the address: {got}")
+    require(page.evaluate("location.hash") == "#two", f"The words leave the address and the section stays: {page.evaluate('location.href')}")
+    page.goto("about:blank")  # a new load, not a move to another # on the same page
+    page.goto(f"{OTHER}/app/page.html#marin-search=probation")
+    page.wait_for_function("document.querySelectorAll('mark.search-hit').length > 0")
+    require(page.evaluate("location.href") == f"{OTHER}/app/page.html", f"No section: the address ends at the page: {page.evaluate('location.href')}")
+    page.reload()
+    page.wait_for_timeout(200)
+    require(marks(page) == [], "Words from the address are read once: a reload shows none")
+
 
 def main():
     problems = []
@@ -104,6 +126,7 @@ def main():
         page = context.new_page()
         page.on("pageerror", lambda e: problems.append(str(e)))
         context.route(f"{ORIGIN}/**", serve)
+        context.route(f"{OTHER}/**", serve)
         try:
             run(page)
         finally:

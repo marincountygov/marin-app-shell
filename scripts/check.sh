@@ -53,6 +53,10 @@ fi
 printf 'Running release and installer regression tests...\n'
 python3 "$ROOT_DIR/tests/test_release.py"
 python3 "$ROOT_DIR/tests/test_audit_buttons.py"
+python3 "$ROOT_DIR/tests/test_audit_hosts.py"
+printf 'Checking the MarinOS addresses against the catalog...\n'
+python3 "$ROOT_DIR/scripts/sync-sites.py" --check
+python3 "$ROOT_DIR/scripts/audit-hosts.py" "$ROOT_DIR" --fail
 python3 "$ROOT_DIR/tests/test_audit_shared_helpers.py"
 python3 "$ROOT_DIR/tests/test_audit_filter_column.py"
 python3 "$ROOT_DIR/tests/test_audit_steps.py"
@@ -93,6 +97,7 @@ if [[ "$BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_filter_column.py"
   python3 "$ROOT_DIR/tests/browser_shared_helpers.py"
   python3 "$ROOT_DIR/tests/browser_search_text.py"
+  python3 "$ROOT_DIR/tests/browser_sites.py"
   python3 "$ROOT_DIR/tests/browser_search.py"
   python3 "$ROOT_DIR/tests/browser_button_patterns.py"
   python3 "$ROOT_DIR/tests/browser_steps.py"
