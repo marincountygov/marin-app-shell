@@ -802,7 +802,7 @@ A `[data-key-numbers]` element shows a few numbers as the apps' stat cards (`.mm
 | `data-hide-empty` | Hide a chart drawn from records when there is nothing to draw, instead of saying so. Use it for a teaser chart above a list that already says it is empty. |
 | `data-inline` | Instead of `data-src`: the id of a `<script type="application/json">` in the page that holds the amounts (below). Nothing is fetched but `marincharts.js`. |
 | `data-kind="columns"` or `"bars"` | With `data-inline`: vertical columns, or horizontal bars. Both start at zero. |
-| `data-kind="pie"`, `data-stacked` | Not drawn yet: the chart shows its empty words and a warning. They come with Marin Budget's move (step 6 of `marin-ui/plans/NATIVE-CHARTS-PLAN.md`). |
+| `data-kind="pie"`, `data-stacked` | Not drawn yet: the chart shows its empty words and a warning. They come with Marin Budget's move. |
 
 **Amounts the page already holds** (a budget) are drawn from a block in the page, so the chart and the table beside it come from the same figures:
 
