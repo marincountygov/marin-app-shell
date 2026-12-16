@@ -6,7 +6,7 @@
     python3 scripts/sweep-apps.py --dependencies-only --skip marin-budget --fail   # the weekly outside-code sweep (marin-os)
 
 A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Marin OS). For each it runs this checkout's
-`audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py`, `audit-descriptions.py` and `audit-charts.py` (not the copy the app has installed, which may be older), and checks that the
+`audit-footer.py`, `audit-header.py`, `audit-links.py`, `audit-actions.py`, `audit-descriptions.py`, `audit-charts.py` and `audit-hosts.py` (not the copy the app has installed, which may be older), and checks that the
 repo's own `scripts/check.sh` runs them, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
 `audit-cards.py`, `audit-search.py`, `audit-results.py` and `audit-steps.py`; one whose own pages use the steps layout (`nav[data-steps]`) must run
@@ -14,7 +14,7 @@ checked against it (`build-home.py --check`), and its `scripts/check.sh` must ru
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
 pinned `playwright==` version, with no setup-python `cache: pip`; a page or security.json whose content policy still names MarinOS's old
-`marin-os/data/` files, not the data address (https://marincountygov.github.io/marin-data/data/), is listed, and so is a page,
+`marin-os/data/` files, not the data address (`data/` under the catalog's marin-data entry), is listed, and so is a page,
 security.json, doc or browser test that still names `api.github.com` (Updates read the data address now), and so is a
 THIRD_PARTY_NOTICES.md that names a shell version (it goes stale; the manifest records it); one that still runs `playwright install --with-deps` is listed. A repo
 with an Updates page must have `.github/workflows/pr-text.yml` running `audit-pr-text.py`, and a pull request template that
@@ -27,13 +27,14 @@ marin-os runs it every week on a fresh copy of every repo, so anything that got 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDITS = ("audit-footer.py", "audit-header.py", "audit-links.py", "audit-actions.py", "audit-descriptions.py", "audit-charts.py")
+AUDITS = ("audit-footer.py", "audit-header.py", "audit-links.py", "audit-actions.py", "audit-descriptions.py", "audit-charts.py", "audit-hosts.py")
 APPROVED_LIST = ROOT.parent / "marin-digital-standards/security/approved-dependencies.json"
 # These two run the audit from their own check.yml: one holds the audit, the other the list.
 OWN_DEPENDENCY_CHECK = {"marin-app-shell", "marin-digital-standards"}
@@ -141,7 +142,8 @@ def workflow_problems(repo: Path) -> list[str]:
 
 
 OLD_DATA = "marincountygov.github.io/marin-os/data/"
-DATA_ADDRESS = "https://marincountygov.github.io/marin-data/data/"
+DATA_ADDRESS = next(site["url"] for site in json.loads((ROOT / "src/sites.json").read_text(encoding="utf-8"))
+                    if site["id"] == "marin-data") + "data/"
 
 
 def data_address_problems(repo: Path) -> list[str]:

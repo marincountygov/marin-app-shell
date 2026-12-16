@@ -5,10 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Use shared page parts in MarinOS apps">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://marincountygov.github.io; object-src 'none'; base-uri 'self'; form-action 'self'"
-    >
+    <!-- audit-hosts: allow (the demo page reads every MarinOS site, as security.json lists) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://marincountygov.github.io; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>Marin App Shell | Marin County</title>
     <link rel="icon" href="demo/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="dist/marinos.css">
@@ -106,8 +104,8 @@
               <marin-actions context="results" for="#demo-cards" file-name="demo-apps" actions="copy share bookmark"></marin-actions>
             </div>
             <ul id="demo-cards" class="search-results-list">
-              <li class="app-card" data-card="marin-docs" data-sort-name="Marin Docs" data-sort-date="2026-11-24"><div class="app-card__body"><div class="app-card__head"><h5 class="app-card__title"><a href="https://marincountygov.github.io/marin-docs/">Marin Docs</a></h5></div><p class="app-card__text">Marin County operational information</p><marin-actions context="card" actions="copy share" item="Marin Docs" url="https://marincountygov.github.io/marin-docs/"></marin-actions></div></li>
-              <li class="app-card" data-card="marin-pulse" data-sort-name="Marin Pulse" data-sort-date="2026-12-02"><div class="app-card__body"><div class="app-card__head"><h5 class="app-card__title"><a href="https://marincountygov.github.io/marin-pulse/">Marin Pulse</a></h5></div><p class="app-card__text">Marin County at a glance</p><marin-actions context="card" actions="copy share" item="Marin Pulse" url="https://marincountygov.github.io/marin-pulse/"></marin-actions></div></li>
+              <li class="app-card" data-card="marin-docs" data-sort-name="Marin Docs" data-sort-date="2026-11-24"><div class="app-card__body"><div class="app-card__head"><h5 class="app-card__title"><a href="https://marincountygov.github.io/marin-docs/">Marin Docs</a></h5></div><p class="app-card__text">Marin County operational information</p><marin-actions context="card" actions="copy share" item="Marin Docs" url="https://marincountygov.github.io/marin-docs/"></marin-actions></div></li> <!-- audit-hosts: allow (example cards) -->
+              <li class="app-card" data-card="marin-pulse" data-sort-name="Marin Pulse" data-sort-date="2026-12-02"><div class="app-card__body"><div class="app-card__head"><h5 class="app-card__title"><a href="https://marincountygov.github.io/marin-pulse/">Marin Pulse</a></h5></div><p class="app-card__text">Marin County at a glance</p><marin-actions context="card" actions="copy share" item="Marin Pulse" url="https://marincountygov.github.io/marin-pulse/"></marin-actions></div></li> <!-- audit-hosts: allow (example cards) -->
             </ul>
           </div>
           <div class="table-block" id="demo-table-block">
@@ -132,7 +130,7 @@
           <p>Run <code>scripts/install.sh</code> to install <code>vendor/marinos/</code> and synchronize the required local fonts. Do not edit vendored files inside an app.</p>
           <dl class="details">
             <dt>Shell release</dt>
-            <dd><code>3.13.0</code></dd>
+            <dd><code>3.14.0</code></dd>
             <dt>Marin UI baseline</dt>
             <dd><code>2.5.1</code></dd>
             <dt>Runtime</dt>

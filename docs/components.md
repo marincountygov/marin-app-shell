@@ -676,7 +676,7 @@ To add a search to an app:
 3. Add `search.html`: the home page's head, header and footer, with `title-heading="false"` on the header (so "Search" is the one h1) and `app-url="./"` on the footer (so About and the other links open the home page), the tab title "Search | Marin Pulse", and in `main.container.app-main` only `<h1 class="page-title">Search</h1><marin-search mode="page" label="Search Marin Pulse"></marin-search>`.
 4. Add `python3 vendor/marinos/audit-search.py . --fail` to `scripts/check.sh`. It lists search code of the app's own, a missing results page and a `search-sources.json` that breaks the schema.
 
-Pressing a result keeps the typed words in `sessionStorage` for the page it opens (nothing is added to the address). That page marks each word that starts with one inside `[data-search-highlight]` (else `#start`, else `#main`), skips navigation, asides, actions and the pager, scrolls to the first mark (or stays at the section the address names), and lets Escape clear the marks. The words are read once and for two minutes.
+Pressing a result keeps the typed words in `sessionStorage` for the page it opens when it is on the same domain (nothing is added to the address). A result on another domain carries them after `#` (`#marin-search=…`), which the shell takes out of the address as soon as that page loads. That page marks each word that starts with one inside `[data-search-highlight]` (else `#start`, else `#main`), skips navigation, asides, actions and the pager, scrolls to the first mark (or stays at the section the address names), and lets Escape clear the marks. The words are read once and for two minutes.
 
 ## Auditing shared helpers
 

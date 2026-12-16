@@ -10,11 +10,13 @@ import os
 import shutil
 import signal
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlsplit
 from assets import (ROOT, FONT_PATHS, ICON_NAMES, AssetError, require, require_plain_path,
                     resolve_fonts, verify_file)
 from build import verify_distribution
@@ -284,6 +286,60 @@ def check_installed(app: Path, root: Path = ROOT) -> str | None:
     return f"the installed shell is {declared} and the shell checkout has {current}; install it when you are ready: bash {root / 'scripts/install.sh'} {app}"
 
 
+OLD_HOST = "marincountygov.github.io"  # audit-hosts: allow (the first MarinOS host: its addresses are moved to the catalog's)
+
+
+def security_with_sites(text: str, sites: list[dict]) -> str:
+    """An app's security.json with every MarinOS address taken from the catalog (the shell's sites.json).
+
+    In the content policy and the list of outside data, an address in a site's folder (https://<host>/<catalog id>/<rest>)
+    becomes that site's catalog address plus <rest>, and a bare MarinOS domain becomes every domain the catalog uses.
+    Addresses outside MarinOS are left alone. The text is changed in place, so the file keeps its layout. A file that is not
+    JSON is left as it is, for the app's own security checks to report."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return text
+    if not isinstance(data, dict):
+        return text
+    urls = {site["id"]: site["url"] for site in sites}
+    origins = list(dict.fromkeys(f"https://{urlsplit(url).netloc}" for url in urls.values()))
+    hosts = {urlsplit(url).hostname for url in urls.values()} | {OLD_HOST}
+    lists = [v for v in (data.get("csp", {}).get("directives", {}) or {}).values() if isinstance(v, list)]
+    lists += [v for v in (data.get("transport", {}).get("directives", {}) or {}).values() if isinstance(v, list)]
+    lists.append((data.get("data") or {}).get("externalDataSources") or [])
+    changes: dict[str, list[str]] = {}
+    for value in {v for values in lists for v in values if isinstance(v, str)}:
+        parts = urlsplit(value)
+        if parts.scheme != "https" or parts.hostname not in hosts:
+            continue
+        first, _, rest = parts.path.lstrip("/").partition("/")
+        if first in urls:
+            new = [urls[first] + rest]
+        elif not parts.path.strip("/"):
+            new = origins
+        else:
+            continue
+        if new != [value]:
+            changes[value] = new
+    for old, new in changes.items():
+        text = text.replace(json.dumps(old), ", ".join(json.dumps(n) for n in new))
+    changed = json.loads(text)
+    def has_repeats(node) -> bool:
+        if isinstance(node, list):
+            items = [json.dumps(item, sort_keys=True) for item in node]
+            return len(items) != len(set(items)) or any(has_repeats(item) for item in node)
+        return isinstance(node, dict) and any(has_repeats(item) for item in node.values())
+    if has_repeats(changed):
+        # Two addresses became one: write the lists without repeats (the layout is json.dumps's).
+        def unique(node):
+            if isinstance(node, list):
+                return [unique(item) for item in {json.dumps(i, sort_keys=True): i for i in node}.values()]
+            return {k: unique(v) for k, v in node.items()} if isinstance(node, dict) else node
+        text = json.dumps(unique(changed), indent=2, ensure_ascii=False) + "\n"
+    return text
+
+
 def install(app: Path, source: str | Path | None = None, dry_run: bool = False,
             root: Path = ROOT) -> None:
     app = app_root(app, root)
@@ -303,6 +359,16 @@ def install(app: Path, source: str | Path | None = None, dry_run: bool = False,
         verify_file(path, meta, relative)
         sources[relative] = path
     require(set(manifest["fontAssets"]) == set(FONT_PATHS), "Unexpected font destinations")
+    # Every MarinOS address in the security settings comes from the catalog copy this release was built with.
+    security_state = None
+    security_path = app / "security.json"
+    if security_path.is_file():
+        security_state = read_file_state(security_path, app)
+        sites = json.loads((root / "dist/sites.json").read_bytes())
+        security = security_with_sites(security_state.data.decode("utf-8"), sites).encode("utf-8")
+        if security != security_state.data:
+            sources["security.json"] = GeneratedFile(security, security_state.mode)
+            print("security.json: MarinOS addresses updated from the catalog")
     # Metadata is committed last, but belongs to the SAME rollback transaction.
     sources["marin.yml"] = GeneratedFile(updated_yaml, current.mode)
     preflight_destinations(app, sources)
@@ -322,8 +388,15 @@ def install(app: Path, source: str | Path | None = None, dry_run: bool = False,
         state = read_file_state(stage / "marin.yml", stage)
         require(state.data == updated_yaml and state.mode == current.mode,
                 "Staged/installed marin.yml differs from the prepared scalar-only update")
-    replace_many(app, sources, validate=validate, expected_files={"marin.yml": current})
+    expected = {"marin.yml": current, **({"security.json": security_state} if "security.json" in sources else {})}
+    replace_many(app, sources, validate=validate, expected_files=expected)
     print(f"Installed Marin App Shell {version} in {app}")
+    sync = app / "scripts/sync-security-meta.py"
+    if "security.json" in sources and sync.is_file():
+        # The security tags on every page are written from security.json by the app's own script.
+        result = subprocess.run([sys.executable, str(sync), "--write"], cwd=app, capture_output=True, text=True)
+        require(result.returncode == 0, f"scripts/sync-security-meta.py --write failed after install: {result.stderr.strip()}")
+        print("Rewrote the security tags on every page from security.json.")
     print("Synchronized both font files, Open Sans license, and the shell Lucide icons/license.")
     print(f"Updated marin.yml platform.shell to {version}. Review, test, and commit the app.")
 

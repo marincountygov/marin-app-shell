@@ -22,7 +22,7 @@ def validate(root: Path = ROOT) -> None:
     for component in ("marin-os-banner", "marin-app-header", "marin-app-info", "marin-app-footer"):
         require(f'"{component}"' in js and f"<{component}" in index, f"Component/demo missing: {component}")
     require("marin-app-feedback" not in js and "marin-app-feedback" not in index, "The retired feedback tag has returned")
-    for placeholder in ("__SHELL_VERSION__", "__MARIN_UI_VERSION__", "__LUCIDE_ICONS__"):
+    for placeholder in ("__SHELL_VERSION__", "__MARIN_UI_VERSION__", "__LUCIDE_ICONS__", "__MARINOS_SITES__"):
         require(placeholder not in js + css, f"Unexpanded placeholder: {placeholder}")
     require(not (root / "src/marinos.css").exists(), "Whole-brand CSS fork has returned")
     faces = re.findall(r"@font-face\s*\{([^{}]+)\}", css)

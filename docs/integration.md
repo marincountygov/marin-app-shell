@@ -51,12 +51,23 @@ pinned local source. They remain outside `vendor/marinos/`, so URLs are stable a
 unrelated fonts are preserved. Missing or mismatched required assets block installation.
 Use the installer for each upgrade rather than copying only `dist/`.
 
+## MarinOS addresses
+
+Every MarinOS site (MarinOS itself, `marin-data`, each app) can live on any domain. Its address is written once, as the `url` of its entry in `marin-os/catalog.json`, and its catalog id is its repo name. A site MarinOS does not show has an entry with `"unlisted": true`.
+
+- The shell writes one address, `CATALOG_URL` in `src/marinos.js`. If MarinOS moves, change it and release the shell. `scripts/sync-sites.py --check` fails when it is not the catalog inside the `marin-os` entry.
+- `src/sites.json` is the catalog's ids, names and addresses, built into `marinos.js` and shipped as `dist/sites.json`. Write it with `python3 scripts/sync-sites.py` after the catalog changes, then `bash scripts/build.sh`. In the browser, the live catalog replaces it once the MarinOS menu loads it.
+- App code never writes another site's address. Read the data address from `window.marinDataUrl`; let the shell draw links to MarinOS.
+- Install writes every MarinOS address in `security.json` from `dist/sites.json`: an address in a site's folder (`https://<host>/<id>/<rest>`) becomes that site's catalog address plus `<rest>`, and a bare MarinOS domain becomes every domain in the catalog. Then it runs `scripts/sync-security-meta.py --write`.
+- `audit-hosts.py` lists hand-written addresses. The app's own address, data IDs (`<site>/id/...`) and the security settings are allowed.
+- Any host for `marin-os` must let other sites read `catalog.json` (`Access-Control-Allow-Origin: *`, as GitHub Pages sends), or apps on other domains cannot load it.
+
 ## Content Security Policy
 
 The shell itself is same-origin. Optional features can make these requests:
 
-- MarinOS catalog menu: `https://marincountygov.github.io/marin-os/catalog.json`
-- Accessibility section score and Tech section: files under the data address, `https://marincountygov.github.io/marin-data/data/` (`lighthouse/lighthouse.json`, `tech/tech.json` and the SBOMs in `tech/sbom/`). marin-data publishes them every week. The address is `DATA_URL` in `src/marinos.js`, and app code can read it as `window.marinDataUrl`.
+- MarinOS catalog menu: `catalog.json` in the `marin-os` entry's address (`CATALOG_URL`)
+- Accessibility section score and Tech section: files under the data address, `data/` in the `marin-data` entry's address (`lighthouse/lighthouse.json`, `tech/tech.json` and the SBOMs in `tech/sbom/`). marin-data publishes them every week. App code can read the address as `window.marinDataUrl`.
 - Updates section: `updates/<repo>.json` under the same data address. marin-data saves it every day from GitHub's list of merged pull requests, so a visitor's browser never calls GitHub, and a new update shows within a day.
 - Security section: the app's same-origin `security.json`
 
@@ -71,7 +82,7 @@ A meta-delivered CSP that enables all shell features needs an appropriate `conne
 
 An app that disables the catalog or Updates behavior can use a narrower policy.
 
-An app that lists the MarinOS URLs individually (as `marin-app-template` does) lists the catalog and the data address: `https://marincountygov.github.io/marin-os/catalog.json https://marincountygov.github.io/marin-data/data/`. The address ends with `/`, so it covers every file under it. If it is missing, the Accessibility, Tech and Updates sections show that they couldn't load. `sweep-apps.py` lists a page or `security.json` that still names the old `marin-os/data/` files, and a page, `security.json`, doc or browser test that still names `api.github.com`.
+An app that lists the MarinOS URLs individually (as `marin-app-template` does) lists the catalog and the data address; install writes both from the catalog. The data address ends with `/`, so it covers every file under it. If it is missing, the Accessibility, Tech and Updates sections show that they couldn't load. `sweep-apps.py` lists a page or `security.json` that still names the old `marin-os/data/` files, and a page, `security.json`, doc or browser test that still names `api.github.com`.
 
 When the page is served from `localhost`, the Accessibility and Tech sections read the data address from marin-data's own server, `http://localhost:8050/data/` (run `bash scripts/get-data.sh` in marin-data, then `python3 -m http.server 8050`). A CSP that follows the guidance above blocks those requests, so expect a blocked-request message in the console and a "couldn't load" note in those sections during local development. Check them on the deployed app.
 

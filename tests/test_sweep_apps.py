@@ -15,7 +15,10 @@ SPEC.loader.exec_module(sweep_apps)
 MANIFEST = "schema: 1\nproject:\n  name: A\n  description: Find County things\n"
 GOOD = ('<html><head><title>A | Marin County</title><meta name="description" content="Find County things"></head><body><script src="vendor/marinos/marinos.js"></script><marin-app-header app-name="A"></marin-app-header><marin-actions></marin-actions>'
         '<main></main><marin-app-info app-name="A" sections="about security"></marin-app-info><marin-app-footer app-name="A"></marin-app-footer></body></html>')
-CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\npython3 vendor/marinos/audit-actions.py . --fail\npython3 vendor/marinos/audit-descriptions.py . --fail\npython3 vendor/marinos/audit-cards.py . --fail\npython3 vendor/marinos/audit-charts.py . --fail\n'
+CHECK = 'python3 vendor/marinos/audit-footer.py . --fail\npython3 vendor/marinos/audit-header.py . --fail\npython3 vendor/marinos/audit-links.py . --fail\npython3 vendor/marinos/audit-actions.py . --fail\npython3 vendor/marinos/audit-descriptions.py . --fail\npython3 vendor/marinos/audit-cards.py . --fail\npython3 vendor/marinos/audit-charts.py . --fail\npython3 vendor/marinos/audit-hosts.py . --fail\n'
+# The security tags sync-security-meta.py writes; audit-hosts.py allows the MarinOS addresses inside them.
+BEGIN = "<!-- BEGIN generated security meta: python3 scripts/sync-security-meta.py --write -->"
+END = "<!-- END generated security meta -->"
 
 
 class SweepTests(unittest.TestCase):
@@ -33,8 +36,8 @@ class SweepTests(unittest.TestCase):
     def test_a_missing_audit_line_and_old_code_are_listed(self):
         found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK.splitlines()[0] + "\n",
                             "a/assets/app.css": "marin-app-feedback { display: none; }\n"})
-        # The header, links, actions, descriptions and charts lines are missing from check.sh, and the CSS names the retired tag.
-        self.assertEqual(len(found["a"]), 7)
+        # The header, links, actions, descriptions, charts and hosts lines are missing from check.sh, and the CSS names the retired tag.
+        self.assertEqual(len(found["a"]), 8)
 
     def test_a_chart_library_is_listed(self):
         found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": GOOD, "a/scripts/check.sh": CHECK, "a/vendor/chart.min.js": "x"})
@@ -121,11 +124,11 @@ class SweepTests(unittest.TestCase):
             self.assertIn("did not run", sweep_apps.sweep(root / "apps", root / "gone.json")["marin-a"][0])
 
     def test_the_old_data_files_in_a_content_policy_are_listed(self):
-        old = GOOD.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="connect-src https://marincountygov.github.io/marin-os/data/tech.json">')
+        old = GOOD.replace("<head>", '<head>' + BEGIN + '<meta http-equiv="Content-Security-Policy" content="connect-src https://marincountygov.github.io/marin-os/data/tech.json">' + END)
         found = self.sweep({"a/marin.yml": MANIFEST, "a/index.html": old, "a/scripts/check.sh": CHECK, "a/security.json": '{"connect-src": ["https://marincountygov.github.io/marin-os/data/lighthouse.json"]}'})
         self.assertEqual(len(found["a"]), 1, found)
         self.assertIn("2 file(s)", found["a"][0])
-        new = GOOD.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="connect-src https://marincountygov.github.io/marin-data/data/">')
+        new = GOOD.replace("<head>", '<head>' + BEGIN + '<meta http-equiv="Content-Security-Policy" content="connect-src https://marincountygov.github.io/marin-data/data/">' + END)
         self.assertEqual(self.sweep({"a/marin.yml": MANIFEST, "a/index.html": new, "a/scripts/check.sh": CHECK}), {})
 
     def test_the_github_api_in_a_page_policy_doc_or_browser_test_is_listed(self):
