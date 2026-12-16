@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.15.0 - 2026-12-16
+- App code reads another MarinOS site's address by catalog id: `window.marinSite("marin-brand")`. It follows the live catalog, so read it when it is needed. Why: an app that links to or reads from another app had to write its address by hand.
+- A link in a page can name a site: `<a href="../marin-anonymizer/" data-marin-site="marin-anonymizer">`. The shell points it at the site's catalog address and keeps what follows the site's folder; the relative `href` is the fallback. A page that adds such links after load calls `window.marinSiteLinks(container)`.
+- `audit-hosts.py` accepts files a script builds from the catalog, listed in marin.yml as `platform.catalog-built` (space-separated: a file, a folder ending with `/`, or a pattern with `*`). In them an address must be the catalog's, so a built file left behind after a site moves is still listed, and so is a listed path that is not in the repo. Why: Marin Pulse and MarinOS build pages with other apps' addresses in them.
+- `tests/browser_charts.py` reads the high contrast system color again until it settles, as it already did the chart's colors. Why: Chromium sometimes reported no system color for a moment, so the test failed now and then.
+- Installing this release: list the files your scripts build from `vendor/marinos/sites.json` in `platform.catalog-built`, and replace other hand-written addresses with `marinSite`, `data-marin-site` or `window.marinDataUrl`. Run `audit-hosts.py` from `scripts/check.sh` (added in 3.14.0).
+
 ## 3.14.0 - 2026-12-16
 - Every MarinOS address comes from the catalog (`marin-os/catalog.json`), so an app can live on any domain and a site moves by changing its catalog entry. The shell writes one address, the catalog's (`CATALOG_URL`); MarinOS, the data address (`window.marinDataUrl`) and each app's address come from it by id. Why: the shell, app pages and security settings had `marincountygov.github.io` written into them, so moving any site would break links, data and search.
 - The shell is built with a copy of the catalog's ids, names and addresses (`src/sites.json`, also in `dist/sites.json`), so a page has every address the moment it loads. `python3 scripts/sync-sites.py` writes it from the `marin-os` checkout next to this repo, and `check.sh` fails when it is out of date. When the live catalog loads and a site has moved, the links the page drew (footer, status badge, MarinOS menu) follow it.

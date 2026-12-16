@@ -26,6 +26,25 @@
     ? "http://localhost:8050/data/"
     : `${marinosSite("marin-data")}data/`;
   window.marinDataUrl = DATA_URL;
+  // App code reads another site's address by catalog id: window.marinSite("marin-brand"). It follows the live catalog
+  // once the MarinOS menu loads it, so read it when it is needed, not once at load. "" when the catalog has no such id.
+  window.marinSite = (id) => marinosSite(String(id || ""));
+  // A link to another MarinOS site in a page: <a href="../marin-anonymizer/" data-marin-site="marin-anonymizer">.
+  // The href is a relative fallback; the shell points it at the site's catalog address, keeping whatever follows the
+  // site's folder ("../../marin-pulse/programs/x.html" becomes the Pulse address plus "programs/x.html").
+  function marinSiteLinks(root = document) {
+    root.querySelectorAll("a[data-marin-site]").forEach((link) => {
+      const id = link.dataset.marinSite;
+      const base = marinosSite(id);
+      if (!base) return;
+      const raw = link.getAttribute("href") || "";
+      const at = raw.indexOf(`${id}/`);
+      link.href = base + (at >= 0 && !/^[a-z]+:/i.test(raw) ? raw.slice(at + id.length + 1) : "");
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => marinSiteLinks());
+  else marinSiteLinks();
+  window.marinSiteLinks = marinSiteLinks;
   // The folder this file was loaded from. Files that ship beside it in vendor/marinos/ (marincharts.js) are loaded from there.
   const SHELL_BASE = (() => {
     const src = document.currentScript?.src || document.querySelector('script[src*="marinos.js"]')?.src;

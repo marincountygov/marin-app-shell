@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.15.0 adds `window.marinSite(id)` and `data-marin-site` links, and lets `audit-hosts.py` accept files listed in `platform.catalog-built`. Nothing changes for an app that does not use them.
+
 Version 3.14.0 reads every MarinOS address from the catalog: `CATALOG_URL` is the one written address, `dist/sites.json` is the built-in copy, install writes `security.json`'s MarinOS addresses from it, and `audit-hosts.py` lists hand-written ones. `marinSearchRemember` returns the address to open, which an app that calls it itself should use. Nothing else changes for an app.
 
 Version 3.13.0 removes Chart.js support: every `[data-chart]` is drawn by `marincharts.js`, and `audit-charts.py` fails when an app carries a chart library. Each app adds `audit-charts.py` to its `scripts/check.sh`. It takes Marin UI 2.5.1.

@@ -15,13 +15,22 @@ writes them into the security settings. This lists, in pages, scripts, styles an
 
 The app's own address is allowed (its canonical link, sitemap, marin.yml): its catalog entry's, or marin.yml's
 `deployment.url` for a repo the catalog does not list. So are data
-IDs (`<site>/id/...`), which are names, not links. The catalog's addresses are in `sites.json` beside this file. The
+IDs (`<site>/id/...`), which are names, not links. Files a script builds from the catalog (it reads
+`vendor/marinos/sites.json`) are listed in marin.yml, space-separated: a file, a folder ending with `/`, or a pattern
+with `*` (`*` also matches `/`):
+
+    platform:
+      catalog-built: index.html search-index.json organization/*.html
+
+In them an address is allowed when it is the catalog's, so a built file left behind after a site moves is still listed.
+A listed path that does not exist is listed too. The catalog's addresses are in `sites.json` beside this file. The
 shell's own files (`vendor/`), tests, docs, plans and data are not read. Mark a line that has a reason, or the line
 above it, with a comment containing "audit-hosts: allow" and the reason. No dependencies.
 """
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 from pathlib import Path
 import re
@@ -39,15 +48,34 @@ CSP_META = re.compile(r"BEGIN generated security meta.*?END generated security m
 REPO = re.compile(r"^[ \t]+repo:[ \t]*['\"]?([\w.-]+)", re.M)
 
 
-def deployed_url(yml: str) -> str:
-    """marin.yml's deployment.url, read line by line (no regular expression that can backtrack)."""
+def yml_value(yml: str, block: str, key: str) -> str:
+    """A value under a top-level block of marin.yml, read line by line (no regular expression that can backtrack)."""
     inside = False
     for line in yml.splitlines():
         if line and not line[0].isspace():
-            inside = line.rstrip() == "deployment:"
-        elif inside and line.strip().startswith("url:"):
-            return line.strip()[4:].strip().strip("'\"")
+            inside = line.rstrip() == f"{block}:"
+        elif inside and line.strip().startswith(f"{key}:"):
+            return line.strip()[len(key) + 1:].strip().strip("'\"")
     return ""
+
+
+def deployed_url(yml: str) -> str:
+    """marin.yml's deployment.url."""
+    return yml_value(yml, "deployment", "url")
+
+
+def catalog_built(yml: str) -> list[str]:
+    """marin.yml's platform.catalog-built: files and folders (ending with /) a script builds from the catalog."""
+    return [path.strip("/") + ("/" if path.endswith("/") else "") for path in yml_value(yml, "platform", "catalog-built").split()]
+
+
+def is_built(rel: str, built: list[str]) -> bool:
+    return any(rel == path or (path.endswith("/") and rel.startswith(path)) or ("*" in path and fnmatch.fnmatchcase(rel, path))
+               for path in built)
+
+
+def built_path_exists(root: Path, path: str) -> bool:
+    return any(root.glob(path)) if "*" in path else (root / path).exists()
 
 
 def read_sites() -> list[dict]:
@@ -81,7 +109,9 @@ def scan(root: Path) -> list[tuple[str, int, str]]:
     own_id = (REPO.search(yml) or [None, ""])[1]
     # The app's own address: its catalog entry, or, for a repo the catalog does not list (the shell, Marin UI), marin.yml's.
     own = next((site["url"] for site in sites if site["id"] == own_id), "") or deployed_url(yml)
-    findings = []
+    built = catalog_built(yml)
+    findings = [("marin.yml", 1, f"platform.catalog-built names {path}, which is not in the repo")
+                for path in built if not built_path_exists(root, path)]
     for path in sorted(root.rglob("*")):
         if not path.is_file() or not own_file(root, path):
             continue
@@ -104,10 +134,11 @@ def scan(root: Path) -> list[tuple[str, int, str]]:
                 continue
             if not in_catalog:
                 findings.append((rel, line, f"{address} is not in the MarinOS catalog; use the address its catalog entry has"))
-            elif not any(start <= match.start() < end for start, end in spans):
+            elif not any(start <= match.start() < end for start, end in spans) and not is_built(rel, built):
                 name = site["id"] if site else "a MarinOS site"
                 findings.append((rel, line, f"{address} writes {name}'s address by hand; read it from the catalog "
-                                            "(window.marinDataUrl, the shell's links) or let install write it into security.json"))
+                                            "(window.marinSite(id), window.marinDataUrl, a link with data-marin-site, a page built from "
+                                            "vendor/marinos/sites.json and listed in platform.catalog-built) or let install write it into security.json"))
     return findings
 
 

@@ -26,7 +26,9 @@ HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 <link rel="stylesheet" href="/vendor/marinos/marinos.css"><script src="/vendor/marinos/marinos.js" defer></script></head>
 <body data-app-id="marin-fixture"><marin-os-banner></marin-os-banner>
 <main id="main" class="container app-main"><p id="text">Read <a id="moved" href="https://os.example.test/page">the moved page</a>
-and <a id="outside" href="https://www.ca.gov/">the state's site</a>.</p></main>
+and <a id="outside" href="https://www.ca.gov/">the state's site</a>.
+<a id="site" href="../../marin-mentions/monitors/x.html" data-marin-site="marin-mentions">Mentions</a>
+<a id="status" href="../marin-os/#status" data-marin-site="marin-os">Status</a></p></main>
 <marin-app-footer app-name="Fixture"></marin-app-footer></body></html>"""
 
 
@@ -91,6 +93,12 @@ def run(browser):
     require(footer_marinos(page) == marinos, f"The footer links to MarinOS at the catalog's address: {footer_marinos(page)}")
     data = next(s["url"] for s in SITES if s["id"] == "marin-data") + "data/"
     require(page.evaluate("window.marinDataUrl") == data, f"The data address comes from the catalog: {page.evaluate('window.marinDataUrl')}")
+    mentions = next(s["url"] for s in SITES if s["id"] == "marin-mentions")
+    require(page.evaluate("window.marinSite('marin-mentions')") == mentions, "marinSite reads an address by catalog id")
+    require(page.evaluate("window.marinSite('marin-nothing')") == "", "marinSite gives nothing for an id the catalog lacks")
+    require(page.evaluate("document.getElementById('site').href") == mentions + "monitors/x.html",
+            f"A data-marin-site link takes the catalog address: {page.evaluate('document.getElementById(\"site\").href')}")
+    require(page.evaluate("document.getElementById('status').href") == marinos + "#status", "A data-marin-site link keeps its #")
     context.close()
 
     # The live catalog says MarinOS moved to another domain.
@@ -105,6 +113,8 @@ def run(browser):
     page.goto(PAGE)
     page.wait_for_function(f"document.querySelector('.app-footer__platform a')?.href === '{MOVED}'")
     require(page.evaluate("document.querySelector('.marinos-menu__all').href") == MOVED, "The menu's MarinOS link follows the move")
+    require(page.evaluate("window.marinSite('marin-os')") == MOVED, "marinSite follows the live catalog")
+    require(page.evaluate("document.getElementById('status').href") == MOVED + "#status", "A data-marin-site link follows the move")
     page.wait_for_function("(document.getElementById('outside').rel || '').includes('external')")
     require("external" not in (page.get_attribute("#moved", "rel") or ""), "A link to a MarinOS site's new domain is our own, not an outside link")
     context.close()
@@ -117,7 +127,7 @@ def main():
             run(browser)
         finally:
             browser.close()
-    print("MarinOS addresses from the catalog (menu, footer, data address, a moved site): PASS")
+    print("MarinOS addresses from the catalog (menu, footer, data address, marinSite, data-marin-site links, a moved site): PASS")
 
 
 if __name__ == "__main__":
