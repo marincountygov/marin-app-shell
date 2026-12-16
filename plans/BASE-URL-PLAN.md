@@ -1,6 +1,6 @@
 # Plan: apps can live on any domain
 
-Status: Approved 2026-12-16. Steps 1 and 2 built (App Shell 3.14.0); step 3 is next. Must be done before step 1 of [PWA-PLAN.md](PWA-PLAN.md).
+Status: Approved 2026-12-16. Steps 1 and 2 built (App Shell 3.14.0); step 3 built (App Shell 3.15.0). Step 4 waits for open decision 1. Must be done before step 1 of [PWA-PLAN.md](PWA-PLAN.md).
 
 ## Problem
 
@@ -50,7 +50,10 @@ Each app can live on any domain. The shell knows one address: where `catalog.jso
 - **Check:** `check.sh --browser` passes; `tests/browser_sites.py` (built-in copy, a moved site, axe on the open menu in light and dark at 320 px) and `tests/browser_search_text.py` (words across two domains).
 - marin-ui `docs/components.md` says how search words travel to another domain.
 
-### 3. Every app and the template (one session, one PR per repo)
+### 3. Every app and the template (one session, one PR per repo) — built
+
+- App Shell 3.15.0 adds `window.marinSite(id)`, `data-marin-site` links and `platform.catalog-built` in `audit-hosts.py` (files a script builds from `vendor/marinos/sites.json`; their addresses must be the catalog's).
+- Pulse's builder reads app addresses by catalog id (`organization/links.json` `site`, `scripts/sites.js`). marin-os matches projects to the catalog by id; `projects.json` has no `url`. Docs' forwarding pages to Pulse, Software and Jobs are deleted (owner's decision); its Learn links and Chat's Anonymizer link use `data-marin-site`. Links reads the Brand Center with `marinSite`. Learn publishes other sites' addresses from the catalog copy. marin-ui's copies of the shell's MarinOS code are removed.
 
 - Update the shell in every app, `marin-app-template` and `marin-os`. Budget waits while it is on hold; add its step to `marin-budget/plans/BUDGET-OFF-HOLD-PLAN.md`.
 - Replace hand-written addresses in app code, pages, `security.json` and docs with catalog lookups or relative links. Add `audit-hosts.py` to each `scripts/check.sh`.

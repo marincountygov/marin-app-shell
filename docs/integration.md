@@ -57,9 +57,11 @@ Every MarinOS site (MarinOS itself, `marin-data`, each app) can live on any doma
 
 - The shell writes one address, `CATALOG_URL` in `src/marinos.js`. If MarinOS moves, change it and release the shell. `scripts/sync-sites.py --check` fails when it is not the catalog inside the `marin-os` entry.
 - `src/sites.json` is the catalog's ids, names and addresses, built into `marinos.js` and shipped as `dist/sites.json`. Write it with `python3 scripts/sync-sites.py` after the catalog changes, then `bash scripts/build.sh`. In the browser, the live catalog replaces it once the MarinOS menu loads it.
-- App code never writes another site's address. Read the data address from `window.marinDataUrl`; let the shell draw links to MarinOS.
+- App code never writes another site's address. Read the data address from `window.marinDataUrl` and another site's address from `window.marinSite("<catalog id>")`, which gives `""` for an id the catalog does not have. Let the shell draw links to MarinOS.
+- A link to another site in a page names it: `<a href="../marin-anonymizer/" data-marin-site="marin-anonymizer">`. The shell points it at the catalog address and keeps what follows the site's folder (`../../marin-pulse/programs/x.html` keeps `programs/x.html`). The relative `href` is the fallback. Call `window.marinSiteLinks(container)` after adding such links.
+- A script that builds pages or data with other sites' addresses in them reads them from `vendor/marinos/sites.json`, and the repo lists what it builds in marin.yml: `platform.catalog-built: index.html search-index.json organization/*.html` (space-separated: a file, a folder ending with `/`, or a pattern with `*`). Build again after installing a shell whose catalog copy changed.
 - Install writes every MarinOS address in `security.json` from `dist/sites.json`: an address in a site's folder (`https://<host>/<id>/<rest>`) becomes that site's catalog address plus `<rest>`, and a bare MarinOS domain becomes every domain in the catalog. Then it runs `scripts/sync-security-meta.py --write`.
-- `audit-hosts.py` lists hand-written addresses. The app's own address, data IDs (`<site>/id/...`) and the security settings are allowed.
+- `audit-hosts.py` lists hand-written addresses. The app's own address, data IDs (`<site>/id/...`) and the security settings are allowed, and so are the catalog's addresses in files listed in `platform.catalog-built`. A built file with an address the catalog no longer has is listed.
 - Any host for `marin-os` must let other sites read `catalog.json` (`Access-Control-Allow-Origin: *`, as GitHub Pages sends), or apps on other domains cannot load it.
 
 ## Content Security Policy

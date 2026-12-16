@@ -85,6 +85,34 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(self.scan({"marin.yml": yml, "index.html": '<link rel="canonical" href="https://ui.example.gov/x">'}), [])
 
 
+    def test_files_built_from_the_catalog_may_name_catalog_addresses(self):
+        yml = MANIFEST + "platform:\n  shell: 3.15.0\n  catalog-built: index.html pages/\n"
+        files = {
+            "marin.yml": yml,
+            "index.html": f'<a href="{OLD}/marin-a/">A</a><a href="https://b.marincounty.gov/">B</a>',
+            "pages/one.html": f'<div data-src="{OLD}/marin-data/data/x.json"></div>',
+            "other.html": f'<a href="https://b.marincounty.gov/">B</a>',
+        }
+        found = self.scan(files)
+        self.assertEqual([(f[0], f[1]) for f in found], [("other.html", 1)])
+
+    def test_a_built_file_with_an_address_the_catalog_lost_is_listed(self):
+        yml = MANIFEST + "platform:\n  catalog-built: pages/\n"
+        found = self.scan({"marin.yml": yml, "pages/one.html": f'<a href="{OLD}/marin-gone/">Gone</a>'})
+        self.assertEqual(len(found), 1)
+        self.assertIn("not in the MarinOS catalog", found[0][2])
+
+    def test_a_built_pattern_covers_only_what_it_matches(self):
+        yml = MANIFEST + "platform:\n  catalog-built: pages/*.html nothing/*.html\n"
+        files = {"marin.yml": yml, "pages/one.html": f'<a href="{OLD}/marin-data/">D</a>', "pages/links.json": f'"{OLD}/marin-data/"'}
+        found = self.scan(files)
+        self.assertEqual(sorted((f[0], f[1]) for f in found), [("marin.yml", 1), ("pages/links.json", 1)])
+
+    def test_a_built_path_that_is_not_there_is_listed(self):
+        yml = MANIFEST + "platform:\n  catalog-built: index.html missing/\n"
+        found = self.scan({"marin.yml": yml, "index.html": "<p>Hi</p>"})
+        self.assertEqual([(f[0], f[2]) for f in found], [("marin.yml", "platform.catalog-built names missing/, which is not in the repo")])
+
     def test_marin_yml_is_read_quickly_whatever_it_holds(self):
         import time
         self.assertEqual(audit.deployed_url("deployment:\n  target: x\n  url: 'https://a.example.gov/'\nother:\n  url: no\n"), "https://a.example.gov/")
