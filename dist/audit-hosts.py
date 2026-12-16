@@ -36,8 +36,18 @@ ALLOW = "audit-hosts: allow"
 OLD_HOST = "marincountygov.github.io"  # audit-hosts: allow (the first MarinOS host; any address left on it must be in the catalog)
 ADDRESS = re.compile(r"https?://[A-Za-z0-9.-]+(?::\d+)?(?:/[^\s\"'`<>)\\,;]*)?")
 CSP_META = re.compile(r"BEGIN generated security meta.*?END generated security meta", re.S)
-REPO = re.compile(r"^\s+repo:\s*['\"]?([\w.-]+)", re.M)
-DEPLOYED = re.compile(r"^deployment:\s*\n(?:[ \t]+.*\n)*?[ \t]+url:\s*['\"]?(\S+?)['\"]?\s*$", re.M)
+REPO = re.compile(r"^[ \t]+repo:[ \t]*['\"]?([\w.-]+)", re.M)
+
+
+def deployed_url(yml: str) -> str:
+    """marin.yml's deployment.url, read line by line (no regular expression that can backtrack)."""
+    inside = False
+    for line in yml.splitlines():
+        if line and not line[0].isspace():
+            inside = line.rstrip() == "deployment:"
+        elif inside and line.strip().startswith("url:"):
+            return line.strip()[4:].strip().strip("'\"")
+    return ""
 
 
 def read_sites() -> list[dict]:
@@ -70,7 +80,7 @@ def scan(root: Path) -> list[tuple[str, int, str]]:
     yml = manifest.read_text(encoding="utf-8") if manifest.is_file() else ""
     own_id = (REPO.search(yml) or [None, ""])[1]
     # The app's own address: its catalog entry, or, for a repo the catalog does not list (the shell, Marin UI), marin.yml's.
-    own = next((site["url"] for site in sites if site["id"] == own_id), "") or (DEPLOYED.search(yml) or [None, ""])[1]
+    own = next((site["url"] for site in sites if site["id"] == own_id), "") or deployed_url(yml)
     findings = []
     for path in sorted(root.rglob("*")):
         if not path.is_file() or not own_file(root, path):

@@ -420,8 +420,8 @@
       "sha256": "38652d1ae857f6c271be9732a11fa46948432a5e40157b32ec303818b67b09da"
     },
     "audit-hosts.py": {
-      "bytes": 6229,
-      "sha256": "a5ed83cb2858e026492da1f39a83d822fcb7d84c608f6a5b7496d619d2c4896f"
+      "bytes": 6525,
+      "sha256": "e1e1a7ddbff3570dcb761f0671da3e2c6344b136eda209b569ed902560498b76"
     },
     "audit-links.py": {
       "bytes": 5232,

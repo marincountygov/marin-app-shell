@@ -85,6 +85,16 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(self.scan({"marin.yml": yml, "index.html": '<link rel="canonical" href="https://ui.example.gov/x">'}), [])
 
 
+    def test_marin_yml_is_read_quickly_whatever_it_holds(self):
+        import time
+        self.assertEqual(audit.deployed_url("deployment:\n  target: x\n  url: 'https://a.example.gov/'\nother:\n  url: no\n"), "https://a.example.gov/")
+        self.assertEqual(audit.deployed_url("other:\n  url: https://b.example.gov/\n"), "")
+        started = time.monotonic()
+        audit.deployed_url("deployment:\n" + "\t\t\n" * 50000 + "x")
+        audit.REPO.search(" \n" * 50000 + "x")
+        self.assertLess(time.monotonic() - started, 1)
+
+
 class SecurityTests(unittest.TestCase):
     MOVED = [
         {"id": "marin-os", "name": "MarinOS", "url": "https://os.marincounty.gov/"},
