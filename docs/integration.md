@@ -106,7 +106,7 @@ python3 "$ROOT_DIR/vendor/marinos/audit-pwa.py" "$ROOT_DIR" --fail
 
 `audit-pwa.py` draws the files again from the app as it is and lists one that is missing, edited or out of date (a page now loads a file the list does not have), an app's own `sw.js` beside `pwa:`, files `pwa:` no longer asks for, a content policy that blocks the manifest or worker, and a missing `catalog-entry.json`. `sweep-apps.py` runs it on every repo.
 
-The browser test needs Playwright: `python3 vendor/marinos/browser-pwa.py . --axe tests/vendor/axe-core/axe.min.js`. It serves the app at `/<repo>/`, then checks the manifest and icons, that every file a top-level page loads is listed, every page offline, a server error and a slow connection (`full`), the back-online message, and an update: refused with unsaved work, then applied, with this app's old caches removed and another app's kept. It runs axe-core on each message in light and dark.
+The browser test needs Playwright: `python3 vendor/marinos/browser-pwa.py . --axe tests/vendor/axe-core/axe.min.js`. It serves the app at `/<repo>/`, then checks the manifest and icons, that every file a top-level page loads is listed, every page offline, a server error and a slow connection (`full`), the back-online message, and an update: refused with unsaved work, then applied, with this app's old caches removed and another app's kept. It runs axe-core on each message in light and dark. An app behind a password screen adds `--init-script tests/unlock.js`, a script run in every page before the page's own that opens the screen for the test.
 
 ## Content Security Policy
 

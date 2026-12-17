@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.16.2 - 2026-12-16
+- `browser-pwa.py` takes `--init-script <file>`: a script run in every page before the page's own. Why: Marin Emergency hides its pages behind a password screen, so the shared test could not see them. Its check passes a one-line script that opens the screen for the test.
+- `tests/browser_pwa.py` gives its `offline: full` test app a password-style screen and opens it with `--init-script`, so the option is tested.
+- Installing this release: nothing to change. An app with a password screen passes `--init-script` to `browser-pwa.py`.
+
 ## 3.16.1 - 2026-12-16
 - `audit-pwa.py` and `browser-pwa.py` no longer write a `__pycache__` folder into an app's `vendor/marinos/`. Why: they import the shell's modules from beside themselves, and the folder they left made the app's next `scripts/check.sh` fail ("Vendored file set differs from the shell manifest"). Found while turning it on in Meeting Meter.
 - Installing this release: nothing to change. Remove `vendor/marinos/__pycache__/` if a 3.16.0 check left one.
