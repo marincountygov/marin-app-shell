@@ -86,7 +86,7 @@ Without `short_name`, the name under the icon is `project.name`, or without "Mar
 - `sw.js`, the shared worker (`dist/pwa-worker.js`) with the app's settings and the list of files to save. Never edit it; change `pwa:` and install again. Install refuses to overwrite an `sw.js` it did not write: remove the app's own worker and the code that registers it first.
 - `manifest.webmanifest` and the icons in `pwa/` (192, 512, a maskable 512 and a 180 Apple touch icon), drawn from the icon in `catalog-entry.json` in white on Marin blue. Not with `install: false`.
 
-The list of files to save is built from the app's top-level pages: what they link, and the files their styles and scripts name that exist in the app. Name a data file in a script in full (`"data/items.json"`), or it is not saved before it is first opened. The worker's version is the shell version plus a fingerprint of the list, so adding or removing a file makes a new version. Commit the written files with the app; GitHub Pages serves them with the next merge.
+The list of files to save is built from the app's top-level pages: what they link, and the files their styles and scripts name that exist in the app, also from `./` or `../` (a module's `import`). Name a data file in a script in full (`"data/items.json"`), or it is not saved before it is first opened. The worker's version is the shell version plus a fingerprint of the list, so adding or removing a file makes a new version. Commit the written files with the app; GitHub Pages serves them with the next merge.
 
 **In the browser.** `marinos.js` reads `pwa:` from `marin.yml`, adds the manifest and Apple touch icon links to the page, and registers `sw.js` for the app's folder (the folder above `vendor/marinos/`). Pages need no change.
 
@@ -107,6 +107,19 @@ python3 "$ROOT_DIR/vendor/marinos/audit-pwa.py" "$ROOT_DIR" --fail
 `audit-pwa.py` draws the files again from the app as it is and lists one that is missing, edited or out of date (a page now loads a file the list does not have), an app's own `sw.js` beside `pwa:`, files `pwa:` no longer asks for, a content policy that blocks the manifest or worker, and a missing `catalog-entry.json`. `sweep-apps.py` runs it on every repo.
 
 The browser test needs Playwright: `python3 vendor/marinos/browser-pwa.py . --axe tests/vendor/axe-core/axe.min.js`. It serves the app at `/<repo>/`, then checks the manifest and icons, that every file a top-level page loads is listed, every page offline, a server error and a slow connection (`full`), the back-online message, and an update: refused with unsaved work, then applied, with this app's old caches removed and another app's kept. It runs axe-core on each message in light and dark. An app behind a password screen adds `--init-script tests/unlock.js`, a script run in every page before the page's own that opens the screen for the test.
+
+Run it from the browser part of `scripts/check.sh`, with axe-core from the shell checked out next to the app:
+
+```bash
+  PWA_ARGS=()
+  AXE="$ROOT_DIR/../marin-app-shell/tests/vendor/axe-core/axe.min.js"
+  [[ -f "$AXE" ]] && PWA_ARGS+=(--axe "$AXE")
+  python3 "$ROOT_DIR/vendor/marinos/browser-pwa.py" "$ROOT_DIR" ${PWA_ARGS[@]+"${PWA_ARGS[@]}"}
+```
+
+Write the last line this way: an empty array stops the script under `set -u` in bash 3.2 (the bash macOS ships), as it is in CI, where the shell is not next to the app.
+
+`pwa:` is a top-level block in `marin.yml`. Put it after the whole `platform:` block (after `catalog-built:` and `template:`), not between its lines.
 
 ## Content Security Policy
 

@@ -115,7 +115,8 @@ class AppTests(unittest.TestCase):
             "assets/app.css": "body { background: url('img/back.png'); } .x { background: url(https://example.org/a.png) }",
             "assets/img/back.png": "png", "assets/logo.svg": "<svg/>",
             "assets/app.js": 'fetch("data/items.json"); const unused = "data/missing.json";',
-            "assets/about.js": "", "data/items.json": "[]",
+            "assets/about.js": "import { a } from './util.js';\nimport { b } from '../lib/helper.js';",
+            "assets/util.js": "", "lib/helper.js": "", "data/items.json": "[]",
             "catalog-entry.json": json.dumps({"icon": ICON}),
             "security.json": json.dumps({"csp": {"directives": {"default-src": ["'self'"]}}}),
             "tests/browser_smoke.py": "", "vendor/fonts/Jost-wght.ttf": "font",
@@ -142,7 +143,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(files[0], "./")
         for path in ("about.html", "assets/app.css", "assets/app.js", "assets/about.js", "assets/img/back.png",
                      "assets/logo.svg", "data/items.json", "vendor/marinos/marinos.css", "vendor/marinos/marinos.js",
-                     "vendor/fonts/Jost-wght.ttf", "marin.yml"):
+                     "vendor/fonts/Jost-wght.ttf", "marin.yml", "assets/util.js", "lib/helper.js"):
             self.assertIn(path, files)
         for path in ("index.html", "sw.js", "data/missing.json", "tests/browser_smoke.py", "catalog-entry.json"):
             self.assertNotIn(path, files)
