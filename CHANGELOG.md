@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.17.0 - 2026-12-17
+- Marin UI 2.6.0: on a phone (720px and under) the app header is one short row, with a 32px icon, no description and the Menu button beside the app name. A page has less space above and below its content, a smaller page title and less space under the search. Why: the header took 168px of a phone's first screen; it now takes 81px.
+- "On this page" (`.toc`, `.docs-toc`) starts closed where it sits above the content. `marinOnThisPage()` adds a button to the list's heading that opens it (`aria-expanded`, `aria-controls`, `data-toc` on the box); on a wide screen the button is hidden and the list is open. Steps' "On this page" gets the same button. Why: on a Marin Docs procedure the open list was 308px tall before the text began.
+- On a phone the search's kept place has 1rem under it, to match Marin UI, so nothing moves when it draws.
+- `tests/browser_smoke.py` checks the phone header and "On this page"; `tests/browser_first_paint.py` checks the search's kept place on a phone.
+- Installing this release: nothing to change. The description stays in `app-description`; it shows on wider screens.
+
 ## 3.16.3 - 2026-12-16
 - The list of files to save now follows names that start with `./` or `../`, such as a module's `import ... from '../js/router.js'`. Why: Marin Learn's pages load their code as modules, and the list left out every file they import, so those pages would not open offline. Found while turning it on in Learn.
 - Installing this release: nothing to change. An app with module imports gets them on its next install.

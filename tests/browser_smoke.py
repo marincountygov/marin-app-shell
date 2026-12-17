@@ -25,7 +25,8 @@ HTML = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shel
 <section id="start" data-tab-section="start"><h2 id="heading-sample">Start</h2>
 <p id="body-sample">Ordinary interface copy.</p><label for="test-input">Test input</label><input id="test-input">
 <button type="button" id="body-button">Test button</button>
-<div class="app-card__icon">__LEGACY_ICON__</div></section>
+<div class="app-card__icon">__LEGACY_ICON__</div>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#heading-sample">Start</a></li></ul></aside></section>
 <marin-app-info app-name="Test App" repo="test-app" security-src="security.json">
 <template data-about><p>Custom About content.</p></template>
 <template data-accessibility><p>Custom accessibility content.</p></template></marin-app-info>
@@ -220,6 +221,33 @@ def run_test(source: Path | None, screenshots: Path | None) -> None:
                     require(page.locator(".app-title .app-title__link[href='./']").count()==1, "Application name home link missing")
                     require(page.locator(".app-icon").evaluate("el=>el.closest('a')===null"), "Application icon must not be part of the home link")
                     require(page.locator(".app-subtitle").evaluate("el=>el.closest('a')===null"), "Application subtitle must not be part of the home link")
+                    # A phone's header is one short row: a 32px icon, the name and the Menu button, with no description.
+                    if width <= 720:
+                        icon = page.locator(".app-icon").bounding_box()
+                        require(round(icon["width"]) == 32 and round(icon["height"]) == 32, f"Phone header icon should be 32px: {icon}")
+                        require(page.locator(".app-subtitle").count() == 1 and page.locator(".app-subtitle").is_hidden(), "Phone header must leave the description out")
+                        menu = page.locator(".app-menu-toggle").bounding_box()
+                        title = page.locator(".app-title").bounding_box()
+                        require(abs((menu["y"] + menu["height"] / 2) - (title["y"] + title["height"] / 2)) < 20, "Phone Menu button must sit on the title's row")
+                        require(menu["width"] < width / 2, "Phone Menu button must not fill the row")
+                        require(page.locator(".app-header").bounding_box()["height"] <= 110, "Phone header is too tall")
+                    else:
+                        require(page.locator(".app-subtitle").is_visible(), "Wide header shows the description")
+                    # "On this page" starts closed on a phone and opens from the keyboard; on a wide screen it is a plain open list.
+                    toc_toggle = page.locator(".toc .toc__toggle")
+                    toc_list = page.locator(".toc ul")
+                    require(page.locator(".toc .toc__label").inner_text() == "On this page", "The list's heading keeps its words")
+                    if width <= 850:
+                        require(toc_toggle.is_visible() and toc_list.is_hidden(), "Phone On this page starts closed")
+                        require(toc_toggle.get_attribute("aria-controls") == toc_list.get_attribute("id"), "The toggle names the list it opens")
+                        require(toc_toggle.bounding_box()["height"] >= 24, "The toggle is at least 24px tall")
+                        toc_toggle.focus()
+                        page.keyboard.press("Enter")
+                        require(toc_toggle.get_attribute("aria-expanded") == "true" and toc_list.is_visible(), "Enter opens On this page")
+                        page.keyboard.press("Enter")
+                        require(toc_toggle.get_attribute("aria-expanded") == "false" and toc_list.is_hidden(), "Enter closes On this page")
+                    else:
+                        require(toc_toggle.is_hidden() and toc_list.is_visible(), "Wide On this page is an open list with no button")
                     require(page.locator(".app-title__status[data-status='beta']").count()==1, "Current app status badge missing")
                     expected_status_source = "catalog" if width == 320 else "manifest"
                     require(page.locator(".app-title__status").get_attribute("data-marinos-status")==expected_status_source, f"Wrong local status source: expected {expected_status_source}")

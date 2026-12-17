@@ -24,6 +24,13 @@ marin-app-footer {
   }
 }
 
+/* A phone has less space under the search (Marin UI's .app-search), so the kept place matches. */
+@media (scripting: enabled) and (max-width: 720px) {
+  marin-search:not([data-rendered]) {
+    margin-bottom: 1rem;
+  }
+}
+
 @keyframes marin-reveal {
   to {
     visibility: visible;
