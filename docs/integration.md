@@ -119,6 +119,8 @@ Run it from the browser part of `scripts/check.sh`, with axe-core from the shell
 
 Write the last line this way: an empty array stops the script under `set -u` in bash 3.2 (the bash macOS ships), as it is in CI, where the shell is not next to the app.
 
+An app's own browser test that blocks a file (`page.route(...)` with `route.abort()`) to check an error message runs that page in its own context with `service_workers="block"`: in a context where the worker is running, it answers with its saved copy, and the error never shows. Run the app's whole `scripts/check.sh --browser` after turning on `pwa:`, not only the shared test.
+
 `pwa:` is a top-level block in `marin.yml`. Put it after the whole `platform:` block (after `catalog-built:` and `template:`), not between its lines.
 
 ## Content Security Policy
