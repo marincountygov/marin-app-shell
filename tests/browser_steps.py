@@ -177,7 +177,14 @@ def toc_checks(page, reload):
         page.set_viewport_size({"width": width, "height": height})
         reload("")
         page.add_style_tag(content=tall)
+        # On a narrow screen "On this page" starts closed; its heading's button opens it.
+        toggle = page.locator("nav.steps-toc .toc__toggle")
+        if toggle.is_visible():
+            require(toggle.get_attribute("aria-expanded") == "false", f"On this page starts closed on {name}")
+            toggle.focus()
+            page.keyboard.press("Enter")
         link = page.locator('nav.steps-toc a[href="#gather-what-you-get-back"]')
+        require(link.is_visible(), f"The link shows once On this page is open on {name}")
         link.focus()
         page.keyboard.press("Enter")
         page.wait_for_timeout(200)

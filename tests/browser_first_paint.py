@@ -56,6 +56,16 @@ def main():
         page.eval_on_selector("marin-search", "e => { e.replaceChildren(); delete e.dataset.rendered; }")
         before = page.eval_on_selector("#after", "e => e.offsetTop - document.querySelector('marin-search').offsetTop")
         require(abs(drawn - before) <= 1, f"A search keeps its place until it is drawn: {before} then {drawn}")
+        # On a phone the space under the search is smaller; the kept place still matches.
+        phone = browser.new_page(viewport={"width": 390, "height": 800})
+        phone.route(f"{ORIGIN}/**", serve(script=True))
+        phone.goto(f"{ORIGIN}/")
+        phone.wait_for_selector("marin-search[data-rendered]")
+        drawn = phone.eval_on_selector("#after", "e => e.offsetTop - document.querySelector('marin-search').offsetTop")
+        phone.eval_on_selector("marin-search", "e => { e.replaceChildren(); delete e.dataset.rendered; }")
+        before = phone.eval_on_selector("#after", "e => e.offsetTop - document.querySelector('marin-search').offsetTop")
+        require(abs(drawn - before) <= 1, f"A search keeps its place on a phone until it is drawn: {before} then {drawn}")
+        phone.close()
         # The Filters button's column is reserved on a phone before the shell has drawn the button, so the first row does not narrow.
         page.set_viewport_size({"width": 390, "height": 800})
         columns = page.eval_on_selector("#layout", "e => getComputedStyle(e).gridTemplateColumns.split(' ')[0]")
