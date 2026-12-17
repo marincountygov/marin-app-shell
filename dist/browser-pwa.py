@@ -30,6 +30,8 @@ from threading import Thread
 from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
+# An app runs this from vendor/marinos/, whose files must match the shell manifest: write no __pycache__ there.
+sys.dont_write_bytecode = True
 for folder in (HERE, HERE.parent / "scripts"):
     sys.path.insert(0, str(folder))
 from marin_manifest import read_pwa  # noqa: E402

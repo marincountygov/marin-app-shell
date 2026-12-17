@@ -181,6 +181,15 @@ class AppTests(unittest.TestCase):
         self.write_files()
         self.assertEqual(audit_pwa.audit(self.app), [])
 
+    def test_the_apps_own_audit_leaves_vendor_unchanged(self):
+        # An app runs the audit from vendor/marinos/, whose files must match the shell manifest.
+        import subprocess
+        self.write_files()
+        result = subprocess.run([sys.executable, str(self.app / "vendor/marinos/audit-pwa.py"), str(self.app), "--fail"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse((self.app / "vendor/marinos/__pycache__").exists())
+
     def test_audit_lists_drift(self):
         self.write_files()
         (self.app / "assets/new.js").write_text("")

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "Marin App Shell",
-  "shellVersion": "3.16.0",
+  "shellVersion": "3.16.1",
   "marinUiVersion": "2.5.1",
   "installPath": "vendor/marinos",
   "fontPathContract": [
@@ -377,7 +377,7 @@
   "files": {
     "README.md": {
       "bytes": 1606,
-      "sha256": "71a8eb5dcb158d884270fe246cb4547e6ef974b22961d23b80dd87cb2fcf48f1"
+      "sha256": "7ec0ec3ae8fa64a6822f6cdf348f124d68a0fcdeddccccb30af25a6c7a8309c6"
     },
     "audit-a11y.py": {
       "bytes": 7416,
@@ -432,8 +432,8 @@
       "sha256": "06b6f13b4a05027744e14fdf4c25000cd5cb14bfdeae8767836f7243a068b8cb"
     },
     "audit-pwa.py": {
-      "bytes": 6177,
-      "sha256": "045a558178d0fe9bd243e222fd3a2c8f2ca902060445a58fb55c0673f1ca4808"
+      "bytes": 6320,
+      "sha256": "62b9265703496c52e8f0ca4b9aceb6d74d640b1fc2b263ab1c4e6ebae6ffe8b4"
     },
     "audit-results.py": {
       "bytes": 3632,
@@ -456,8 +456,8 @@
       "sha256": "203ffe30be873145d954b943625c58053455008cbfea2565a9a85b93d924f3a6"
     },
     "browser-pwa.py": {
-      "bytes": 13771,
-      "sha256": "c74cdaf59638fddbbc6b172acf7a8c9d39e441453f1d832e9fde6f47f0aa59fa"
+      "bytes": 13914,
+      "sha256": "513af1ad9189f76a3259914acad37b3c9ca3b4f06910f7ca4717bfd99ae0104f"
     },
     "build-home.py": {
       "bytes": 5201,
@@ -793,15 +793,15 @@
     },
     "marinos.css": {
       "bytes": 171993,
-      "sha256": "b5032ba2d0bddb8576fb6dfa42d0213c29d0d53a7b64c01bc4e1877f9692ede8"
+      "sha256": "2740c162a6f3fdeb74d2d4336525fbf9f150e0f79407945944e049e9afb4b038"
     },
     "marinos.js": {
       "bytes": 359680,
-      "sha256": "0ec60237b480ab881c3fd577c6e450b19b60fbb0ce90fe831fd0699b96378966"
+      "sha256": "311b8201cac575f48788d02c9f34f9017ca542f999aae8f86f4a0dc7cf0f1232"
     },
     "pwa-worker.js": {
       "bytes": 5452,
-      "sha256": "3529eb8e9a4ee6e14378b90f3dc384b991ef609fef92152e5767c537e47760ee"
+      "sha256": "a05e16ec041ff4f2c0a65af80cf77c2f134a727216da98eb388a1b64e419f1db"
     },
     "search-sources.schema.json": {
       "bytes": 1748,
