@@ -164,7 +164,7 @@ def main() -> int:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for scheme in ("light", "dark"):
-            context = browser.new_context(color_scheme=scheme, viewport={"width": 1100, "height": 800})
+            context = browser.new_context(color_scheme=scheme, reduced_motion="reduce", viewport={"width": 1100, "height": 800})
             context.route(f"{ORIGIN}/**", serve)
             page = context.new_page()
             errors = []
@@ -176,7 +176,7 @@ def main() -> int:
             axe(page, f"{scheme}, second tab")
             require(not errors, f"Page errors: {errors}")
             context.close()
-        context = browser.new_context(forced_colors="active", viewport={"width": 1100, "height": 800})
+        context = browser.new_context(forced_colors="active", reduced_motion="reduce", viewport={"width": 1100, "height": 800})
         context.route(f"{ORIGIN}/**", serve)
         page = context.new_page()
         load(page)
