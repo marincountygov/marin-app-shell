@@ -30,7 +30,7 @@ PAGE = """<!doctype html>
 <title>{title} - Test App</title>
 <link rel="stylesheet" href="vendor/marinos/marinos.css">
 <link rel="stylesheet" href="assets/app.css">
-<script src="vendor/marinos/marinos.js" defer></script>
+{gate}<script src="vendor/marinos/marinos.js" defer></script>
 <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -54,9 +54,15 @@ def make_app(area: Path, mode: str, font_source: Path | None) -> Path:
     (app / "marin.yml").write_text(
         "schema: 1\nproject:\n  name: Test App\n  description: Try install and offline use\n"
         f"  repo: test-app-{mode}\n  audience: public\nplatform:\n  shell: {version}\npwa:\n  offline: {mode}\n", encoding="utf-8")
-    (app / "index.html").write_text(PAGE.format(title="Test App"), encoding="utf-8")
-    (app / "about.html").write_text(PAGE.format(title="About"), encoding="utf-8")
+    # offline: full has a password screen, like Marin Emergency: the page stays hidden until it is opened in this tab.
+    gate = '<script src="assets/gate.js"></script>\n' if mode == "full" else ""
+    (app / "index.html").write_text(PAGE.format(title="Test App", gate=gate), encoding="utf-8")
+    (app / "about.html").write_text(PAGE.format(title="About", gate=gate), encoding="utf-8")
     (app / "assets").mkdir()
+    if gate:
+        (app / "assets/gate.js").write_text(
+            'if (sessionStorage.getItem("test-app-unlocked") !== "1") document.documentElement.hidden = true;\n', encoding="utf-8")
+        (app / "unlock.js").write_text('sessionStorage.setItem("test-app-unlocked", "1");\n', encoding="utf-8")
     (app / "assets/app.css").write_text("#count { font-weight: 600; }\n", encoding="utf-8")
     (app / "assets/app.js").write_text(
         'fetch("data/items.json").then((r) => r.json()).then((items) => { document.getElementById("count").textContent = `${items.length} items`; })\n'
@@ -77,7 +83,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="marinos-pwa-") as temp:
         for mode in args.mode or ("full", "shell", "none"):
             app = make_app(Path(temp), mode, args.font_source)
-            shared.run(app, ROOT / "tests/vendor/axe-core/axe.min.js")
+            unlock = app / "unlock.js"
+            shared.run(app, ROOT / "tests/vendor/axe-core/axe.min.js", unlock if unlock.is_file() else None)
 
 
 if __name__ == "__main__":

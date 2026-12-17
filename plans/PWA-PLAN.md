@@ -1,6 +1,6 @@
 # Plan: every MarinOS app can be added to a home screen
 
-Status: Approved 2026-12-16. Step 1 built and tagged (App Shell 3.16.0). Step 2 (Meeting Meter) built; device tests by hand are open. Step 3 (Emergency) is next. [BASE-URL-PLAN.md](BASE-URL-PLAN.md) steps 1 to 3 are built; its step 4 (lasting data IDs) does not block this plan. Replaces `marin-emergency/plans/PWA-PLAN.md`, which was on hold since 2026-12-07.
+Status: Approved 2026-12-16. Step 1 built and tagged (App Shell 3.16.0). Step 2 (Meeting Meter) built; device tests by hand are open. Step 3 (Emergency) is built on 3.16.2; device tests by hand are open. [BASE-URL-PLAN.md](BASE-URL-PLAN.md) steps 1 to 3 are built; its step 4 (lasting data IDs) does not block this plan. Replaces `marin-emergency/plans/PWA-PLAN.md`, which was on hold since 2026-12-07.
 
 ## Problem
 
@@ -78,6 +78,8 @@ Picked with each app owner in step 4. Budget waits while it is on hold.
 - Add to `SPEC.md` and get owner approval: REQ-033 (P2) install on a phone or tablet; AC-038 icon and name appear and it opens in its own window; AC-039 opened once while connected, then the password screen and vendor list work offline; AC-040 every page has a way back without browser buttons.
 - Commit the removal of the old `marin-emergency/plans/PWA-PLAN.md` (already deleted on disk).
 - **Check:** shared browser test, then airplane mode from the icon on a real device.
+
+- **Built (shell 3.16.2), with these choices:** `pwa: { install: true, offline: full }`. Vendor data stays network-first (the worker treats `.json` as data). The password is kept per tab or app window in `sessionStorage`, so it is asked again after the app is fully closed. Emergency's `sw.js` and the two places that registered it are gone; the old `marin-emergency-v1` cache is removed by the shared worker. `tests/browser_offline.py` stays, cut to what is Emergency's own (password offline, saved vendor data and filters, newer data on reconnect, no-saved-data message); the shared test covers the rest. The shared test could not get past the password screen, so shell 3.16.2 adds `browser-pwa.py --init-script`. Emergency had no `catalog-entry.json`; it was copied from the marin-os catalog. The old `marin-emergency/plans/PWA-PLAN.md` was never committed, so there was no removal to commit. REQ-033 and AC-038 to AC-040 wait for owner approval.
 
 ### 4. Every other app (one session, one PR per repo)
 
