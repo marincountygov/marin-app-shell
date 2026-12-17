@@ -43,7 +43,8 @@ HIDDEN_ELEMENTS = {"script", "style", "svg", "head", "title", "code", "pre", "kb
 KEYS = {"Escape", "Enter", "Tab", "Home", "End", "Space", "Backspace", "Delete", "PageUp", "PageDown",
         "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Shift", "Control", "Alt", "Meta"}
 WORD = re.compile(r"[A-Za-z]{2}")
-SENTENCE = re.compile(r"^(?:[A-Z][a-z'’]*|[A-Z]{2,}s?|I)(?:[ ,:;/-]+\S+)+|[a-z]{2,}(?:[ ,]+\S+)*[.?!…]$|^[A-Z][a-z]+$")
+# No repeated group inside a repeat: a run of " ," that fails must not take exponential time.
+SENTENCE = re.compile(r"^(?:[A-Z][a-z'’]*|[A-Z]{2,}s?|I)[ ,:;/-]+\S|[a-z]{2,}(?:[ ,][ \S]*\S)?[.?!…]$|^[A-Z][a-z]+$")
 PROSE = re.compile(r"^[A-Za-z§][A-Za-z'’ ,.:;!?…()§\-]*$")
 CAMEL = re.compile(r"^[A-Za-z]*[a-z][A-Z][A-Za-z]*$")
 

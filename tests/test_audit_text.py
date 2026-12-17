@@ -82,6 +82,15 @@ class AuditTextTests(unittest.TestCase):
                  *audit_text.audit_js(shell / "src/text-core.js", "src/text-core.js")]
         self.assertEqual(found, [])
 
+    def test_patterns_stay_fast_on_long_runs(self):
+        import time
+        # The old pattern took seconds at 24 repeats and doubled with every one more.
+        for line in ("ab" + " ," * 40 + " x", "ab" + "," * 40 + " ", "Ab" + " ," * 5000, "ab" + ", " * 5000 + "x"):
+            start = time.monotonic()
+            audit_text.SENTENCE.search(line)
+            audit_text.PROSE.match(line)
+            self.assertLess(time.monotonic() - start, 0.5, f"slow pattern on {line[:12]!r}…")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=0)
