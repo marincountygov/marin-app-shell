@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.16.0 adds install, offline use and updates for an app that sets `pwa:` in `marin.yml`: install writes `sw.js`, `manifest.webmanifest` and icons, and `audit-pwa.py` and `browser-pwa.py` check them. Nothing changes for an app without `pwa:`.
+
 Version 3.15.0 adds `window.marinSite(id)` and `data-marin-site` links, and lets `audit-hosts.py` accept files listed in `platform.catalog-built`. Nothing changes for an app that does not use them.
 
 Version 3.14.0 reads every MarinOS address from the catalog: `CATALOG_URL` is the one written address, `dist/sites.json` is the built-in copy, install writes `security.json`'s MarinOS addresses from it, and `audit-hosts.py` lists hand-written ones. `marinSearchRemember` returns the address to open, which an app that calls it itself should use. Nothing else changes for an app.
