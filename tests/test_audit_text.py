@@ -36,6 +36,8 @@ const label = marinText("status.ready");
 const pattern = /"Quoted words"/g;
 const fine = `${value.replace(/"/g, '""')}`;
 const note = `${name} home page`;
+if (types.includes("Files")) drop();
+throw new DOMException("The operation was aborted.", "AbortError");
 """
 BUILD = '''"""Build the pages. A docstring is for developers."""
 import sys

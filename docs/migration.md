@@ -211,3 +211,7 @@ Nothing breaks: an app keeps its typed words until it moves them. To start (mari
 3. Replace the app's no-JavaScript line and loading line with `data-text="page.noscript"` and `data-text="page.loading"`. Words the app's people need beyond them go in `page.noscriptMore` and `page.loadingMore` in its `text.json`, on a line of their own under the standard one.
 4. Move the rest a screen at a time: write `text.json` (and `tabs.json` for a row of tabs), put `data-text` keys in the page and `marinText` calls in scripts, add the `generated text` lines to the head, run `build-text.py .`, then `audit-text.py . --write-baseline` again so the baseline drops. Compare each page's text before and after; only fixed drift may change.
 5. When the audit finds nothing, delete `text-baseline.json`.
+
+### 3.19.1
+
+Nothing breaks. An app whose Node tests run its script loads `vendor/marinos/text-core.js` for `marinText` ("In a Node test" under "Text" in `docs/components.md`). Marin Zipper moved first, with no baseline: its page, script, tabs and tests are the example to copy.

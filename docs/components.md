@@ -368,8 +368,20 @@ Every word a person sees comes from a word list, never from page markup, a scrip
 
 - `python3 vendor/marinos/build-text.py .` fills every `data-text` place and `data-text-aria-label`, `data-text-title`, `data-text-alt` and `data-text-placeholder` attribute, draws the tab lists in `tabs.json`, and writes the app's own list between the `generated text` lines (only needed when the app has a `text.json`). `{app}` is the name in `marin.yml`. `--check` changes nothing and fails when a page is out of date or a list has a problem; `scripts/check.sh` runs it.
 - The shell fills any place still empty when the page loads (a page not yet built, or markup added later: `marinTextFill(container)`).
+- A `data-text` place holds words only. Where a sentence had `<code>`, `<strong>` or a `<br>` in it, give the code its own element beside a `<span data-text>` (`<li><code>dob</code> <span data-text="page.help.fieldDob"></span></li>`), split the lines into two spans, and name a button by its words without bold. A label with a "required" mark is two spans: `<label for="x"><span data-text="form.password.label"></span> <span class="app-required" data-text="form.required"></span></label>`.
 
 **In a script,** `marinText(key, values)` gives the words: `marinText("status.results", { count: 3 })` is "3 results." It fills `{slots}`, writes numbers the way the page's language does and picks the plural form by `count`. `marinText.parts(key, { link })` keeps an element in a slot (append the list). An unknown key shows the key on the page and warns once; with `<html data-text-strict>` (tests) it throws.
+
+**In a Node test** that runs the app's script with no page, `vendor/marinos/text-core.js` gives the same lookup (App Shell 3.19.1):
+
+```js
+import { createRequire } from "node:module";
+const { makeText } = createRequire(import.meta.url)("../vendor/marinos/text-core.js");
+const read = (file) => JSON.parse(fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
+const marinText = makeText({ shell: read("vendor/marinos/text.json"), app: read("text.json"), lang: "en", strict: true });
+```
+
+Put `marinText` on the test's window, so a missing key fails the test.
 
 **An app's list** follows the same schema. It may give its own words for a shell key only where the shell's entry is `overridable` (today `empty.things`, "No {things} found."); any other shell key is the shell's wording and the check fails. `build-text.py` also checks sentence case on labels, tabs and buttons (a name keeps its capital; an entry lists unusual names in `"names"`), a key a page or a tab list names that no list has, and a translation (`text.es.json`) with a key the English lacks, a missing key or other slots. It lists a translated key whose English changed since (`"from"` holds the English entry's fingerprint).
 
@@ -398,6 +410,8 @@ A row of tabs that switches panels comes from `tabs.json` (Marin UI `schemas/tab
 ```
 
 `build-text.py` draws the list (`.tab-list`, `role="tablist"`, `data-tabs`) with a `.tab-button` per tab (`#tab-{id}`, `aria-controls="panel-{id}"`, the first or the `selected` one chosen) and fails when a tab has no panel. The shell shows the chosen tab's panel and hides the others, keeps one tab in the Tab order, moves between tabs with the arrow keys, Home and End, and sends a bubbling `marin-tab` event (`{ detail: { list, tab } }`). `marinTabSelect(tab)` chooses one from a script. An app writes no tab code.
+
+An app that keeps state per tab (Marin Zipper's drop area) listens for `marin-tab` and never sets `aria-selected` or `hidden` itself. To open a tab from the address (`#extract`, `?mode=extract`), it calls `marinTabSelect(tab, false)` and then does what its listener does, since a call with `false` sends no event.
 
 ## Slide show
 

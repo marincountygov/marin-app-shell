@@ -1,6 +1,6 @@
 # Text schema plan
 
-Status: step 1 built 2026-12-17 (App Shell 3.18.0, Marin UI 2.7.0). Step 2 (Zipper) is next.
+Status: steps 1 and 2 built 2026-12-17 (App Shell 3.19.1, Marin UI 2.8.1). Step 3 (Forms) is next.
 
 Move the words people see out of page markup and scripts and into schema-checked files, so MarinOS stays a product built from data, not a set of hand-typed pages.
 
@@ -149,6 +149,9 @@ Sessions are bundled so each one touches a set of repos once, with one commit pe
    - Choices made while building: keys have a seventh group, `action`, for buttons and menu items, so the no-period rule can apply to them; `tabs.json` names text keys, not words, so tab names are translated with the rest; the shell fills any `data-text` place still empty when a page loads; a translation entry keeps the English fingerprint in `"from"`.
    - Drift fixed: "Couldn't load …" for every load failure, "Try again" for every retry, "Marin County" in About and Accessibility, and the "Sorted by Name" comment.
 2. **Pilot: Zipper.** Small, has tabs and a drop zone. Moves page and script text to `text.json` and tabs to `tabs.json`, reaches zero. Fix anything the pilot shows in the shared layers in the same session.
+   - Built: Marin Zipper on App Shell 3.19.1 with about 150 entries in `text.json`, its two tabs in `tabs.json`, and no baseline (it went straight to zero). Its Node test reads the word lists, so a missing key fails it.
+   - What the pilot showed, now in the shared layers: an app's Node tests had no `marinText` (the shell ships `text-core.js`); the audit listed `.includes("Files")` and a `DOMException` message (both left out now); a `data-text` place holds words only, so code, a line break or a required mark gets its own element and help text names a button without bold; an app with state per tab listens for `marin-tab`; the word list schema fails "..." and "cancelled" (Marin UI 2.8.1).
+   - Drift fixed in Zipper: "Last Name" and "Date of Birth" are "Last name" and "Date of birth" everywhere, "Could not" is "Couldn't", "cancelled" is "canceled", "..." is "…", "1 bytes" is "1 byte", and the no-JavaScript line is the standard one.
 3. **Forms.** Shell form renderer plus `form.schema.json` finished from what Meeting Meter and QR need; move both apps. Shell minor release.
 4. **Small apps.** Anonymizer, Chat, Docs (screens only, not guides), Emergency, Jobs, Software, Census, Magic, Brand, Pulse (including its page builder). One PR per repo.
 5. **Large tools.** Links, CSV. Baselines first, then move in parts; each part ships on its own.

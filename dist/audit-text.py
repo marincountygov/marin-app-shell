@@ -11,7 +11,8 @@ shell draws from (marin-digital-standards product-design/schema-first.md). This 
     `aria-label`, `title`, `alt` and `placeholder` attributes. An element with `data-text="key"` (or an attribute
     with `data-text-aria-label="key"` and the like) is filled by build-text.py and is not listed.
   - a sentence-like string in the app's own JavaScript (a capital letter and a word, or words that end in . ? ! or …).
-    Strings compared with `===` or `case`, `console` lines and thrown errors are left out: a developer reads those.
+    Strings compared with `===`, `case` or `.includes(` and the like, `console` lines and thrown errors (a `DOMException`
+    too) are left out: a developer reads those.
   - a sentence-like string in a build script (`build*.py`, `generate*.py`, `gen_*.py`), leaving out docstrings,
     `print`, `raise`, `sys.exit` and argument help.
   - a `data-text` key that is in neither the shell's word list nor the app's.
@@ -209,8 +210,9 @@ def _unescape(value: str) -> str:
     return re.sub(r"\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1) or m.group(2), 16)), value).replace("\\'", "'").replace('\\"', '"')
 
 
-DEV_BEFORE = re.compile(r"(?:console\.\w+|new Error|Error|TypeError|RangeError|componentWarning|warn)\s*\([^)]*$|"
+DEV_BEFORE = re.compile(r"(?:console\.\w+|new Error|Error|TypeError|RangeError|DOMException|componentWarning|warn)\s*\([^)]*$|"
                         r"(?:===|!==|==|!=|\bcase)\s*$|\bkey\s*$|addEventListener\(\s*$|dispatchEvent\(new \w+\(\s*$|"
+                        r"\.(?:includes|indexOf|lastIndexOf|startsWith|endsWith)\(\s*$|"
                         r"\bcode\s*$|\btype\s*[:=]\s*$|(?:querySelector(?:All)?|closest|matches|getAttribute|setAttribute|"
                         r"hasAttribute|removeAttribute|toggleAttribute|createElement|marinText|dataset)\(\s*$")
 

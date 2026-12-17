@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.19.1 - 2026-12-17
+- `text-core.js` ships in `dist/` (installed as `vendor/marinos/text-core.js`), so an app's Node tests get the same `marinText` as the page: see "In a Node test" under "Text" in `docs/components.md`. Why: Marin Zipper's tests run its script with no page and had no way to read its word list.
+- `audit-text.py` no longer lists a string passed to `.includes(`, `.indexOf(`, `.startsWith(` or `.endsWith(` (a comparison, like `===`), or a `DOMException` message (an error a developer reads). Why: both showed up as typed words in Marin Zipper.
+- `docs/components.md` says what a `data-text` place may hold (words only; code, a line break or a required mark go in their own element) and how an app that keeps state per tab listens for `marin-tab` and opens a tab from the address.
+- Marin UI 2.8.1: a word list fails three periods in place of an ellipsis ("Preparing...") and "cancelled". Zipper had both.
+- Found while moving Marin Zipper, step 2 of `plans/TEXT-SCHEMA-PLAN.md`. Installing this release: nothing to change.
+
 ## 3.19.0 - 2026-12-17
 - New slide show: mark up a deck of cards with `[data-slides]` and a Fullscreen button (`data-slides-open`), and the shell shows it one card at a time in a full-screen modal dialog. Previous and Next, the arrow keys, Home and End, and a swipe move between slides; "Slide 3 of 8" shows at the top; fullscreen uses the browser's where there is one; Escape closes and focus goes back to the button that opened it. Each slide has its own address (`?slide=<id>`), so Back and Forward move between slides and a link opens one. A button on a card (`data-slides-start`) opens it at that card; in Wrapped it covers the card, so a click anywhere on a card opens it fullscreen there. Without JavaScript the slides stay a page of cards. Why: step 2 of `marin-pulse/plans/WRAPPED-PLAN.md`; Marin Pulse's Wrapped needs it, and any app with a deck of cards can use it.
 - Tab goes round inside the show, as in Expand. Why: a modal dialog alone lets Tab leave for the browser's toolbar.
