@@ -18,6 +18,8 @@ Version 2.2.0 adds the search-result helpers (`marinSearchWords`, `marinSearchSn
 
 Version 2.3.0 adds the report core (`window.marinReports`) without changing anything an existing app relies on.
 
+Version 3.19.0 adds the slide show (`[data-slides]`, `window.marinSlides`) and `audit-slides.py`, and takes Marin UI 2.8.0 (the Wrapped slide). Nothing changes for an app that does not use them.
+
 Version 3.16.0 adds install, offline use and updates for an app that sets `pwa:` in `marin.yml`: install writes `sw.js`, `manifest.webmanifest` and icons, and `audit-pwa.py` and `browser-pwa.py` check them. Nothing changes for an app without `pwa:`.
 
 Version 3.15.0 adds `window.marinSite(id)` and `data-marin-site` links, and lets `audit-hosts.py` accept files listed in `platform.catalog-built`. Nothing changes for an app that does not use them.

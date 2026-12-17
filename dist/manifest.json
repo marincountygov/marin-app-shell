@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "Marin App Shell",
-  "shellVersion": "3.18.0",
-  "marinUiVersion": "2.7.0",
+  "shellVersion": "3.19.0",
+  "marinUiVersion": "2.8.0",
   "installPath": "vendor/marinos",
   "fontPathContract": [
     "../fonts/Jost-wght.ttf",
@@ -377,7 +377,7 @@
   "files": {
     "README.md": {
       "bytes": 1606,
-      "sha256": "3b805e55e5bba1180186b134af5dc0f24cf8fc89c28bc522381f2a5ee0a367f4"
+      "sha256": "b9baa42fb122e1d3bbaf9dea7fcd04a4f3b47363df692d800f6aa894bea54822"
     },
     "audit-a11y.py": {
       "bytes": 7416,
@@ -447,6 +447,10 @@
       "bytes": 3754,
       "sha256": "efab1285ae085aee08bd82c4641ef4c625eb01f9d8ec1bd92f313359eb7dd477"
     },
+    "audit-slides.py": {
+      "bytes": 5980,
+      "sha256": "8400c7331bb90535c3cd3ddc3f9652095bdf91665f858affa1081b4b5ab77351"
+    },
     "audit-steps.py": {
       "bytes": 8883,
       "sha256": "a83baf2b976682bae4741b8b45996fc235b5ca5f3b2cf6cfa2d6cb804949bdaf"
@@ -457,7 +461,7 @@
     },
     "brand-source.json": {
       "bytes": 17571,
-      "sha256": "f26e3a6bd1b1f92ba4bfd9055bc9e89cc2bb29d49296ec20cea091b883557ce5"
+      "sha256": "22f6453c7e223b5c20e0e7436c708be3b4024d7128ee97a2a384bf9da0588e15"
     },
     "browser-pwa.py": {
       "bytes": 14486,
@@ -804,16 +808,16 @@
       "sha256": "f8f0fe2b93d58373733ace02c2706054e691201e63946cbe91ada3bb990f575a"
     },
     "marinos.css": {
-      "bytes": 174911,
-      "sha256": "288484d454fcee4b040ea6c544edbc51685f863374ec072b742b5a33fde2a010"
+      "bytes": 192231,
+      "sha256": "3ab5dd8e186039763303d59e791ac7e159d88ca7084e6026a61faa6fd8637a79"
     },
     "marinos.js": {
-      "bytes": 392341,
-      "sha256": "f448b3dd3735eb20f365345eaa5c7d8da540317548c7ebf7aa3167a259afc568"
+      "bytes": 404675,
+      "sha256": "e044de8d5427d658995228d5756e7b55693b42e57f06eba77fe57ea13b9f6e3f"
     },
     "pwa-worker.js": {
       "bytes": 5452,
-      "sha256": "f0d81099e866acf8e0c3fc81769bdf87a9abd2010d4e1d7c83dc736481cf550a"
+      "sha256": "47ac679c8c25481b8e122b609eb58292acb87e2da1b075c4548b31da3fd55d8b"
     },
     "search-sources.schema.json": {
       "bytes": 1759,
@@ -828,8 +832,8 @@
       "sha256": "1e0af26eba7752cd15f44555aa022615e72183539017981cc21b91d1628396fb"
     },
     "text.json": {
-      "bytes": 21170,
-      "sha256": "5fe542346327aba49c577e4de7e11a0099357c21031e197930ec394152acea5d"
+      "bytes": 21761,
+      "sha256": "1a1b9d51e299e8796e98c6d8b2460f7371c791806217ac30e2fcf4d81e131c59"
     },
     "text.schema.json": {
       "bytes": 6523,

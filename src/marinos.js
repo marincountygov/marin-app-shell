@@ -1853,6 +1853,264 @@
   window.marinSteps = marinSteps;
   document.querySelectorAll("nav[data-steps]").forEach(marinSteps);
 
+  // Slide show: [data-slides] holds slides (its section[id] children, each with an h2). Without JavaScript they are a
+  // page of cards. A button[data-slides-open="<deck id>"] presents them from the first, and a button[data-slides-start]
+  // inside a slide presents them from that slide; both are hidden in the markup and shown here. The show is a native
+  // modal dialog (Tab stays inside, the page behind is inert, Escape closes, focus goes back to the button that opened
+  // it), with one slide at a time, a visible "Slide 3 of 8", Previous (icon-only) and Next (words), the arrow keys,
+  // Home and End, a swipe, a fullscreen button, and an address per slide (?slide=<id>) so Back and Forward move between
+  // slides and a link opens one. The first slide has no Previous and the last has no Next. No autoplay.
+  const SLIDE_PARAM = "slide";
+  const slideDecks = [];
+  function slideFromAddress() {
+    return new URLSearchParams(location.search).get(SLIDE_PARAM);
+  }
+  function addressFor(id) {
+    const url = new URL(location.href);
+    if (id) url.searchParams.set(SLIDE_PARAM, id);
+    else url.searchParams.delete(SLIDE_PARAM);
+    url.hash = "";
+    return url.href;
+  }
+  function slidesButton(className, icon, label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    if (icon) button.append(createLucideIcon(icon));
+    if (label) {
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+    return button;
+  }
+
+  function marinSlides(deck) {
+    if (!deck) return null;
+    if (deck.marinSlidesControl) return deck.marinSlidesControl;
+    const slides = [...deck.children].filter((child) => child.matches("section[id]") && child.querySelector("h2"));
+    if (!slides.length) return null;
+    deck.dataset.slidesReady = "true";
+    const name = deck.dataset.slidesName || document.querySelector("main h1")?.textContent.replace(/\s+/g, " ").trim() || document.title;
+    const baseTitle = document.title;
+    const appPart = baseTitle.includes(" | ") ? baseTitle.slice(baseTitle.indexOf(" | ")) : "";
+    const heading = (slide) => slide.querySelector("h2");
+    const headline = (slide) => heading(slide).textContent.replace(/\s+/g, " ").trim();
+    const indexOf = (id) => slides.findIndex((slide) => slide.id === id);
+    let dialog = null;
+    let position = null;
+    let previous = null;
+    let next = null;
+    let fullscreen = null;
+    let placeholder = null;
+    let opener = null;
+    let current = -1;
+    let closingFromHistory = false;
+
+    function drawFullscreen() {
+      const on = document.fullscreenElement === dialog;
+      const word = marinText(on ? "action.exitFullscreen" : "action.fullscreen");
+      fullscreen.replaceChildren(createLucideIcon(on ? "minimize" : "maximize"));
+      fullscreen.setAttribute("aria-label", word);
+      fullscreen.title = word;
+    }
+
+    function build() {
+      dialog = document.createElement("dialog");
+      dialog.className = "slides-show";
+      dialog.setAttribute("aria-label", name);
+      const bar = document.createElement("div");
+      bar.className = "slides-show__bar";
+      position = document.createElement("p");
+      position.className = "slides-show__position";
+      position.id = `${deck.id || "slides"}-position`;
+      const tools = document.createElement("div");
+      tools.className = "slides-show__tools";
+      fullscreen = slidesButton("action-button slides-show__fullscreen", null, null);
+      fullscreen.hidden = !document.fullscreenEnabled;
+      fullscreen.addEventListener("click", () => {
+        if (document.fullscreenElement === dialog) document.exitFullscreen().catch(() => {});
+        else dialog.requestFullscreen?.().catch(() => {});
+      });
+      const close = slidesButton("action-button slides-show__close", "x", marinText("action.closeSlides"));
+      close.addEventListener("click", () => dialog.close());
+      tools.append(fullscreen, close);
+      bar.append(position, tools);
+      const stage = document.createElement("div");
+      stage.className = "slides-show__stage";
+      const pager = document.createElement("nav");
+      pager.className = "slides-show__pager";
+      pager.setAttribute("aria-label", marinText("page.slides.pager"));
+      previous = slidesButton("action-button", "arrow-left", marinText("action.previousSlide"));
+      previous.addEventListener("click", () => go(current - 1));
+      next = slidesButton("primary", null, null);
+      next.append(marinText("action.nextSlide"), createLucideIcon("arrow-right"));
+      next.addEventListener("click", () => go(current + 1));
+      pager.append(previous, next);
+      dialog.append(bar, stage, pager);
+      drawFullscreen();
+      document.addEventListener("fullscreenchange", () => { if (dialog) drawFullscreen(); });
+
+      dialog.addEventListener("keydown", (event) => {
+        // Tab goes round inside the show, as in Expand; a modal dialog alone lets it leave for the browser's toolbar.
+        if (event.key === "Tab") {
+          const items = [...dialog.querySelectorAll(EXPAND_FOCUSABLE)].filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
+          if (!items.length) return;
+          const first = items[0];
+          const last = items[items.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target.closest?.("input, select, textarea, [contenteditable]")) return;
+        const moves = { ArrowRight: current + 1, PageDown: current + 1, ArrowLeft: current - 1, PageUp: current - 1, Home: 0, End: slides.length - 1 };
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        go(moves[event.key]);
+      });
+      // A swipe with a finger or pen. Previous and Next always work, so a swipe is never the only way.
+      let start = null;
+      stage.addEventListener("pointerdown", (event) => {
+        start = event.pointerType === "mouse" ? null : { x: event.clientX, y: event.clientY };
+      });
+      stage.addEventListener("pointerup", (event) => {
+        if (!start) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        start = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(current + (dx < 0 ? 1 : -1));
+      });
+      stage.addEventListener("pointercancel", () => { start = null; });
+      dialog.addEventListener("close", finish);
+    }
+
+    function paint(index, { focus = true } = {}) {
+      current = index;
+      const slide = slides[index];
+      slides.forEach((each, n) => {
+        each.hidden = n !== index;
+        each.classList.toggle("is-current", n === index);
+        const h2 = heading(each);
+        if (n === index) {
+          h2.setAttribute("tabindex", "-1");
+          h2.setAttribute("aria-describedby", position.id);
+        } else {
+          h2.removeAttribute("aria-describedby");
+        }
+      });
+      position.textContent = marinText("page.slides.position", { n: index + 1, total: slides.length });
+      // Focus leaves a button before it is hidden (Previous on the first slide, Next on the last).
+      if (focus) heading(slide).focus({ preventScroll: true });
+      previous.hidden = index === 0;
+      next.hidden = index === slides.length - 1;
+      document.title = marinText("page.slides.title", { name, slide: headline(slide), n: index + 1, total: slides.length }) + appPart;
+      deck.dispatchEvent(new CustomEvent("marin-slide-change", { bubbles: true, detail: { id: slide.id, index, total: slides.length } }));
+    }
+
+    function go(index, { push = true } = {}) {
+      if (!dialog?.open) return;
+      const target = Math.max(0, Math.min(slides.length - 1, index));
+      if (target === current) return;
+      paint(target);
+      if (push) history.pushState({ marinSlide: slides[target].id }, "", addressFor(slides[target].id));
+    }
+
+    function open(id, button, { push = true } = {}) {
+      const index = Math.max(0, indexOf(id));
+      if (dialog?.open) {
+        go(index, { push });
+        return;
+      }
+      if (!dialog) build();
+      opener = button || null;
+      placeholder = document.createComment("slides");
+      deck.before(placeholder);
+      dialog.querySelector(".slides-show__stage").append(deck);
+      document.body.append(dialog);
+      document.documentElement.classList.add("has-slides");
+      dialog.showModal();
+      current = -1;
+      paint(index);
+      if (push) history.pushState({ marinSlide: slides[index].id }, "", addressFor(slides[index].id));
+      else history.replaceState({ marinSlide: slides[index].id }, "", addressFor(slides[index].id));
+    }
+
+    function finish() {
+      if (document.fullscreenElement === dialog) document.exitFullscreen().catch(() => {});
+      placeholder?.replaceWith(deck);
+      placeholder = null;
+      dialog.remove();
+      document.documentElement.classList.remove("has-slides");
+      slides.forEach((slide) => {
+        slide.hidden = false;
+        slide.classList.remove("is-current");
+        heading(slide).removeAttribute("aria-describedby");
+        heading(slide).removeAttribute("tabindex");
+      });
+      const last = slides[current];
+      current = -1;
+      document.title = baseTitle;
+      if (!closingFromHistory && slideFromAddress()) history.replaceState(null, "", addressFor(null));
+      closingFromHistory = false;
+      // Back to the button that opened it, else the slide's own Present button, else the Present button for the deck.
+      const back = (opener && opener.isConnected && !opener.hidden && opener)
+        || last?.querySelector("[data-slides-start]:not([hidden])")
+        || (deck.id && document.querySelector(`[data-slides-open="${CSS.escape(deck.id)}"]:not([hidden])`));
+      opener = null;
+      if (back) back.focus();
+      else if (last) {
+        last.setAttribute("tabindex", "-1");
+        last.focus();
+      }
+    }
+
+    function close({ fromHistory = false } = {}) {
+      if (!dialog?.open) return;
+      closingFromHistory = fromHistory;
+      dialog.close();
+    }
+
+    if (deck.id) {
+      document.querySelectorAll(`[data-slides-open="${CSS.escape(deck.id)}"]`).forEach((button) => {
+        button.hidden = false;
+        button.addEventListener("click", () => open(slides[0].id, button));
+      });
+    }
+    slides.forEach((slide) => {
+      slide.querySelectorAll("[data-slides-start]").forEach((button) => {
+        button.hidden = false;
+        button.addEventListener("click", () => open(slide.id, button));
+      });
+    });
+
+    const control = {
+      open: (id) => open(id || slides[0].id, document.activeElement),
+      go: (id) => go(indexOf(id)),
+      close: () => close(),
+      fromAddress() {
+        const id = slideFromAddress();
+        if (id && indexOf(id) >= 0) {
+          if (dialog?.open) go(indexOf(id), { push: false });
+          else open(id, null, { push: false });
+        } else if (dialog?.open) close({ fromHistory: true });
+      },
+      get current() { return current >= 0 ? slides[current].id : null; },
+    };
+    deck.marinSlidesControl = control;
+    slideDecks.push(control);
+    return control;
+  }
+  window.marinSlides = marinSlides;
+  document.querySelectorAll("[data-slides]").forEach(marinSlides);
+  window.addEventListener("popstate", () => slideDecks.forEach((control) => control.fromAddress()));
+  // A link with ?slide=<id> opens that slide. Only one deck can hold that id, so only it opens.
+  if (slideFromAddress()) slideDecks.forEach((control) => control.fromAddress());
+
   // Collapsible filter panels (Marin UI 1.28.0): any button[data-filter-toggle] hides and shows the filter
   // panel it controls (aria-controls) inside its nearest .search-layout. The shell draws the Lucide
   // panel-right-open icon while the panel is open and panel-left-open while it is hidden (unless the button holds
