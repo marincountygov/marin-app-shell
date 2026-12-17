@@ -4,6 +4,7 @@
 - Marin UI 2.6.0: on a phone (720px and under) the app header is one short row, with a 32px icon, no description and the Menu button beside the app name. A page has less space above and below its content, a smaller page title and less space under the search. Why: the header took 168px of a phone's first screen; it now takes 81px.
 - "On this page" (`.toc`, `.docs-toc`) starts closed where it sits above the content. `marinOnThisPage()` adds a button to the list's heading that opens it (`aria-expanded`, `aria-controls`, `data-toc` on the box); on a wide screen the button is hidden and the list is open. Steps' "On this page" gets the same button. Why: on a Marin Docs procedure the open list was 308px tall before the text began.
 - On a phone the search's kept place has 1rem under it, to match Marin UI, so nothing moves when it draws.
+- Marin UI 2.6.1: on a phone a document page (`.page`) has the same 1rem space as other pages, so its sides line up with the header, and "On this page" sits 1rem above the text (was 3.5rem). Why: step 3 of Marin UI's `plans/MOBILE-HEADER-PLAN.md`, a review of every app at 320, 375 and 720px.
 - `tests/browser_smoke.py` checks the phone header and "On this page"; `tests/browser_first_paint.py` checks the search's kept place on a phone.
 - Installing this release: nothing to change. The description stays in `app-description`; it shows on wider screens.
 
