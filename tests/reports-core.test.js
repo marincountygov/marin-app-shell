@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const R = require('../src/reports-core.js');
+R.useText(require('../src/text-core.js').makeText({ shell: require('../src/text.json'), strict: true }));
 const sample = () => R.create({ title: 'Report <report>', prepared: '2026-11-18', filters: 'Showing: all', sources: [{ label: 'Book', url: 'https://example.org/b.pdf' }, { label: 'Bad', url: 'javascript:alert(1)' }],
   sections: [{ type: 'table', head: ['Area', 'FY 2026-27'], rows: [['Safety', '$1'], ['A|B', '$2']], values: [['Safety', 1], ['A|B', 2]] }] }).report;
 

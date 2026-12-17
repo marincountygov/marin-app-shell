@@ -1,0 +1,194 @@
+{
+  "note": "Typed text this app had when the text audit began. Move each into text.json and remove it here; audit-text.py --fail fails on anything new and on an entry that is fixed but still listed.",
+  "entries": [
+    {
+      "file": "index.html",
+      "text": "A list and its cards"
+    },
+    {
+      "file": "index.html",
+      "text": "A table"
+    },
+    {
+      "file": "index.html",
+      "text": "About, Security, Accessibility, and Updates framework"
+    },
+    {
+      "file": "index.html",
+      "text": "Action buttons",
+      "count": 2
+    },
+    {
+      "file": "index.html",
+      "text": "An image"
+    },
+    {
+      "file": "index.html",
+      "text": "Application CSS and JavaScript"
+    },
+    {
+      "file": "index.html",
+      "text": "Application metadata and security configuration"
+    },
+    {
+      "file": "index.html",
+      "text": "Application-owned"
+    },
+    {
+      "file": "index.html",
+      "text": "Applications vendor a pinned release of this shell. Header, navigation, standard information pages, footer, shared styling, and common behavior are generated from a stable component API."
+    },
+    {
+      "file": "index.html",
+      "text": "Distribution contract"
+    },
+    {
+      "file": "index.html",
+      "text": "Each consuming application remains responsible for the accessibility of its own workflow, content, custom controls, and application-specific styles."
+    },
+    {
+      "file": "index.html",
+      "text": "Every group below is one"
+    },
+    {
+      "file": "index.html",
+      "text": "Footer, feedback control, routing, and shared utilities"
+    },
+    {
+      "file": "index.html",
+      "text": "Link context"
+    },
+    {
+      "file": "index.html",
+      "text": "Marin App Shell separates the shared MarinOS runtime from the starter template. Established apps pin a shell release instead of receiving structural HTML and CSS migrations from"
+    },
+    {
+      "file": "index.html",
+      "text": "Marin County at a glance"
+    },
+    {
+      "file": "index.html",
+      "text": "Marin County operational information"
+    },
+    {
+      "file": "index.html",
+      "text": "Marin Docs"
+    },
+    {
+      "file": "index.html",
+      "text": "Marin Pulse"
+    },
+    {
+      "file": "index.html",
+      "text": "Marin UI baseline"
+    },
+    {
+      "file": "index.html",
+      "text": "MarinOS banner and application header"
+    },
+    {
+      "file": "index.html",
+      "text": "Minimal integration"
+    },
+    {
+      "file": "index.html",
+      "text": "Minimal integration code"
+    },
+    {
+      "file": "index.html",
+      "text": "Native custom elements using light DOM"
+    },
+    {
+      "file": "index.html",
+      "text": "Primary workflow and content"
+    },
+    {
+      "file": "index.html",
+      "text": "Release"
+    },
+    {
+      "file": "index.html",
+      "text": "Rendering"
+    },
+    {
+      "file": "index.html",
+      "text": "Run"
+    },
+    {
+      "file": "index.html",
+      "text": "Runtime"
+    },
+    {
+      "file": "index.html",
+      "text": "Shared structure without template migrations"
+    },
+    {
+      "file": "index.html",
+      "text": "Shell release"
+    },
+    {
+      "file": "index.html",
+      "text": "Shell releases"
+    },
+    {
+      "file": "index.html",
+      "text": "Shell version"
+    },
+    {
+      "file": "index.html",
+      "text": "Shell-owned"
+    },
+    {
+      "file": "index.html",
+      "text": "Sort"
+    },
+    {
+      "file": "index.html",
+      "text": "Static HTML, CSS, and JavaScript"
+    },
+    {
+      "file": "index.html",
+      "text": "Steps the app completes"
+    },
+    {
+      "file": "index.html",
+      "text": "The Marin App Shell icon, a grid of four squares"
+    },
+    {
+      "file": "index.html",
+      "text": "The application loads its own CSS after the shell so app-specific rules remain local."
+    },
+    {
+      "file": "index.html",
+      "text": "The distribution is designed for self-contained static deployment. Applications copy it into their own repository and do not depend on a live CDN or central runtime."
+    },
+    {
+      "file": "index.html",
+      "text": "The shell provides a skip link, visible keyboard focus, semantic header and footer landmarks, responsive navigation, live status regions, reduced-motion support, and minimum control sizing."
+    },
+    {
+      "file": "index.html",
+      "text": "What it added"
+    },
+    {
+      "file": "index.html",
+      "text": "and synchronize the required local fonts. Do not edit vendored files inside an app."
+    },
+    {
+      "file": "index.html",
+      "text": "element. The shell draws the buttons in one order, with the same sizes, spacing, words and messages."
+    },
+    {
+      "file": "index.html",
+      "text": "loading"
+    },
+    {
+      "file": "index.html",
+      "text": "or"
+    },
+    {
+      "file": "index.html",
+      "text": "to install"
+    }
+  ]
+}

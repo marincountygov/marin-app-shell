@@ -58,7 +58,7 @@ def adapt_brand(css: str) -> str:
 
 def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     lock = verify_inputs(root)
-    verify_file(root / "vendor/licenses/OPEN_SANS_OFL.txt", lock["fonts"]["vendor/fonts/open-sans/OFL.txt"], "Open Sans license input")
+    verify_file(root / "vendor/licenses/OPEN_SANS_OFL.txt", lock["fonts"]["vendor/fonts/open-sans/OFL.txt"], "Open Sans license input")  # text-audit: allow (a build message)
     version = (root / "SHELL_VERSION").read_text().strip()
     ui_version = lock["marinUiVersion"]
     require(re.fullmatch(r"\d+\.\d+\.\d+", version) is not None, "Invalid SHELL_VERSION")
@@ -74,6 +74,11 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     sites = (root / "src/sites.json").read_bytes()  # every MarinOS site's address, from the catalog (scripts/sync-sites.py)
     require(js.count("__MARINOS_SITES__") == 1, "Expected one MarinOS sites slot")
     js = js.replace("__MARINOS_SITES__", json.dumps(json.loads(sites), ensure_ascii=True, separators=(",", ":")))
+    text = json.loads((root / "src/text.json").read_text(encoding="utf-8"))  # the shell's word list (build-text.py and audit-text.py check it)
+    require(js.count("__MARINOS_TEXT__") == 1, "Expected one shell word list slot")
+    js = js.replace("__MARINOS_TEXT__", json.dumps(text, ensure_ascii=True, separators=(",", ":")))
+    require(js.count("/* __MARIN_TEXT_CORE__ */") == 1, "Expected one text core slot")
+    js = js.replace("/* __MARIN_TEXT_CORE__ */", (root / "src/text-core.js").read_text().strip())
     require(js.count("__LUCIDE_ICONS__") == 1, "Expected one generated Lucide input slot")
     js = js.replace("__LUCIDE_ICONS__", json.dumps(icon_map, ensure_ascii=True, sort_keys=True))
     require(js.count("/* __MARIN_REPORTS_CORE__ */") == 1, "Expected one report core slot")
@@ -114,6 +119,11 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["audit-hosts.py"] = (root / "scripts/audit-hosts.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["audit-search.py"] = (root / "scripts/audit-search.py").read_bytes()  # an app with a search runs this from vendor/marinos/ in its own check, with --fail
     files["search-sources.schema.json"] = (root / "vendor/marin-ui/search-sources.schema.json").read_bytes()  # what an app's search-sources.json must follow; the audit reads it from beside itself
+    files["text.json"] = (root / "src/text.json").read_bytes()  # the shell's word list: build-text.py checks an app's list against it, audit-text.py reads its keys
+    files["build-text.py"] = (root / "scripts/build-text.py").read_bytes()  # an app writes its words and tabs with this, and its check runs it with --check
+    files["audit-text.py"] = (root / "scripts/audit-text.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
+    for schema in ("text.schema.json", "tabs.schema.json", "form.schema.json"):
+        files[schema] = (root / "vendor/marin-ui" / schema).read_bytes()  # what text.json, tabs.json and form.json must follow; build-text.py reads them from beside itself
     files["pwa-worker.js"] = expand((root / "src/pwa-worker.js").read_text()).encode()  # install.py writes an app's sw.js from it (marin.yml pwa:)
     files["audit-pwa.py"] = (root / "scripts/audit-pwa.py").read_bytes()  # an app with pwa: runs this from vendor/marinos/ in its own check, with --fail
     files["browser-pwa.py"] = (root / "scripts/browser-pwa.py").read_bytes()  # an app with pwa: runs this browser test from vendor/marinos/
@@ -123,7 +133,7 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
         files[f"icons/lucide/{name}.svg"] = (root / f"vendor/icons/lucide/{name}.svg").read_bytes()
     files["icons/lucide/LICENSE"] = (root / "vendor/icons/lucide/LICENSE").read_bytes()
     manifest = {
-        "schema": 1, "name": "Marin App Shell", "shellVersion": version,
+        "schema": 1, "name": "Marin App Shell", "shellVersion": version,  # text-audit: allow (the package name in manifest.json)
         "marinUiVersion": ui_version, "installPath": "vendor/marinos",
         "fontPathContract": ["../fonts/Jost-wght.ttf", "../fonts/open-sans/OpenSans-VariableFont_wdth,wght.woff2"],
         "fontAssets": {path: {k: v for k, v in meta.items() if k != "source"} for path, meta in lock["fonts"].items()},

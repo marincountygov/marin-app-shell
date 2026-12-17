@@ -28,7 +28,10 @@ def main() -> None:
                "vendor/marin-ui/card.schema.json": "schemas/card.schema.json",
                "vendor/marin-ui/filter-panel.schema.json": "schemas/filter-panel.schema.json",
                "vendor/marin-ui/home.schema.json": "schemas/home.schema.json",
-               "vendor/marin-ui/search-sources.schema.json": "schemas/search-sources.schema.json"}
+               "vendor/marin-ui/search-sources.schema.json": "schemas/search-sources.schema.json",
+               "vendor/marin-ui/text.schema.json": "schemas/text.schema.json",
+               "vendor/marin-ui/tabs.schema.json": "schemas/tabs.schema.json",
+               "vendor/marin-ui/form.schema.json": "schemas/form.schema.json"}
     mapping.update({f"vendor/icons/lucide/{n}.svg": f"vendor/icons/lucide/{n}.svg" for n in ICON_NAMES})
     for path in [*mapping.values(), *FONT_PATHS]:
         require_plain_path(source / path, source)

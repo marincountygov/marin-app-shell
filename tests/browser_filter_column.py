@@ -380,17 +380,17 @@ def results_and_errors(page, base):
     page.click("#items-filter-panel .action-button")
     require(not page.is_visible("#items-filter-panel-date-error") and page.input_value("#items-filter-panel-date-to") == "", "Reset clears the error and the fields")
 
-    # A file that will not load shows a message and a Retry, not an empty column.
+    # A file that will not load shows a message and Try again, not an empty column.
     EXPECTING_ERRORS["on"] = True
     page.route("**/filters/valid-column.json", lambda route: route.fulfill(status=500, body="no"))
     page.goto(base + FIXTURE)
     page.wait_for_selector("[data-filter-column] [role=alert]")
-    require(page.inner_text("[data-filter-column] [role=alert]").startswith("Could not load the filters."), "A load failure says so")
+    require(page.inner_text("[data-filter-column] [role=alert]").startswith("Couldn't load the filters."), "A load failure says so")
     page.unroute("**/filters/valid-column.json")
     EXPECTING_ERRORS["on"] = False
     page.click("[data-filter-column] [role=alert] button")
     page.wait_for_selector("#item-search", state="attached")
-    require(page.locator("[data-filter-column] .app-alert").count() == 0, "Retry draws the column and clears the message")
+    require(page.locator("[data-filter-column] .app-alert").count() == 0, "Try again draws the column and clears the message")
 
 
 def results_line(page, base):

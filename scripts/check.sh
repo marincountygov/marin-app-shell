@@ -31,6 +31,9 @@ if command -v node >/dev/null 2>&1; then
   node "$ROOT_DIR/tests/icon_stroke_defaults.js"
   printf 'Checking the report core...\n'
   node --test "$ROOT_DIR/tests/reports-core.test.js" > /dev/null
+  printf 'Checking the word list lookup (marinText)...\n'
+  node --test "$ROOT_DIR/tests/text-core.test.js" > /dev/null
+  node --check "$ROOT_DIR/src/text-core.js"
   node --check "$ROOT_DIR/src/reports-core.js"
 else
   printf 'SKIP: Node unavailable; JavaScript syntax and icon-default unit checks not performed.\n' >&2
@@ -79,6 +82,11 @@ else
   printf 'SKIP: marin-digital-standards is not next to this repo; outside code was not checked against the approved list.\n' >&2
 fi
 python3 "$ROOT_DIR/tests/test_build_home.py"
+# Words: the shell's word list follows Marin UI's text.schema.json, its pages match it, and nothing new is typed in.
+python3 "$ROOT_DIR/tests/test_build_text.py"
+python3 "$ROOT_DIR/tests/test_audit_text.py"
+python3 "$ROOT_DIR/scripts/build-text.py" "$ROOT_DIR" --check
+python3 "$ROOT_DIR/scripts/audit-text.py" "$ROOT_DIR" --fail
 python3 "$ROOT_DIR/tests/test_audit_descriptions.py"
 python3 "$ROOT_DIR/tests/test_audit_pr_text.py"
 python3 "$ROOT_DIR/tests/test_rewrite_pr_text.py"
@@ -102,6 +110,7 @@ if [[ "$BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_search.py"
   python3 "$ROOT_DIR/tests/browser_button_patterns.py"
   python3 "$ROOT_DIR/tests/browser_steps.py"
+  python3 "$ROOT_DIR/tests/browser_text.py"
   python3 "$ROOT_DIR/tests/browser_link_context.py"
   python3 "$ROOT_DIR/tests/browser_actions.py"
   python3 "$ROOT_DIR/tests/browser_sort.py"

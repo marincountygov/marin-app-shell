@@ -201,3 +201,13 @@ Release 2.0.0 is breaking for an app that has a filter column. The shell install
 4. Delete the app's own code that builds, fills, resets or reads the column, its address handling for filters, and its CSS copies of the column. Listen for `marin-filter-change` (`detail.state`) and call `setCounts`, `setResults` and `reset` on the element instead. Put `<marin-results>` above the results, and delete the app's own count line, result-count announcement, "no results" text and "active filters" text.
 5. Move sort out of the column to above the results.
 6. Run `python3 vendor/marinos/audit-filter-column.py . --fail` and the app's own tests. Add the audit to the app's `scripts/check.sh` and CI.
+
+## Moving to 3.18.0: words in word lists
+
+Nothing breaks: an app keeps its typed words until it moves them. To start (marin-app-shell `plans/TEXT-SCHEMA-PLAN.md`):
+
+1. Install the release: `bash scripts/install.sh /path/to/app`.
+2. Run `python3 vendor/marinos/audit-text.py . --write-baseline` and commit `text-baseline.json`. Add `python3 "$ROOT_DIR/vendor/marinos/build-text.py" "$ROOT_DIR" --check` and `python3 "$ROOT_DIR/vendor/marinos/audit-text.py" "$ROOT_DIR" --fail` to `scripts/check.sh`.
+3. Replace the app's no-JavaScript line and loading line with `data-text="page.noscript"` and `data-text="page.loading"`. Words the app's people need beyond them go in `page.noscriptMore` and `page.loadingMore` in its `text.json`, on a line of their own under the standard one.
+4. Move the rest a screen at a time: write `text.json` (and `tabs.json` for a row of tabs), put `data-text` keys in the page and `marinText` calls in scripts, add the `generated text` lines to the head, run `build-text.py .`, then `audit-text.py . --write-baseline` again so the baseline drops. Compare each page's text before and after; only fixed drift may change.
+5. When the audit finds nothing, delete `text-baseline.json`.
