@@ -1,6 +1,6 @@
 # Plan: apps can live on any domain
 
-Status: Approved 2026-12-16. Steps 1 and 2 built (App Shell 3.14.0); step 3 built (App Shell 3.15.0). Step 4 waits for open decision 1. Must be done before step 1 of [PWA-PLAN.md](PWA-PLAN.md).
+Status: Approved 2026-12-16. Steps 1 and 2 built (App Shell 3.14.0); step 3 built (App Shell 3.15.0). Step 4 waits for open decision 1.
 
 ## Problem
 

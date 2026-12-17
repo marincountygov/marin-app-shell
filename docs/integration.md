@@ -66,7 +66,7 @@ Every MarinOS site (MarinOS itself, `marin-data`, each app) can live on any doma
 
 ## Install, offline and updates
 
-An app can be added to a phone's or computer's home screen, open offline and take updates (App Shell 3.16.0 and later). It turns this on in `marin.yml`:
+An app can be added to a phone's or computer's home screen, open offline and take updates (App Shell 3.16.0 and later). The rules every app follows (the three modes, what is never saved, updates that never lose work) are in `marin-digital-standards/product-design/home-screen-and-offline.md`. It turns this on in `marin.yml`:
 
 ```yaml
 pwa:
