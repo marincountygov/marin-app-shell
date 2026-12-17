@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.16.0 - 2026-12-16
+- An app can be added to a home screen, open offline and take updates. It turns this on with `pwa:` in `marin.yml` (`install`, `offline: none | shell | full`, `short_name`). Install writes the app's `sw.js`, `manifest.webmanifest` and icons in `pwa/`, and `marinos.js` adds the manifest to every page and registers the worker for the app's folder. Why: Marin Emergency had its own offline worker, and every other app needed the same thing.
+- The worker comes from one shared file, `dist/pwa-worker.js`, started from Marin Emergency's: network first, the saved copy when the network fails, gives a server error or takes more than 5 seconds. It never saves requests to other sites, anything but a GET, sign-ins, `no-store` or `private` answers, or redirects. Every cache name starts with the repo name, so apps on one domain never touch each other's.
+- The list of files to save is built from what the app's top-level pages load, so it cannot fall behind. The worker's version is the shell version plus a fingerprint of the list.
+- One status line at the top of `main#main` says when the device is offline and back online, and offers **Update now** when a new version is ready. It never reloads a page marked `<body data-unsaved-work>`.
+- Icons are drawn from the app's catalog icon (`catalog-entry.json`) in white on Marin blue, in plain Python with no image library: 192, 512, a maskable 512 and a 180 Apple touch icon.
+- New `audit-pwa.py`, shipped in `dist/`: it draws the files again from the app and lists one that is missing, edited or out of date, an app's own `sw.js` beside `pwa:`, files `pwa:` no longer asks for, and a content policy that blocks the manifest or worker. `sweep-apps.py` runs it on every repo, and lists a `scripts/check.sh` that does not run it when marin.yml has `pwa:`.
+- New `browser-pwa.py`, shipped in `dist/`: an app's browser test for install, offline per mode, a server error and a slow connection, back online, and an update (refused with unsaved work, then applied, old caches removed, another app's kept), with axe-core on each message in light and dark. `tests/browser_pwa.py` runs it on a small app in each mode.
+- `marin_manifest.py` reads the `pwa:` block (`read_pwa`), with its defaults and checks. `AssetError` and `require` moved to `marin_errors.py` so the audit can ship without the build's other modules; `assets.py` still provides them.
+- Installing this release: nothing changes for an app without `pwa:`. To turn it on, add `pwa:` and `catalog-entry.json`, remove any worker of the app's own, install, commit the written files, and add `audit-pwa.py` to `scripts/check.sh` (`plans/PWA-PLAN.md` steps 2 to 4).
+
 ## 3.15.0 - 2026-12-16
 - App code reads another MarinOS site's address by catalog id: `window.marinSite("marin-brand")`. It follows the live catalog, so read it when it is needed. Why: an app that links to or reads from another app had to write its address by hand.
 - A link in a page can name a site: `<a href="../marin-anonymizer/" data-marin-site="marin-anonymizer">`. The shell points it at the site's catalog address and keeps what follows the site's folder; the relative `href` is the fallback. A page that adds such links after load calls `window.marinSiteLinks(container)`.

@@ -54,6 +54,7 @@ printf 'Running release and installer regression tests...\n'
 python3 "$ROOT_DIR/tests/test_release.py"
 python3 "$ROOT_DIR/tests/test_audit_buttons.py"
 python3 "$ROOT_DIR/tests/test_audit_hosts.py"
+python3 "$ROOT_DIR/tests/test_pwa.py"
 printf 'Checking the MarinOS addresses against the catalog...\n'
 python3 "$ROOT_DIR/scripts/sync-sites.py" --check
 python3 "$ROOT_DIR/scripts/audit-hosts.py" "$ROOT_DIR" --fail
@@ -108,6 +109,7 @@ if [[ "$BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_charts.py"
   python3 "$ROOT_DIR/tests/browser_header_menu.py"
   python3 "$ROOT_DIR/tests/browser_first_paint.py"
+  python3 "$ROOT_DIR/tests/browser_pwa.py" ${FONT_ARGS[@]+"${FONT_ARGS[@]}"}
   python3 "$ROOT_DIR/scripts/scan-a11y.py" "$ROOT_DIR" --fail
 else
   printf 'SKIP: Browser/font rendering not requested; add --browser for fixture checks.\n'

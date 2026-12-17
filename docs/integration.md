@@ -64,6 +64,50 @@ Every MarinOS site (MarinOS itself, `marin-data`, each app) can live on any doma
 - `audit-hosts.py` lists hand-written addresses. The app's own address, data IDs (`<site>/id/...`) and the security settings are allowed, and so are the catalog's addresses in files listed in `platform.catalog-built`. A built file with an address the catalog no longer has is listed.
 - Any host for `marin-os` must let other sites read `catalog.json` (`Access-Control-Allow-Origin: *`, as GitHub Pages sends), or apps on other domains cannot load it.
 
+## Install, offline and updates
+
+An app can be added to a phone's or computer's home screen, open offline and take updates (App Shell 3.16.0 and later). It turns this on in `marin.yml`:
+
+```yaml
+pwa:
+  install: true        # default true: the app can be added to a home screen
+  offline: shell       # none (default) | shell | full
+  short_name: Meter    # optional: the name under the icon, 12 characters at most
+```
+
+- `offline: none`: can be installed, needs a connection. Nothing is saved.
+- `offline: shell`: pages, styles, scripts, fonts and pictures open offline. Data (`.json`, `.csv`, `.yml` and the like) needs a connection.
+- `offline: full`: the app's own files and its own data open offline.
+
+Without `short_name`, the name under the icon is `project.name`, or without "Marin ", or its last words that fit (Meeting Meter becomes Meter). `project.name` and `project.repo` are required.
+
+**What install writes.** `bash scripts/install.sh /path/to/app` writes, from `pwa:`:
+
+- `sw.js`, the shared worker (`dist/pwa-worker.js`) with the app's settings and the list of files to save. Never edit it; change `pwa:` and install again. Install refuses to overwrite an `sw.js` it did not write: remove the app's own worker and the code that registers it first.
+- `manifest.webmanifest` and the icons in `pwa/` (192, 512, a maskable 512 and a 180 Apple touch icon), drawn from the icon in `catalog-entry.json` in white on Marin blue. Not with `install: false`.
+
+The list of files to save is built from the app's top-level pages: what they link, and the files their styles and scripts name that exist in the app. Name a data file in a script in full (`"data/items.json"`), or it is not saved before it is first opened. The worker's version is the shell version plus a fingerprint of the list, so adding or removing a file makes a new version. Commit the written files with the app; GitHub Pages serves them with the next merge.
+
+**In the browser.** `marinos.js` reads `pwa:` from `marin.yml`, adds the manifest and Apple touch icon links to the page, and registers `sw.js` for the app's folder (the folder above `vendor/marinos/`). Pages need no change.
+
+- The network comes first: a connected device always gets the published files. The saved copy is used when the network fails, gives a server error, or takes more than 5 seconds.
+- Never saved: requests to other sites (catalog, data address, outside APIs, chat answers, analytics), anything that is not a GET, requests that sign in or ask for part of a file, responses marked `no-store` or `private`, and redirected responses.
+- Every cache name starts with the repo name and a colon (`marin-meeting-meter:3.16.0-…`). A new version removes this app's older caches, and caches named `<repo>-v1` that an app made before the shared worker, and never touches another app's.
+- One status line at the top of `main#main` (`role="status"`) says when the device goes offline, in words for the mode, and when it is back online. When a new version is ready it offers **Update now**. A new version waits until it is chosen or every window of the app is closed.
+- The shell never reloads a page with unsaved work. An app marks it with `<body data-unsaved-work>` while there is work to lose and removes the attribute once it is saved; **Update now** then asks to save first.
+
+**Content policy.** `default-src 'self'` allows the manifest and the worker. A policy that sets `manifest-src`, `worker-src`, `child-src` or `script-src` must include `'self'`.
+
+**Checks.** Add these to the app's `scripts/check.sh`:
+
+```bash
+python3 "$ROOT_DIR/vendor/marinos/audit-pwa.py" "$ROOT_DIR" --fail
+```
+
+`audit-pwa.py` draws the files again from the app as it is and lists one that is missing, edited or out of date (a page now loads a file the list does not have), an app's own `sw.js` beside `pwa:`, files `pwa:` no longer asks for, a content policy that blocks the manifest or worker, and a missing `catalog-entry.json`. `sweep-apps.py` runs it on every repo.
+
+The browser test needs Playwright: `python3 vendor/marinos/browser-pwa.py . --axe tests/vendor/axe-core/axe.min.js`. It serves the app at `/<repo>/`, then checks the manifest and icons, that every file a top-level page loads is listed, every page offline, a server error and a slow connection (`full`), the back-online message, and an update: refused with unsaved work, then applied, with this app's old caches removed and another app's kept. It runs axe-core on each message in light and dark.
+
 ## Content Security Policy
 
 The shell itself is same-origin. Optional features can make these requests:

@@ -10,7 +10,8 @@ A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Mar
 repo's own `scripts/check.sh` runs them, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
 `audit-cards.py`, `audit-search.py`, `audit-results.py` and `audit-steps.py`; one whose own pages use the steps layout (`nav[data-steps]`) must run
-`audit-steps.py` from `scripts/check.sh`, and one with a list of results (a filter column or `<marin-results>`) must run `audit-results.py`. A page description (the
+`audit-steps.py` from `scripts/check.sh`, and one with a list of results (a filter column or `<marin-results>`) must run `audit-results.py`.
+Every repo gets `audit-pwa.py`; one whose marin.yml has `pwa:` must run it from `scripts/check.sh`. A page description (the
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
 pinned `playwright==` version, with no setup-python `cache: pip`; a page or security.json whose content policy still names MarinOS's old
@@ -250,6 +251,11 @@ def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool 
             problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
         if check_text and "audit-results.py" not in check_text and has_results(repo):
             problems.append("scripts/check.sh does not run vendor/marinos/audit-results.py (the app has a list of results)")
+        # Install, offline and updates: the files install.py writes from marin.yml pwa:, and a check.sh that checks them.
+        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit-pwa.py"), str(repo)], capture_output=True, text=True)
+        problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
+        if check_text and "audit-pwa.py" not in check_text and re.search(r"^pwa:", marin_yml.read_text(encoding="utf-8", errors="replace"), re.M):
+            problems.append("scripts/check.sh does not run vendor/marinos/audit-pwa.py (marin.yml has pwa:)")
         if (repo / "home.json").is_file():
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "build-home.py"), str(repo), "--check"], capture_output=True, text=True)
             problems += [line for line in result.stdout.splitlines() if result.returncode]

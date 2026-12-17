@@ -20,7 +20,8 @@ from urllib.parse import urlsplit
 from assets import (ROOT, FONT_PATHS, ICON_NAMES, AssetError, require, require_plain_path,
                     resolve_fonts, verify_file)
 from build import verify_distribution
-from marin_manifest import parse_manifest
+from marin_manifest import parse_manifest, read_pwa
+import marin_pwa
 
 
 @dataclass(frozen=True)
@@ -369,6 +370,27 @@ def install(app: Path, source: str | Path | None = None, dry_run: bool = False,
         if security != security_state.data:
             sources["security.json"] = GeneratedFile(security, security_state.mode)
             print("security.json: MarinOS addresses updated from the catalog")
+    # Install, offline use and updates: sw.js, manifest.webmanifest and icons, drawn from marin.yml pwa: (none without it).
+    pwa = read_pwa(current.data)
+    pwa_expected: dict[str, FileState] = {}
+    if pwa is not None:
+        worker = app / marin_pwa.WORKER
+        if worker.is_file():
+            worker_state = read_file_state(worker, app)
+            require(worker_state.data.decode("utf-8", "replace").startswith(marin_pwa.GENERATED_MARK),
+                    "sw.js is the app's own worker. Remove it and its registration before pwa: (the shell registers its own)")
+        template = (root / "dist" / marin_pwa.WORKER_TEMPLATE).read_text(encoding="utf-8")
+        for relative, data in marin_pwa.generate(app, pwa, template, version,
+                                                 incoming={k: v for k, v in sources.items() if isinstance(v, Path)}).items():
+            target = app / relative
+            if target.is_file():
+                state = read_file_state(target, app)
+                pwa_expected[relative] = state
+                if state.data == data:
+                    continue
+            sources[relative] = GeneratedFile(data, 0o644)
+        print(f"pwa: install {'on' if pwa.install else 'off'}, offline: {pwa.offline}; "
+              f"wrote {', '.join(p for p in marin_pwa.pwa_paths(pwa) if p in sources) or 'nothing new'}")
     # Metadata is committed last, but belongs to the SAME rollback transaction.
     sources["marin.yml"] = GeneratedFile(updated_yaml, current.mode)
     preflight_destinations(app, sources)
@@ -388,7 +410,8 @@ def install(app: Path, source: str | Path | None = None, dry_run: bool = False,
         state = read_file_state(stage / "marin.yml", stage)
         require(state.data == updated_yaml and state.mode == current.mode,
                 "Staged/installed marin.yml differs from the prepared scalar-only update")
-    expected = {"marin.yml": current, **({"security.json": security_state} if "security.json" in sources else {})}
+    expected = {"marin.yml": current, **({"security.json": security_state} if "security.json" in sources else {}),
+                **{relative: state for relative, state in pwa_expected.items() if relative in sources}}
     replace_many(app, sources, validate=validate, expected_files=expected)
     print(f"Installed Marin App Shell {version} in {app}")
     sync = app / "scripts/sync-security-meta.py"

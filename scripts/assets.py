@@ -7,6 +7,8 @@ import json
 import re
 from pathlib import Path
 
+from marin_errors import AssetError, require  # noqa: F401 (other scripts import them from here)
+
 ROOT = Path(__file__).resolve().parents[1]
 FONT_PATHS = (
     "vendor/fonts/Jost-wght.ttf",
@@ -36,15 +38,6 @@ SVG_ATTRIBUTES = {
     "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor",
     "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round",
 }
-
-
-class AssetError(ValueError):
-    """A release input is absent, unsafe, stale, or inconsistent."""
-
-
-def require(condition: bool, message: str) -> None:
-    if not condition:
-        raise AssetError(message)
 
 
 def digest(data: bytes) -> dict[str, object]:

@@ -1,6 +1,6 @@
 # Plan: every MarinOS app can be added to a home screen
 
-Status: Not approved (2026-12-15). Build nothing until the owner approves. Requires [BASE-URL-PLAN.md](BASE-URL-PLAN.md) built first (decided 2026-12-16), so the shell changes for both do not overlap and apps have lasting addresses before staff install them. Replaces `marin-emergency/plans/PWA-PLAN.md`, which was on hold since 2026-12-07.
+Status: Approved 2026-12-16. Step 1 built (App Shell 3.16.0). Step 2 (Meeting Meter) is next. [BASE-URL-PLAN.md](BASE-URL-PLAN.md) steps 1 to 3 are built; its step 4 (lasting data IDs) does not block this plan. Replaces `marin-emergency/plans/PWA-PLAN.md`, which was on hold since 2026-12-07.
 
 ## Problem
 
@@ -60,6 +60,8 @@ Picked with each app owner in step 4. Budget waits while it is on hold.
 - Move Emergency's `tests/browser_offline.py` into a shared browser test: install, offline per mode, update, and old caches removed.
 - Document it in `docs/integration.md` and `docs/components.md`. Release as a minor shell version.
 - **Check:** `bash scripts/check.sh`, the browser test, axe-core (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) on each message in light and dark.
+
+- **Built (3.16.0), with these choices:** no `pwa:` block means the app is not set up and install writes nothing; `offline` defaults to `none`. `marinos.js` reads `pwa:` from `marin.yml` and adds the manifest link itself, so pages need no change. Cache names are `<repo>:<version>` (a colon, so `marin-emergency` never matches `marin-emergency-tools`), and `<repo>-v1` caches from before are removed. Icons are drawn in plain Python (no image library). Unsaved work is marked with `<body data-unsaved-work>`. The shared browser test ships as `dist/browser-pwa.py`; Emergency's own `tests/browser_offline.py` stays until step 3.
 
 ### 2. Reference app: Meeting Meter (marin-meeting-meter)
 

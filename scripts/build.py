@@ -114,6 +114,11 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["audit-hosts.py"] = (root / "scripts/audit-hosts.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
     files["audit-search.py"] = (root / "scripts/audit-search.py").read_bytes()  # an app with a search runs this from vendor/marinos/ in its own check, with --fail
     files["search-sources.schema.json"] = (root / "vendor/marin-ui/search-sources.schema.json").read_bytes()  # what an app's search-sources.json must follow; the audit reads it from beside itself
+    files["pwa-worker.js"] = expand((root / "src/pwa-worker.js").read_text()).encode()  # install.py writes an app's sw.js from it (marin.yml pwa:)
+    files["audit-pwa.py"] = (root / "scripts/audit-pwa.py").read_bytes()  # an app with pwa: runs this from vendor/marinos/ in its own check, with --fail
+    files["browser-pwa.py"] = (root / "scripts/browser-pwa.py").read_bytes()  # an app with pwa: runs this browser test from vendor/marinos/
+    for module in ("marin_pwa.py", "marin_manifest.py", "marin_errors.py"):
+        files[module] = (root / "scripts" / module).read_bytes()  # audit-pwa.py imports these from beside itself
     for name in ICON_NAMES:
         files[f"icons/lucide/{name}.svg"] = (root / f"vendor/icons/lucide/{name}.svg").read_bytes()
     files["icons/lucide/LICENSE"] = (root / "vendor/icons/lucide/LICENSE").read_bytes()
