@@ -24,6 +24,10 @@ marin-digital-standards, and must run the shared checks (`.github/workflows/shar
 roll-out, so one pull request per repo can carry all of it. Run it again at the end: "done" means it lists nothing.
 --dependencies-only runs the outside-code part alone, which does not depend on which shell release a repo has installed:
 marin-os runs it every week on a fresh copy of every repo, so anything that got past a repo's own checks still turns up.
+It also prints how many words each repo still types into its pages and scripts (`audit-text.py --count`), so the count can
+be followed down to zero (marin-app-shell plans/TEXT-SCHEMA-PLAN.md). That count is not a problem; a repo that has started
+(a text.json or text-baseline.json) and whose `audit-text.py --fail` or `build-text.py --check` fails, or whose
+`scripts/check.sh` does not run them, is.
 """
 from __future__ import annotations
 
@@ -256,6 +260,13 @@ def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool 
         problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
         if check_text and "audit-pwa.py" not in check_text and re.search(r"^pwa:", marin_yml.read_text(encoding="utf-8", errors="replace"), re.M):
             problems.append("scripts/check.sh does not run vendor/marinos/audit-pwa.py (marin.yml has pwa:)")
+        # Words in word lists: once a repo has started (text.json or text-baseline.json), its audit and build must pass.
+        if not dependencies_only and ((repo / "text.json").is_file() or (repo / "text-baseline.json").is_file()):
+            for script, flag in (("audit-text.py", "--fail"), ("build-text.py", "--check")):
+                result = subprocess.run([sys.executable, str(ROOT / "scripts" / script), str(repo), flag], capture_output=True, text=True)
+                problems += [line for line in result.stdout.splitlines() if result.returncode and not line.startswith(("Text:", "NOTE:"))]
+                if check_text and script not in check_text:
+                    problems.append(f"scripts/check.sh does not run vendor/marinos/{script} (the repo has a word list or a text baseline)")
         if (repo / "home.json").is_file():
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "build-home.py"), str(repo), "--check"], capture_output=True, text=True)
             problems += [line for line in result.stdout.splitlines() if result.returncode]
@@ -269,6 +280,16 @@ def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool 
         if problems:
             found[repo.name] = found.get(repo.name, []) + problems
     return found
+
+
+def text_counts(apps_dir: Path, skip: frozenset) -> dict[str, int]:
+    """How many words each repo still types into its pages and scripts, most first."""
+    counts = {}
+    for repo in sorted(p for p in apps_dir.iterdir() if (p / "marin.yml").is_file() and p.name not in skip):
+        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit-text.py"), str(repo), "--count"], capture_output=True, text=True)
+        if result.returncode == 0 and result.stdout.strip().isdigit():
+            counts[repo.name] = int(result.stdout.strip())
+    return dict(sorted(counts.items(), key=lambda item: -item[1]))
 
 
 def main() -> int:
@@ -285,6 +306,9 @@ def main() -> int:
             print(f"  {problem}")
         if len(problems) > 40:
             print(f"  ... and {len(problems) - 40} more")
+    if not args.dependencies_only:
+        counts = text_counts(args.apps_dir, frozenset(args.skip))
+        print("Typed text left (audit-text.py): " + ", ".join(f"{name} {count}" for name, count in counts.items()))
     print(f"Sweep: {sum(len(p) for p in found.values())} problem(s) in {len(found)} repo(s).")
     return 1 if found and args.fail else 0
 

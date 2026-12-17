@@ -61,14 +61,52 @@
   const SECURITY_STANDARD_URL =
     "https://github.com/marincountygov/marin-digital-standards/blob/main/security/standard.md";
 
-  const STANDARD_LINKS = Object.freeze({
-    about: "About",
-    security: "Security",
-    accessibility: "Accessibility",
-    tech: "Tech",
-    updates: "Updates",
-  });
-  const MARINOS_STATUS_LABELS = Object.freeze({ alpha: "Alpha", beta: "Beta", live: "Live" });
+  // ---- Words: window.marinText ----------------------------------------------------------------------------------------
+  // Every word the shell shows comes from its word list (src/text.json, built in here by scripts/build.py) or the app's
+  // (text.json, which build-text.py writes into the page as <script type="application/json" id="marin-text">). An app's
+  // key wins only where the shell's entry is overridable. See "Text" in docs/components.md.
+  /* __MARIN_TEXT_CORE__ */
+  const SHELL_TEXT = Object.freeze(__MARINOS_TEXT__);
+  let textLookup = null;
+  function textNow() {
+    if (textLookup) return textLookup;
+    const holder = document.getElementById("marin-text");
+    let app = null;
+    if (holder) {
+      try {
+        app = JSON.parse(holder.textContent);
+      } catch (error) {
+        console.error("[Marin App Shell] #marin-text is not JSON; run build-text.py.", error);
+      }
+    }
+    const made = window.MarinTextCore.makeText({
+      shell: SHELL_TEXT,
+      app,
+      lang: document.documentElement.lang || "en",
+      strict: document.documentElement.hasAttribute("data-text-strict"),
+    });
+    // Until the page is read, the app's own list may not be there yet; look again next time.
+    if (holder || document.readyState !== "loading") textLookup = made;
+    return made;
+  }
+  /** The words for a key ("status.filtersReset"), with {slots} filled from values and the plural picked by values.count. */
+  function marinText(key, values) {
+    return textNow()(key, values);
+  }
+  /** The same, as a list of text and nodes, for words with a link or an element in a slot. */
+  marinText.parts = (key, values) => textNow().parts(key, values);
+  marinText.has = (key) => textNow().has(key);
+  Object.defineProperty(marinText, "lang", { get: () => textNow().lang });
+  window.marinText = marinText;
+  /** Append the words for a key to an element: a slot may hold a link or another element. */
+  function appendText(element, key, values) {
+    element.append(...marinText.parts(key, values));
+    return element;
+  }
+
+  const STANDARD_SECTIONS = Object.freeze(["about", "security", "accessibility", "tech", "updates"]);
+  const sectionName = (key) => marinText(`page.section.${key}`);
+  const MARINOS_STATUSES = Object.freeze(["alpha", "beta", "live"]);
 
   // Generated from the hash-locked vendor/icons/lucide/*.svg at build time.
   const LUCIDE_ICONS = Object.freeze(__LUCIDE_ICONS__);
@@ -91,8 +129,8 @@
   function loadingMessage() {
     const info = document.querySelector("marin-app-info");
     const name = (info && normalizedAttribute(info, "app-name")) ||
-      (document.querySelector(".app-title__link")?.textContent || "").trim() || "this application";
-    return `Loading ${name}\u2026`;
+      (document.querySelector(".app-title__link")?.textContent || "").trim() || marinText("page.thisApp");
+    return marinText("page.loading", { app: name });
   }
 
   function parseTokenList(value, fallback) {
@@ -221,7 +259,7 @@
 
   function createStatusBadge(status, className = "", href = "") {
     const normalizedStatus = typeof status === "string" ? status.trim().toLowerCase() : "";
-    const label = MARINOS_STATUS_LABELS[normalizedStatus];
+    const label = MARINOS_STATUSES.includes(normalizedStatus) ? marinText(`page.appStatus.${normalizedStatus}`) : "";
     if (!label) return null;
 
     const badge = href ? document.createElement("a") : document.createElement("span");
@@ -275,7 +313,7 @@
 
   function manifestProjectStatus(source) {
     const value = manifestProjectScalar(source, "status");
-    return MARINOS_STATUS_LABELS[value] ? value : "";
+    return MARINOS_STATUSES.includes(value) ? value : "";
   }
 
   // The app's marin.yml, from the app's root. A page below the home page sets body[data-app-root] (for example "../"),
@@ -309,11 +347,7 @@
   const PWA_ROOT = (() => {
     try { return SHELL_BASE ? new URL("../../", SHELL_BASE).href : ""; } catch { return ""; }
   })();
-  const PWA_OFFLINE = {
-    none: "You're offline. This app needs a connection to work.",
-    shell: "You're offline. Pages you opened before still open, but data needs a connection.",
-    full: "You're offline. You're using the copy saved on this device.",
-  };
+  const PWA_OFFLINE = ["none", "shell", "full"];
   const pwa = { mode: "", started: false, reloading: false, region: null, connection: null, update: null, updateText: null, online: 0 };
 
   // The direct scalars under a top-level block of marin.yml ({ offline: "full" }), or null when there is no such block.
@@ -344,13 +378,13 @@
   function pwaConnection() {
     if (!pwa.connection) return;
     window.clearTimeout(pwa.online);
-    pwa.connection.textContent = navigator.onLine ? "" : PWA_OFFLINE[pwa.mode] || PWA_OFFLINE.none;
+    pwa.connection.textContent = navigator.onLine ? "" : marinText(`status.offline.${PWA_OFFLINE.includes(pwa.mode) ? pwa.mode : "none"}`);
     pwa.connection.hidden = navigator.onLine;
   }
 
   // The status line exists, empty, before anything is said in it, so screen readers announce what is added later.
   function pwaStart(mode) {
-    if (mode) pwa.mode = mode in PWA_OFFLINE ? mode : "none";
+    if (mode) pwa.mode = PWA_OFFLINE.includes(mode) ? mode : "none";
     if (pwa.started) return;
     pwa.started = true;
     const build = () => {
@@ -367,7 +401,7 @@
       const updateText = document.createElement("p");
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = "Update now";
+      button.textContent = marinText("action.updateNow");
       button.addEventListener("click", pwaApplyUpdate);
       update.append(updateText, button);
       region.append(connection, update);
@@ -378,7 +412,7 @@
       window.addEventListener("offline", pwaConnection);
       window.addEventListener("online", () => {
         pwa.connection.hidden = false;
-        pwa.connection.textContent = "You're back online.";
+        pwa.connection.textContent = marinText("status.online");
         window.clearTimeout(pwa.online);
         pwa.online = window.setTimeout(() => {
           if (navigator.onLine) pwaConnection();
@@ -393,14 +427,14 @@
 
   function pwaOfferUpdate() {
     if (!pwa.update || !navigator.serviceWorker.controller) return;
-    pwa.updateText.textContent = "A new version of this app is ready.";
+    pwa.updateText.textContent = marinText("status.updateReady");
     pwa.update.hidden = false;
   }
 
   function pwaApplyUpdate() {
     const waiting = pwa.registration && pwa.registration.waiting;
     if (pwaUnsavedWork()) {
-      pwa.updateText.textContent = "Save your work first, then choose Update now.";
+      pwa.updateText.textContent = marinText("status.updateSave");
       return;
     }
     if (!waiting) {
@@ -549,7 +583,7 @@
       const allLink = document.createElement("a");
       allLink.className = "marinos-menu__all";
       allLink.href = browseUrl;
-      allLink.textContent = "Browse all in MarinOS";
+      allLink.textContent = marinText("page.marinosAll");
       panel.append(allLink);
 
       menu.append(toggle, panel);
@@ -565,9 +599,9 @@
 
       const iconTemplate = cloneTemplate(this, "template[data-icon]");
       const navigationTemplate = cloneTemplate(this, "template[data-navigation]");
-      const appName = normalizedAttribute(this, "app-name", "Application");
+      const appName = normalizedAttribute(this, "app-name", marinText("page.appNameMissing"));
       const description = normalizedAttribute(this, "app-description");
-      const navigationLabel = normalizedAttribute(this, "navigation-label", "Application navigation");
+      const navigationLabel = normalizedAttribute(this, "navigation-label", marinText("page.appNav"));
       // The header holds only the app's own tabs. About, Updates and the other standard pages are in the footer of every app,
       // so the default is none; an app that must show one in its header names it in standard-links.
       const standardLinks = parseTokenList(this.getAttribute("standard-links"), "");
@@ -631,7 +665,7 @@
       menuToggle.id = "menu-toggle";
       menuToggle.setAttribute("aria-expanded", "false");
       menuToggle.setAttribute("aria-controls", "app-nav");
-      menuToggle.textContent = normalizedAttribute(this, "menu-label", "Menu");
+      menuToggle.textContent = normalizedAttribute(this, "menu-label", marinText("action.menu"));
 
       const navigation = document.createElement("nav");
       navigation.className = "app-nav";
@@ -650,7 +684,7 @@
       }
 
       standardLinks.forEach((key) => {
-        const label = STANDARD_LINKS[key];
+        const label = STANDARD_SECTIONS.includes(key) ? sectionName(key) : "";
         const href = `#${key}`;
         if (!label || seenHrefs.has(href)) return;
         const link = document.createElement("a");
@@ -686,7 +720,7 @@
         tech: cloneTemplate(this, "template[data-tech]"),
         updates: cloneTemplate(this, "template[data-updates-intro]"),
       };
-      const appName = normalizedAttribute(this, "app-name", "This application");
+      const appName = normalizedAttribute(this, "app-name", marinText("page.thisApp"));
       const repo = normalizedAttribute(this, "repo");
       const securityJson = normalizedAttribute(this, "security-src", "security.json");
       const securityStandardUrl = normalizedAttribute(this, "security-standard-url", SECURITY_STANDARD_URL);
@@ -694,7 +728,7 @@
       const sectionKeys = parseTokenList(
         this.getAttribute("sections"),
         "about security accessibility tech updates"
-      ).filter((key, index, values) => STANDARD_LINKS[key] && values.indexOf(key) === index);
+      ).filter((key, index, values) => STANDARD_SECTIONS.includes(key) && values.indexOf(key) === index);
 
       if (!this.hasAttribute("app-name")) componentWarning(this, 'missing recommended "app-name" attribute');
       if (sectionKeys.includes("updates") && !repo) {
@@ -717,7 +751,7 @@
         section.hidden = true;
 
         const heading = document.createElement("h2");
-        heading.textContent = STANDARD_LINKS[key];
+        heading.textContent = sectionName(key);
         section.append(heading);
 
         if (key === "about") {
@@ -725,20 +759,20 @@
             section.append(templates.about);
           } else {
             const paragraph = document.createElement("p");
-            paragraph.textContent = `${appName} is a MarinOS application maintained by the County of Marin.`;
+            paragraph.textContent = marinText("page.about.default", { app: appName });
             section.append(paragraph);
           }
 
           const relatedKeys = sectionKeys.filter((item) => item !== "about");
           if (relatedKeys.length) {
             const relatedHeading = document.createElement("h3");
-            relatedHeading.textContent = "Related information";
+            relatedHeading.textContent = marinText("page.about.related");
             const list = document.createElement("ul");
             relatedKeys.forEach((item) => {
               const listItem = document.createElement("li");
               const link = document.createElement("a");
               link.href = `#${item}`;
-              link.textContent = STANDARD_LINKS[item];
+              link.textContent = sectionName(item);
               listItem.append(link);
               list.append(listItem);
             });
@@ -748,26 +782,24 @@
 
         if (key === "security") {
           const standard = document.createElement("p");
-          standard.append(document.createTextNode(`${appName} follows the `));
           const standardLink = document.createElement("a");
           standardLink.href = securityStandardUrl;
-          standardLink.textContent = "MarinOS security standard";
-          standard.append(standardLink, document.createTextNode("."));
+          standardLink.textContent = marinText("page.security.standardLink");
+          appendText(standard, "page.security.follows", { app: appName, standard: standardLink });
           section.append(standard);
 
           if (templates.security) section.append(templates.security);
 
           const reportHeading = document.createElement("h3");
-          reportHeading.textContent = "Report an issue";
+          reportHeading.textContent = marinText("page.reportIssue");
           const reportParagraph = document.createElement("p");
-          reportParagraph.append(document.createTextNode("See "));
           const reportLink = document.createElement("a");
           reportLink.href = securityContactUrl;
           reportLink.textContent = "security.txt";
-          reportParagraph.append(reportLink, document.createTextNode(" for contact details."));
+          appendText(reportParagraph, "page.security.contact", { file: reportLink });
 
           const applicationHeading = document.createElement("h3");
-          applicationHeading.textContent = "Application security";
+          applicationHeading.textContent = marinText("page.security.heading");
           const status = document.createElement("p");
           status.className = "app-help-text";
           status.dataset.securityStatus = "";
@@ -779,7 +811,7 @@
           content.dataset.securityContent = "";
 
           const technicalHeading = document.createElement("h3");
-          technicalHeading.textContent = "Technical information";
+          technicalHeading.textContent = marinText("page.security.technical");
           const technicalList = document.createElement("ul");
           // security.txt is already linked under "Report an issue" above, so it is not repeated here.
           [
@@ -809,13 +841,13 @@
           const standardParagraph = document.createElement("p");
           // The link to WCAG is given once, under "Accessibility standard" below; repeating the same
           // link in nearby text only adds noise for people using a screen reader.
-          standardParagraph.textContent = `${appName} targets WCAG 2.2 Level AA.`;
+          standardParagraph.textContent = marinText("page.accessibility.target", { app: appName });
           section.append(standardParagraph);
 
           if (templates.accessibility) section.append(templates.accessibility);
 
           const scoreHeading = document.createElement("h3");
-          scoreHeading.textContent = "Accessibility score";
+          scoreHeading.textContent = marinText("page.accessibility.score");
           const status = document.createElement("p");
           status.className = "app-help-text";
           status.dataset.accessibilityStatus = "";
@@ -832,33 +864,26 @@
           section.dataset.accessibilityAppId = normalizedAttribute(this, "app-id");
 
           const aboutHeading = document.createElement("h3");
-          aboutHeading.textContent = "About the score";
+          aboutHeading.textContent = marinText("page.accessibility.aboutScore");
           const aboutParagraph = document.createElement("p");
-          aboutParagraph.textContent =
-            "Scores come from Google Lighthouse accessibility testing through the PageSpeed Insights API. Scores range from 0\u2013100. Automated testing can identify many accessibility issues, but a score does not determine WCAG conformance.";
+          aboutParagraph.textContent = marinText("page.accessibility.scoreText");
 
           const standardHeading = document.createElement("h3");
-          standardHeading.textContent = "Accessibility standard";
+          standardHeading.textContent = marinText("page.accessibility.standard");
           const standardText = document.createElement("p");
-          standardText.append(document.createTextNode("County of Marin digital services target "));
           const standardLink = document.createElement("a");
           standardLink.href = WCAG_URL;
-          standardLink.textContent = "WCAG 2.2 Level AA";
-          standardText.append(
-            standardLink,
-            document.createTextNode(
-              ". WCAG provides internationally recognized requirements for making web content accessible to people with disabilities."
-            )
-          );
+          standardLink.textContent = marinText("page.accessibility.wcag");
+          appendText(standardText, "page.accessibility.standardText", { wcag: standardLink });
 
           const reportHeading = document.createElement("h3");
-          reportHeading.textContent = "Report an issue";
+          reportHeading.textContent = marinText("page.reportIssue");
           const reportText = document.createElement("p");
-          reportText.textContent = `If you experience an accessibility problem with ${appName}, report the issue so we can review it.`;
+          reportText.textContent = marinText("page.accessibility.report", { app: appName });
           const reportParagraph = document.createElement("p");
           const reportLink = document.createElement("a");
           reportLink.href = FEEDBACK_URL;
-          reportLink.textContent = "Report an accessibility issue";
+          reportLink.textContent = marinText("page.accessibility.reportLink");
           reportParagraph.append(reportLink);
 
           section.append(
@@ -878,7 +903,7 @@
         if (key === "tech") {
           if (templates.tech) section.append(templates.tech);
           const intro = document.createElement("p");
-          intro.textContent = `What ${appName} is made of: its languages, software dependencies, and whether it uses AI as part of the deployed service.`;
+          intro.textContent = marinText("page.tech.intro", { app: appName });
           const status = document.createElement("p");
           status.className = "app-help-text";
           status.dataset.techStatus = "";
@@ -904,7 +929,7 @@
           status.setAttribute("aria-live", "polite");
           status.setAttribute("aria-atomic", "true");
           if (repo) status.textContent = loadingMessage();
-          else status.textContent = "Updates are not configured for this application.";
+          else status.textContent = marinText("empty.updatesOff");
           const list = document.createElement("div");
           list.dataset.updatesList = "";
           if (repo) section.dataset.updatesRepo = repo;
@@ -975,7 +1000,7 @@
   // plus any the page builds by hand with that id (MarinOS lists only Updates and draws the rest itself).
   // A page with no marin-app-info (a page below the home page) links to all five on the home page.
   function footerSections() {
-    const standard = Object.keys(STANDARD_LINKS);
+    const standard = [...STANDARD_SECTIONS];
     const info = document.querySelector("marin-app-info");
     if (!info) return standard;
     const listed = parseTokenList(info.getAttribute("sections"), standard.join(" "));
@@ -990,7 +1015,7 @@
     connectedCallback() {
       if (this.dataset.rendered === "true") return;
 
-      const appName = normalizedAttribute(this, "app-name", "Application");
+      const appName = normalizedAttribute(this, "app-name", marinText("page.appNameMissing"));
       // Pages below the home page pass `app-url` (for example "../"), so About, Security and the
       // other standard links open the home page's sections. On the home page itself it is left out
       // and the links stay in the page.
@@ -1009,7 +1034,7 @@
         link.setAttribute("href", feedbackUrl);
         link.append(createLucideIcon("message-square"));
         const label = document.createElement("span");
-        label.textContent = `Share your ${appName} feedback`;
+        label.textContent = marinText("page.feedback", { app: appName });
         link.append(label);
         feedback.append(link);
       }
@@ -1025,7 +1050,7 @@
       // App-owned footer links are intentionally narrow: only top-level anchors
       // with an href and visible label are accepted. Rebuild rather than clone arbitrary markup.
       const sections = footerSections();
-      const requiredDestinations = new Set(Object.keys(STANDARD_LINKS).map((key) => `#${key}`));
+      const requiredDestinations = new Set(STANDARD_SECTIONS.map((key) => `#${key}`));
       const seenExtraDestinations = new Set();
       const extraLinks = [];
       if (extraLinksTemplate instanceof HTMLTemplateElement) {
@@ -1056,7 +1081,7 @@
       }
       // About first, then the app's own links in the order written, then Security, Accessibility, Tech and Updates,
       // then Data last. A standard link is shown only when the app has that section.
-      const standardLink = (key) => ({ href: `${appUrl}#${key}`, label: STANDARD_LINKS[key] });
+      const standardLink = (key) => ({ href: `${appUrl}#${key}`, label: sectionName(key) });
       const appLinks = [
         ...sections.filter((key) => key === "about").map(standardLink),
         ...extraLinks.filter((link) => !isDataLink(link)),
@@ -1142,7 +1167,7 @@
       const skipLink = document.createElement("a");
       skipLink.className = "skip-link";
       skipLink.href = "#main";
-      skipLink.textContent = "Skip to main content";
+      skipLink.textContent = marinText("page.skipLink");
       document.body.prepend(skipLink);
     }
 
@@ -1438,7 +1463,7 @@
     const anchor = document.createElement("a");
     anchor.className = "heading-anchor";
     anchor.href = `#${targetId}`;
-    anchor.setAttribute("aria-label", `Link to ${heading.textContent.trim()}`);
+    anchor.setAttribute("aria-label", marinText("page.headingLink", { heading: heading.textContent.trim() }));
     anchor.textContent = "#";
     heading.append(" ", anchor);
   });
@@ -1560,7 +1585,7 @@
   // marinSteps(nav) returns { go, show, setComplete, isComplete }; called again on the same nav it returns the same
   // object, so an app gets it with marinSteps(document.querySelector("nav[data-steps]")) after the shell started it.
   // Link text is "1. Name" (a number in the words, never in a shape).
-  const STEP_STATE_WORDS = { complete: "Completed", current: "Current", upcoming: "Up next" };
+  const stepStateWords = (state) => marinText(`page.steps.${state}`);
   function marinSteps(nav) {
     if (!nav) return null;
     if (nav.dataset.stepsReady) return nav.marinStepsControl || null;
@@ -1601,9 +1626,9 @@
       if (step.section.querySelector(".steps-pager")) return;
       const pager = document.createElement("nav");
       pager.className = "steps-pager";
-      pager.setAttribute("aria-label", "Previous and next step");
+      pager.setAttribute("aria-label", marinText("page.steps.pager"));
       if (index > 0) {
-        const name = `Previous: ${steps[index - 1].title.toLowerCase()}`;
+        const name = marinText("action.previousStep", { step: steps[index - 1].title.toLowerCase() });
         const previous = document.createElement("button");
         previous.type = "button";
         previous.className = "action-button";
@@ -1619,7 +1644,7 @@
         next.className = "primary";
         next.dataset.nextStep = steps[index + 1].id;
         next.dataset.iconEnd = "arrow-right";
-        next.textContent = `Next: ${steps[index + 1].title.toLowerCase()}`;
+        next.textContent = marinText("action.nextStep", { step: steps[index + 1].title.toLowerCase() });
         pager.append(next);
       }
       step.section.append(pager);
@@ -1655,7 +1680,7 @@
     let currentStep = steps[0];
     let currentIndex = 0;
     function syncTitle() {
-      document.title = host && host.hidden ? baseTitle : `${appName}: ${currentStep.title} (step ${currentIndex + 1} of ${steps.length})`;
+      document.title = host && host.hidden ? baseTitle : marinText("page.steps.title", { app: appName, step: currentStep.title, n: currentIndex + 1, total: steps.length });
     }
     const panel = nav.closest(".search-sidebar");
     if (panel && panel.id) document.querySelectorAll(`button[aria-controls="${panel.id}"]`).forEach((button) => { button.hidden = false; });
@@ -1679,9 +1704,9 @@
       if (boxes.length < 2) return;
       const toc = document.createElement("nav");
       toc.className = "toc steps-toc";
-      toc.setAttribute("aria-label", "On this page");
+      toc.setAttribute("aria-label", marinText("page.onThisPage"));
       const title = document.createElement("h2");
-      title.textContent = "On this page";
+      title.textContent = marinText("page.onThisPage");
       const list = document.createElement("ul");
       boxes.forEach((box) => {
         const item = document.createElement("li");
@@ -1716,7 +1741,7 @@
         const done = appMarks ? completed.has(step.id) : index < current;
         const state = index === current ? "current" : done ? "complete" : "upcoming";
         step.link.dataset.stepState = state;
-        step.link.querySelector(".step-state").textContent = STEP_STATE_WORDS[state];
+        step.link.querySelector(".step-state").textContent = stepStateWords(state);
         if (state === "current") step.link.setAttribute("aria-current", "step");
         else step.link.removeAttribute("aria-current");
       });
@@ -1728,7 +1753,7 @@
       const step = steps[current];
       currentStep = step;
       currentIndex = current;
-      position.textContent = `Step ${current + 1} of ${steps.length}`;
+      position.textContent = marinText("page.steps.position", { n: current + 1, total: steps.length });
       steps.forEach((other) => {
         const heading = other.section.querySelector(":scope > h2");
         if (!heading) return;
@@ -1738,7 +1763,7 @@
       syncTitle();
       buildToc(step);
       if (progress) {
-        progressText.textContent = `Step ${current + 1} of ${steps.length}: ${step.title}`;
+        progressText.textContent = marinText("page.steps.progress", { n: current + 1, total: steps.length, step: step.title });
         progressBar.value = current + 1;
       }
       nav.dispatchEvent(new CustomEvent("marin-step-change", { bubbles: true, detail: { id: step.id, index: current, total: steps.length, name: step.title } }));
@@ -1876,8 +1901,8 @@
 
     function nameFilterToggle(button) {
       const count = Number(button.dataset.filterActive) || 0;
-      const base = button.dataset.filterLabel || "Filter";
-      const name = count ? `${base}, ${count} active` : base;
+      const base = button.dataset.filterLabel || marinText("page.filter.title");
+      const name = count ? marinText("action.filterActive", { label: base, count }) : base;
       button.setAttribute("aria-label", name);
       button.title = name;
     }
@@ -1967,7 +1992,7 @@
           const key = String(value);
           const label = spec.labelField && !Array.isArray(record[spec.valueField]) ? String(record[spec.labelField] ?? key) : key;
           const parent = spec.parentField && !Array.isArray(record[spec.valueField]) && record[spec.parentField] ? String(record[spec.parentField]) : "";
-          const entry = found.get(key) || { value: key, label, count: 0, parent, path: groupBy.map((field) => String(record[field] ?? "Other")) };
+          const entry = found.get(key) || { value: key, label, count: 0, parent, path: groupBy.map((field) => String(record[field] ?? marinText("page.filter.other"))) };
           entry.count += 1;
           found.set(key, entry);
         });
@@ -2046,8 +2071,8 @@
     // The toggle button, then the panel.
     const toggle = make("button", { type: "button", id: `${panelId}-toggle`, class: "filter-toggle", "data-filter-toggle": name, "aria-controls": panelId });
     const resetIcon = createLucideIcon("rotate-ccw");
-    const resetButton = make("button", { type: "button", class: "action-button", "aria-label": "Reset filters", title: "Reset filters" }, [resetIcon]);
-    const header = make("div", { class: "search-panel-header" }, [make("h2", { class: "search-panel-title", id: titleId, text: "Filter" }), resetButton]);
+    const resetButton = make("button", { type: "button", class: "action-button", "aria-label": marinText("action.resetFilters"), title: marinText("action.resetFilters") }, [resetIcon]);
+    const header = make("div", { class: "search-panel-header" }, [make("h2", { class: "search-panel-title", id: titleId, text: marinText("page.filter.title") }), resetButton]);
 
     // The search box is left out when the file has no "search" (a short list that needs none).
     let searchInput = null;
@@ -2055,7 +2080,7 @@
     if (config.search) {
       searchInput = make("input", { type: "search", id: config.search.id, autocomplete: "off" });
       searchInput.value = state.search;
-      searchField = make("div", { class: "search-input-field" }, [make("label", { for: config.search.id, text: "Search" }), searchInput]);
+      searchField = make("div", { class: "search-input-field" }, [make("label", { for: config.search.id, text: marinText("form.search") }), searchInput]);
     }
 
     const controls = {};
@@ -2176,7 +2201,7 @@
       } else {
         // A To date before the From date is not applied: both fields are marked invalid, tied to a visible message
         // that is announced, and the results stay as they were until the range is fixed.
-        const rangeError = make("p", { class: "app-error", id: `${panelId}-${group.id}-error`, role: "alert", hidden: true, text: "The To date must be on or after the From date." });
+        const rangeError = make("p", { class: "app-error", id: `${panelId}-${group.id}-error`, role: "alert", hidden: true, text: marinText("error.dateRange") });
         const showRange = (bad) => {
           rangeError.hidden = !bad;
           [from.input, to.input].forEach((one) => {
@@ -2202,8 +2227,8 @@
           });
           return { input, wrapper: make("div", { class: "search-input-field" }, [make("label", { for: input.id, text }), input]) };
         };
-        const from = field("from", "From");
-        const to = field("to", "To");
+        const from = field("from", marinText("form.from"));
+        const to = field("to", marinText("form.to"));
         fieldset.append(from.wrapper, to.wrapper, rangeError);
         controls[group.id] = { sync() { from.input.value = state.groups[group.id].from; to.input.value = state.groups[group.id].to; showRange(false); } };
       }
@@ -2277,7 +2302,7 @@
       resetTimer = window.setTimeout(() => {
         if (!resetPending) return;
         resetPending = false;
-        announce("Filters reset.");
+        announce(marinText("status.filtersReset"));
       }, 600);
       changed("reset");
     }
@@ -2295,16 +2320,16 @@
           const every = group.list.length > 0 && group.list.every((option) => value.includes(option.value));
           if (!every) values = group.list.filter((option) => value.includes(option.value)).map((option) => option.label);
         } else if (group.type === "date-range") {
-          values = [value.from && value.to ? `${day(value.from)} to ${day(value.to)}` : value.from ? `From ${day(value.from)}` : `Until ${day(value.to)}`];
+          values = [value.from && value.to ? marinText("page.filter.range", { from: day(value.from), to: day(value.to) }) : value.from ? marinText("page.filter.from", { date: day(value.from) }) : marinText("page.filter.until", { date: day(value.to) })];
         } else if (value !== "") values = [labelOf(group, value)];
         return { label: group.label, values };
       });
-      if (state.search.trim()) found.push({ label: "Search", values: [`\u201c${state.search.trim()}\u201d`] });
+      if (state.search.trim()) found.push({ label: marinText("form.search"), values: [marinText("page.filter.quoted", { words: state.search.trim() })] });
       return found.filter((one) => one.values.length);
     }
 
     function setResults(count, text) {
-      const lead = resetPending ? "Filters reset. " : "";
+      const lead = resetPending ? `${marinText("status.filtersReset")} ` : "";
       resetPending = false;
       window.clearTimeout(resetTimer);
       const line = resultsLine();
@@ -2315,7 +2340,8 @@
       }
       // text may be a string, or a node an app built (a line with some words in another weight).
       const isNode = Boolean(text && typeof text === "object" && text.nodeType);
-      const message = lead + (isNode ? text.textContent : text || (count === 0 ? "No results." : `${count} ${count === 1 ? "result" : "results"}.`));
+      const counted = () => (count === 0 ? marinText("empty.results") : marinText("status.results", { count }));
+      const message = lead + (isNode ? text.textContent : text || counted());
       if (!resultsEl) {
         announce(message);
         return;
@@ -2324,7 +2350,7 @@
       // sighted person reads stays the app's line.
       const spoken = lead ? [make("span", { class: "visually-hidden", text: lead })] : [];
       if (isNode) resultsEl.replaceChildren(...spoken, text);
-      else resultsEl.replaceChildren(...spoken, text || (count === 0 ? "No results." : `${count} ${count === 1 ? "result" : "results"}.`));
+      else resultsEl.replaceChildren(...spoken, text || counted());
     }
     resetButton.addEventListener("click", reset);
 
@@ -2484,11 +2510,11 @@
       alert.className = "app-alert app-alert--danger";
       alert.setAttribute("role", "alert");
       const text = document.createElement("p");
-      text.textContent = "Could not load the filters.";
+      text.textContent = marinText("error.filters");
       const retry = document.createElement("button");
       retry.type = "button";
       retry.className = "action-button";
-      retry.textContent = "Retry";
+      retry.textContent = marinText("action.tryAgain");
       retry.addEventListener("click", () => {
         column.removeAttribute("data-filter-error");
         column.removeAttribute("data-filter-drawn");
@@ -2649,19 +2675,18 @@
 
   // ---- Upload: a Browse files button, drop anywhere on the page, one set of messages ----------------
   const UPLOAD_MESSAGES = Object.freeze({
-    type: (accept) => `Unsupported file type. Upload ${accept}.`,
-    size: (bytes) => `That file is too large. The limit is ${bytes >= 1048576 ? `${Math.round((bytes / 1048576) * 10) / 10} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`}.`,
-    first: (name) => `More than one file was dropped. Using the first file: ${name}.`,
+    type: (accept) => marinText("error.uploadType", { types: accept }),
+    size: (bytes) => marinText("error.uploadSize", { size: bytes >= 1048576 ? `${Math.round((bytes / 1048576) * 10) / 10} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB` }),
+    first: (name) => marinText("status.uploadFirst", { name }),
   });
 
   function acceptList(accept) {
     return accept.map((item) => item.toLowerCase().replace(/^(?!\.)/, "."));
   }
 
+  // "a, b, or c", the way the page's language joins a list of choices.
   function joinWords(items) {
-    if (items.length <= 1) return items.join("");
-    if (items.length === 2) return `${items[0]} or ${items[1]}`;
-    return `${items.slice(0, -1).join(", ")}, or ${items[items.length - 1]}`;
+    return new Intl.ListFormat(textNow().lang, { type: "disjunction" }).format(items);
   }
 
   /** Wire a file upload.
@@ -2689,7 +2714,7 @@
       overlay.setAttribute("aria-hidden", "true");
       const inner = document.createElement("div");
       inner.className = "upload-drop-overlay__inner";
-      inner.textContent = multiple ? "Drop files to upload" : "Drop a file to upload";
+      inner.textContent = marinText(multiple ? "page.upload.dropMany" : "page.upload.dropOne");
       overlay.append(inner);
       document.body.append(overlay);
     }
@@ -2733,7 +2758,7 @@
       input.value = "";
     });
 
-    const hasFiles = (event) => event.dataTransfer && Array.from(event.dataTransfer.types || []).includes("Files");
+    const hasFiles = (event) => event.dataTransfer && Array.from(event.dataTransfer.types || []).includes("Files"); // text-audit: allow (a drag data type, not words)
     window.addEventListener("dragenter", (event) => {
       if (!hasFiles(event)) return;
       event.preventDefault();
@@ -2970,27 +2995,27 @@
   const ACTION_CONTEXTS = Object.freeze({
     // Copy: Text, HTML and Markdown for words, and JSON last for data. Download: Text, HTML and Markdown for words, and CSV and
     // JSON for data. A page of words with one table or chart offers its CSV and JSON too.
-    page: { actions: ACTION_ORDER, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown", "csv", "json"] },
-    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], label: "List actions", copy: ["text", "html", "markdown", "json"], download: ["csv", "json"] },
-    card: { actions: ["copy", "download", "share"], label: "Actions", copy: ["text", "html", "markdown"], download: [] },
-    table: { actions: ["copy", "download", "expand"], label: "Table actions", copy: ["tsv", "html", "markdown", "json"], download: ["csv", "json"] },
-    chart: { actions: ["copy", "download", "expand"], label: "Chart actions", copy: ["image", "text", "markdown", "json"], download: ["png", "svg", "csv", "json"] },
-    image: { actions: ["copy", "download", "expand"], label: "Image actions", copy: ["image"], download: ["original"] },
-    presentation: { actions: ["copy", "download", "print", "expand"], label: "Presentation actions", copy: ["text", "markdown"], download: ["html"] },
-    map: { actions: ["copy", "download", "expand"], label: "Map actions", copy: ["text", "markdown", "json"], download: ["csv", "geojson"] },
-    section: { actions: ["copy", "share"], label: "Section actions", copy: ["text", "html", "markdown"], download: [] },
-    event: { actions: ["copy", "download"], label: "Event actions", copy: ["text", "markdown"], download: ["ics"] },
+    page: { actions: ACTION_ORDER, label: "page.actions.page", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown", "csv", "json"] },
+    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], label: "page.actions.results", copy: ["text", "html", "markdown", "json"], download: ["csv", "json"] },
+    card: { actions: ["copy", "download", "share"], label: "page.actions.card", copy: ["text", "html", "markdown"], download: [] },
+    table: { actions: ["copy", "download", "expand"], label: "page.actions.table", copy: ["tsv", "html", "markdown", "json"], download: ["csv", "json"] },
+    chart: { actions: ["copy", "download", "expand"], label: "page.actions.chart", copy: ["image", "text", "markdown", "json"], download: ["png", "svg", "csv", "json"] },
+    image: { actions: ["copy", "download", "expand"], label: "page.actions.image", copy: ["image"], download: ["original"] },
+    presentation: { actions: ["copy", "download", "print", "expand"], label: "page.actions.presentation", copy: ["text", "markdown"], download: ["html"] },
+    map: { actions: ["copy", "download", "expand"], label: "page.actions.map", copy: ["text", "markdown", "json"], download: ["csv", "geojson"] },
+    section: { actions: ["copy", "share"], label: "page.actions.section", copy: ["text", "html", "markdown"], download: [] },
+    event: { actions: ["copy", "download"], label: "page.actions.event", copy: ["text", "markdown"], download: ["ics"] },
   });
+  // Each format's name is page.format.{format} in the word list.
   const ACTION_FORMATS = Object.freeze({
-    text: { label: "Text", ext: "txt" }, html: { label: "HTML", ext: "html" }, markdown: { label: "Markdown", ext: "md" },
-    tsv: { label: "Text", ext: "tsv" }, csv: { label: "CSV", ext: "csv" }, json: { label: "JSON", ext: "json" },
-    image: { label: "Image", ext: "png" }, png: { label: "PNG", ext: "png" }, svg: { label: "SVG", ext: "svg" },
-    original: { label: "Original file", ext: "" }, citation: { label: "Citation", ext: "txt" },
-    ics: { label: "Calendar file", ext: "ics" }, geojson: { label: "GeoJSON", ext: "geojson" },
+    text: { ext: "txt" }, html: { ext: "html" }, markdown: { ext: "md" }, tsv: { ext: "tsv" }, csv: { ext: "csv" },
+    json: { ext: "json" }, image: { ext: "png" }, png: { ext: "png" }, svg: { ext: "svg" }, original: { ext: "" },
+    citation: { ext: "txt" }, ics: { ext: "ics" }, geojson: { ext: "geojson" },
   });
+  const formatLabel = (format) => (ACTION_FORMATS[format] ? marinText(`page.format.${format}`) : format);
   // Format names read as words in a sentence ("Copy image"), except names that are written as they are.
   const formatWord = (format) => {
-    const label = (ACTION_FORMATS[format] || { label: format }).label;
+    const label = formatLabel(format);
     return ["text", "tsv", "image", "original", "citation", "ics"].includes(format) ? label.toLowerCase() : label;
   };
 
@@ -3000,26 +3025,27 @@
   let cardSpoke = null;
 
   // Every word an action says, in one place. A success is short; a failure says what went wrong and what to do.
+  // The words are in the word list (status.* and error.*); these pick the right key.
   const ACTION_MESSAGES = Object.freeze({
     copied: (format, item) => {
-      if (format === "image") return item ? `Image of ${item} copied.` : "Image copied.";
-      if (["text", "html", "markdown", "tsv"].includes(format)) return `Copied ${item ? `${item} ` : ""}as ${formatWord(format)}.`;
-      return `${(ACTION_FORMATS[format] || { label: format }).label}${item ? ` of ${item}` : ""} copied.`;
+      if (format === "image") return item ? marinText("status.copiedImageOf", { item }) : marinText("status.copiedImage");
+      if (["text", "html", "markdown", "tsv"].includes(format)) return marinText(item ? "status.copiedItemAs" : "status.copiedAs", { item, format: formatWord(format) });
+      return marinText(item ? "status.copiedOf" : "status.copied", { item, format: formatLabel(format) });
     },
-    copyFailed: "Couldn't copy. Select the text below and copy it yourself.",
-    imageCopyFailed: "Couldn't copy the image. Download it instead.",
-    downloaded: (format) => (format === "original" ? "File downloaded." : `${(ACTION_FORMATS[format] || { label: format }).label} file downloaded.`),
-    downloadFailed: (canCopy) => (canCopy ? "Couldn't download the file. Try again, or use Copy instead." : "Couldn't download the file. Try again."),
-    linkCopied: (item) => (item ? `Link to ${item} copied.` : "Link copied."),
-    linkCopyFailed: "Couldn't copy the link. Select it below and copy it yourself.",
-    email: "Opening your email app. If nothing opened, use Copy link.",
-    shareFailed: "Couldn't open sharing. Link copied instead.",
-    printFailed: "Couldn't open printing. Use your browser's Print command.",
-    expanded: "Fullscreen. Press Escape to exit.",
-    collapsed: "Exited fullscreen.",
-    picked: (item, count, max) => `${item} added to Compare (${count} of ${max}).`,
-    unpicked: (item) => `${item} removed from Compare.`,
-    pickedMost: (item, max) => `${max} is the most you can compare. Remove one to add ${item}.`,
+    get copyFailed() { return marinText("error.copy"); },
+    get imageCopyFailed() { return marinText("error.copyImage"); },
+    downloaded: (format) => (format === "original" ? marinText("status.downloaded") : marinText("status.downloadedFormat", { format: formatLabel(format) })),
+    downloadFailed: (canCopy) => marinText(canCopy ? "error.downloadOrCopy" : "error.download"),
+    linkCopied: (item) => (item ? marinText("status.linkCopiedTo", { item }) : marinText("status.linkCopied")),
+    get linkCopyFailed() { return marinText("error.linkCopy"); },
+    get email() { return marinText("status.email"); },
+    get shareFailed() { return marinText("error.share"); },
+    get printFailed() { return marinText("error.print"); },
+    get expanded() { return marinText("status.expanded"); },
+    get collapsed() { return marinText("status.collapsed"); },
+    picked: (item, count, max) => marinText("status.compareAdded", { item, count, max }),
+    unpicked: (item) => marinText("status.compareRemoved", { item }),
+    pickedMost: (item, max) => marinText("error.compareMost", { item, max }),
   });
 
   /** The steps to bookmark this page in the browser the person is using. No browser lets a page add a bookmark itself. */
@@ -3027,11 +3053,11 @@
     const agent = navigator.userAgent || "";
     const platform = navigator.userAgentData?.platform || navigator.platform || "";
     const touchMac = /Mac/i.test(platform) && navigator.maxTouchPoints > 1;
-    if (/iPhone|iPad|iPod/i.test(agent) || touchMac) return "Tap Share, then Add Bookmark.";
-    if (/Android/i.test(agent)) return "Tap the menu, then the star.";
-    if (/Mac/i.test(platform)) return "Press Command and D to bookmark this page.";
-    if (/Win|Linux|CrOS|X11/i.test(platform) || /Windows|Linux|CrOS/i.test(agent)) return "Press Control and D to bookmark this page.";
-    return "Use your browser's menu to bookmark this page.";
+    if (/iPhone|iPad|iPod/i.test(agent) || touchMac) return marinText("status.bookmark.touch");
+    if (/Android/i.test(agent)) return marinText("status.bookmark.android");
+    if (/Mac/i.test(platform)) return marinText("status.bookmark.mac");
+    if (/Win|Linux|CrOS|X11/i.test(platform) || /Windows|Linux|CrOS/i.test(agent)) return marinText("status.bookmark.pc");
+    return marinText("status.bookmark.other");
   }
 
   // Expand: one element at a time opens at the size of the screen, with its own action buttons still in it. The browser's
@@ -3044,11 +3070,11 @@
   function expandName(element) {
     const caption = element.querySelector("caption, figcaption, h2, h3");
     const heading = document.querySelector("main h1");
-    return `Fullscreen: ${(caption && caption.textContent.trim()) || (heading && heading.textContent.trim()) || document.title}`;
+    return marinText("page.fullscreenOf", { name: (caption && caption.textContent.trim()) || (heading && heading.textContent.trim()) || document.title });
   }
 
   function drawExpandButton(button, open) {
-    const word = open ? "Exit fullscreen" : "Fullscreen";
+    const word = marinText(open ? "action.exitFullscreen" : "action.fullscreen");
     button.replaceChildren(createLucideIcon(open ? "minimize" : "maximize"));
     button.setAttribute("aria-label", word);
     button.title = word;
@@ -3144,7 +3170,7 @@
     if (native) return native.rows();
     const table = tableOf(root);
     if (table) return tableRows(table);
-    throw Object.assign(new Error("No table or chart data."), { marinMessage: "The chart is not drawn yet. Try again in a moment." });
+    throw Object.assign(new Error("No table or chart data."), { marinMessage: marinText("error.chartNotDrawn") });
   }
   const hasData = (root, context) => Boolean(nativeChartOf(root) || tableOf(root) || (context === "chart" && root?.querySelector("[data-chart]")));
   const markdownCell = (value) => String(value).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
@@ -3200,7 +3226,7 @@
       has: hasData,
       make: (root) => {
         const [head = [], ...rows] = dataRowsOf(root);
-        return JSON.stringify(rows.map((row) => Object.fromEntries(head.map((name, i) => [name || `Column ${i + 1}`, row[i] ?? ""]))), null, 2);
+        return JSON.stringify(rows.map((row) => Object.fromEntries(head.map((name, i) => [name || marinText("page.column", { n: i + 1 }), row[i] ?? ""]))), null, 2);
       },
     },
     image: { has: (root, context) => Boolean(canvasOf(root) || imageOf(root) || nativeChartOf(root) || (context === "chart" && root?.querySelector("[data-chart]"))), make: (root) => pngOf(root) },
@@ -3335,7 +3361,7 @@
     }
 
     labelOf(format) {
-      return this.described(format)?.label || ACTION_FORMATS[format]?.label || format;
+      return this.described(format)?.label || formatLabel(format);
     }
 
     async produce(format) {
@@ -3370,7 +3396,7 @@
       this.say(message, ...link);
     }
 
-    fail(message, textToCopy, boxLabel = "Text to copy") {
+    fail(message, textToCopy, boxLabel = marinText("form.textToCopy")) {
       this.clearMessages();
       const line = this.querySelector(":scope > .action-messages > .action-status--alert");
       if (!line) {
@@ -3420,15 +3446,16 @@
       };
       const actions = ACTION_ORDER.filter((name) => (asked.includes(name) || (name === "compare" && opensCompare)) && works[name]);
       const item = this.item;
-      const named = (verb, rest = "") => (item ? `${verb} ${item}${rest}` : `${verb}${rest}`);
+      // A key for the group, and its "Item" form when the buttons act on one named thing ("Copy Road maintenance, choose a format").
+      const named = (plain, withItem) => (item ? marinText(withItem, { item }) : marinText(plain));
       // One format: a plain button named for it ("Copy image", "Download PNG"; on a card "Copy Road maintenance as text").
       const word = (format) => (this.described(format) ? this.labelOf(format) : formatWord(format));
-      const single = (verb, format) => (item ? `${verb} ${item} as ${word(format)}` : `${verb} ${word(format)}`);
+      const single = (verb, format) => marinText(item ? `action.${verb}ItemAs` : `action.${verb}As`, { item, format: word(format) });
 
       const group = document.createElement("div");
       group.className = "action-group";
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", this.option("label") || (item ? `Actions for ${item}` : settings.label));
+      group.setAttribute("aria-label", this.option("label") || (item ? marinText("page.actions.for", { item }) : marinText(settings.label)));
 
       const button = (action, name, icon) => {
         const element = document.createElement("button");
@@ -3472,10 +3499,10 @@
 
       actions.forEach((action) => {
         if (action === "compare" && cardId !== undefined) {
-          const pick = button("compare", named("Compare"), "scale");
+          const pick = button("compare", named("action.compare", "action.compareItem"), "scale");
           pick.dataset.compareId = cardId;
           comparing.show(pick);
-          pick.addEventListener("click", () => comparing.toggle(cardId, item || "Item", (message) => this.sayPicked(message)));
+          pick.addEventListener("click", () => comparing.toggle(cardId, item || marinText("page.item"), (message) => this.sayPicked(message)));
           group.append(pick);
         } else if (action === "compare") {
           const link = document.createElement("a");
@@ -3492,54 +3519,54 @@
           link.dataset.marinAction = "download";
           link.href = file;
           link.download = "";
-          link.title = named("Download");
+          link.title = named("action.download", "action.downloadItem");
           link.setAttribute("aria-label", link.title);
           link.append(createLucideIcon("download"));
           group.append(link);
         } else if (action === "copy") {
           const run = (format) => () => this.copy(format);
           if (copyFormats.length === 1) {
-            const only = button("copy", single("Copy", copyFormats[0]), "copy");
+            const only = button("copy", single("copy", copyFormats[0]), "copy");
             only.dataset.format = copyFormats[0];
             only.addEventListener("click", run(copyFormats[0]));
             group.append(only);
           } else {
-            group.append(menu("copy", named("Copy", ", choose a format"), "copy",
+            group.append(menu("copy", named("action.copyMenu", "action.copyItemMenu"), "copy",
               copyFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "download") {
           const run = (format) => () => this.download(format, copyFormats.length > 0);
           if (downloadFormats.length === 1) {
-            const only = button("download", single("Download", downloadFormats[0]), "download");
+            const only = button("download", single("download", downloadFormats[0]), "download");
             only.dataset.format = downloadFormats[0];
             only.addEventListener("click", run(downloadFormats[0]));
             group.append(only);
           } else {
-            group.append(menu("download", named("Download", ", choose a format"), "download",
+            group.append(menu("download", named("action.downloadMenu", "action.downloadItemMenu"), "download",
               downloadFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "share") {
-          const items = [menuItem("Copy link", () => this.copyLink(), { "data-share": "link" })];
+          const items = [menuItem(marinText("action.copyLink"), () => this.copyLink(), { "data-share": "link" })];
           const email = document.createElement("a");
           email.dataset.share = "email";
           email.href = `mailto:?subject=${encodeURIComponent(this.shareTitle)}&body=${encodeURIComponent(this.shareUrl)}`;
           // The words say what the link does on their own (WCAG 2.4.9), not just "Email".
-          email.textContent = item ? `Email a link to ${item}` : "Email a link to this page";
+          email.textContent = item ? marinText("action.emailItem", { item }) : marinText("action.emailPage");
           email.addEventListener("click", () => {
             email.href = `mailto:?subject=${encodeURIComponent(this.shareTitle)}&body=${encodeURIComponent(this.shareUrl)}`;
             this.say(ACTION_MESSAGES.email);
           });
           items.push(email);
           if (typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches) {
-            items.push(menuItem("More ways to share", () => this.nativeShare(), { "data-share": "more" }));
+            items.push(menuItem(marinText("action.moreShare"), () => this.nativeShare(), { "data-share": "more" }));
           }
-          group.append(menu("share", named("Share", ", choose how"), "share-2", items));
+          group.append(menu("share", named("action.shareMenu", "action.shareItemMenu"), "share-2", items));
         } else if (action === "bookmark") {
-          const bookmark = button("bookmark", "Bookmark this page", "bookmark");
+          const bookmark = button("bookmark", marinText("action.bookmark"), "bookmark");
           bookmark.addEventListener("click", () => this.say(bookmarkSteps()));
           group.append(bookmark);
         } else if (action === "print") {
-          const print = button("print", "Print or save as PDF", "printer");
+          const print = button("print", marinText("action.print"), "printer");
           print.addEventListener("click", () => {
             this.clearMessages();
             try {
@@ -3558,12 +3585,12 @@
           link.target = "_blank";
           link.rel = "noopener noreferrer";
           link.type = "application/rss+xml";
-          link.setAttribute("aria-label", "RSS feed (opens in a new tab)");
-          link.title = "RSS feed";
+          link.setAttribute("aria-label", marinText("action.rssNewTab"));
+          link.title = marinText("action.rss");
           link.append(createLucideIcon("rss"));
           group.append(link);
         } else if (action === "expand") {
-          const expand = button("expand", "Fullscreen", "maximize");
+          const expand = button("expand", marinText("action.fullscreen"), "maximize");
           expand.marinExpandTarget = expandTarget;
           expand.addEventListener("click", () => {
             this.clearMessages();
@@ -3670,7 +3697,7 @@
       this.clearMessages();
       const url = this.shareUrl;
       if (await copyText(url)) this.say(ACTION_MESSAGES.linkCopied(this.item));
-      else this.fail(ACTION_MESSAGES.linkCopyFailed, url, "Link to copy");
+      else this.fail(ACTION_MESSAGES.linkCopyFailed, url, marinText("form.linkToCopy"));
     }
 
     async nativeShare() {
@@ -3682,7 +3709,7 @@
         console.error("[Marin App Shell] Share:", error);
         const url = this.shareUrl;
         if (await copyText(url)) this.say(ACTION_MESSAGES.shareFailed);
-        else this.fail(ACTION_MESSAGES.linkCopyFailed, url, "Link to copy");
+        else this.fail(ACTION_MESSAGES.linkCopyFailed, url, marinText("form.linkToCopy"));
       }
     }
   }
@@ -3706,21 +3733,21 @@
 
   // ---- Sort ------------------------------------------------------------------------------------------------------------
   // <marin-sort> draws the Sort group of a list's toolbar: icon buttons, one pressed. It keeps the choice in the address
-  // (?sort=), says "Sorted by Name, A to Z." to screen readers, sends a `marin-sort` event and, when the list's items carry
+  // (?sort=), says "Sorted by name, A to Z." to screen readers, sends a `marin-sort` event and, when the list's items carry
   // the values (data-sort-name, data-sort-value, data-sort-date or data-sort-{key}), sorts them itself. See "Sort" in
   // docs/components.md.
   const SORT_CHOICES = Object.freeze({
-    newest: { icon: "calendar-arrow-down", label: () => "Newest first", by: "date", order: -1 },
-    oldest: { icon: "calendar-arrow-up", label: () => "Oldest first", by: "date", order: 1 },
-    high: { icon: "arrow-down-wide-narrow", label: (field) => `${field}, high to low`, by: "value", order: -1 },
-    low: { icon: "arrow-up-narrow-wide", label: (field) => `${field}, low to high`, by: "value", order: 1 },
-    az: { icon: "arrow-down-a-z", label: () => "Name, A to Z", by: "name", order: 1 },
-    za: { icon: "arrow-down-z-a", label: () => "Name, Z to A", by: "name", order: -1 },
+    newest: { icon: "calendar-arrow-down", label: () => marinText("action.sort.newest"), by: "date", order: -1 },
+    oldest: { icon: "calendar-arrow-up", label: () => marinText("action.sort.oldest"), by: "date", order: 1 },
+    high: { icon: "arrow-down-wide-narrow", label: (field) => marinText("action.sort.high", { field }), by: "value", order: -1 },
+    low: { icon: "arrow-up-narrow-wide", label: (field) => marinText("action.sort.low", { field }), by: "value", order: 1 },
+    az: { icon: "arrow-down-a-z", label: () => marinText("action.sort.az"), by: "name", order: 1 },
+    za: { icon: "arrow-down-z-a", label: () => marinText("action.sort.za"), by: "name", order: -1 },
   });
   // "Sorted by name, A to Z." and "Sorted newest first." The first word goes lower case unless it is an acronym ("CSV").
   const sortMessage = (label) => {
     const words = /^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
-    return /^\S+ first$/.test(words) ? `Sorted ${words}.` : `Sorted by ${words}.`;
+    return marinText(/^\S+ first$/.test(words) ? "status.sorted" : "status.sortedBy", { choice: words });
   };
   const compareSortValues = (a, b) => {
     const numberA = Number(a);
@@ -3770,7 +3797,7 @@
     get choices() {
       const given = this.option("choices");
       const list = Array.isArray(given) ? given : String(given || "").split(/\s+/).filter(Boolean);
-      const field = this.option("field") || "Value";
+      const field = this.option("field") || marinText("page.sort.value");
       return list.map((choice) => {
         if (choice && typeof choice === "object") {
           if (!choice.key || !choice.label) { componentWarning(this, "A choice needs a key and a label."); return null; }
@@ -3847,7 +3874,7 @@
       const group = document.createElement("div");
       group.className = "action-group";
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", this.option("label") || "Sort");
+      group.setAttribute("aria-label", this.option("label") || marinText("page.sort.label"));
       choices.forEach((choice) => {
         const button = document.createElement("button");
         button.type = "button";
@@ -3898,10 +3925,10 @@
   //
   // A screen reader hears "24 results, filtered by Subjects: District 1, Time ranges: Past week." The slashes are not read.
   const RESULTS_MOST_VALUES = 3;
-  const resultsCount = (n) => `${Number(n).toLocaleString("en-US")} ${n === 1 ? "result" : "results"}`;
+  const resultsCount = (n) => marinText("page.results.count", { count: Number(n) });
   // A choice with many values is cut at three: "a, b, c, +2 more".
   const resultsValues = (values) => (values.length > RESULTS_MOST_VALUES
-    ? `${values.slice(0, RESULTS_MOST_VALUES).join(", ")}, +${values.length - RESULTS_MOST_VALUES} more`
+    ? marinText("page.results.more", { values: values.slice(0, RESULTS_MOST_VALUES).join(", "), count: values.length - RESULTS_MOST_VALUES })
     : values.join(", "));
 
   class MarinResults extends HTMLElement {
@@ -3935,8 +3962,8 @@
       this.removeAttribute("shown");
       this.removeAttribute("total");
       this.render();
-      const narrowed = this.marinFilters.map((one, index) => `${index ? ", " : ", filtered by "}${one.label}: ${resultsValues(one.values)}`).join("");
-      this.say(`${lead}${resultsCount(count)}${narrowed}.`);
+      const narrowed = this.marinFilters.map((one, index) => marinText(index ? "page.results.andBy" : "page.results.filteredBy", { label: one.label, values: resultsValues(one.values) })).join("");
+      this.say(marinText("page.results.said", { lead, count: resultsCount(count), filters: narrowed }));
     }
 
     /** Words in place of the count, said too: a load that failed, or a search still on its way. */
@@ -3978,7 +4005,7 @@
       time.textContent = date.toLocaleString("en-US", options);
       const line = document.createElement("p");
       line.className = "results-updated";
-      line.append("Last updated: ", time);
+      appendText(line, "page.results.updated", { time });
       return line;
     }
 
@@ -3998,7 +4025,7 @@
       const total = Number(this.getAttribute("total"));
       if (this.marinMessage) line.append(this.marinMessage);
       else if (this.marinCount == null && shown && total) {
-        line.append(`Showing ${shown.toLocaleString("en-US")} of ${resultsCount(total)}. Loading the rest\u2026`);
+        line.append(marinText("page.results.loadingRest", { shown, total: resultsCount(total) }));
       } else if (this.marinCount == null) line.append(loadingMessage());
       else {
         line.append(span("results-count", resultsCount(this.marinCount)));
@@ -4052,9 +4079,9 @@
     const type = button?.dataset.sortType
       || (filled.length && filled.every((value) => /^\d{4}-\d{2}(-\d{2})?/.test(value)) ? "date"
         : filled.length && filled.every((value) => Number.isFinite(Number(value))) ? "number" : "text");
-    if (type === "date") return ascending ? "oldest first" : "newest first";
-    if (type === "number") return ascending ? "low to high" : "high to low";
-    return ascending ? "A to Z" : "Z to A";
+    if (type === "date") return marinText(ascending ? "action.sort.columnOldest" : "action.sort.columnNewest");
+    if (type === "number") return marinText(ascending ? "action.sort.columnLow" : "action.sort.columnHigh");
+    return marinText(ascending ? "action.sort.columnAz" : "action.sort.columnZa");
   }
 
   const tableSortButtons = (table) => [...table.querySelectorAll("thead button[data-sort-key]")];
@@ -4091,7 +4118,7 @@
       (table.closest(".table-scroll") || table).after(line);
       table.marinSortStatus = line;
     }
-    line.textContent = sortMessage(`${(button?.textContent || state.key).trim()}, ${tableSortWords(button, values || [], state.direction === "ascending")}`);
+    line.textContent = sortMessage(marinText("action.sort.column", { column: (button?.textContent || state.key).trim(), order: tableSortWords(button, values || [], state.direction === "ascending") }));
   }
 
   /** Wire a table's sort headers (the shell does every table on the page when it loads; call this for one drawn later, or
@@ -4169,6 +4196,7 @@
   // ---- Reports: the report model and what is made from it (window.marinReports) ------------------------------------------
   // The core is src/reports-core.js, inlined here by scripts/build.py. It has no DOM access. See docs/reports.md.
   /* __MARIN_REPORTS_CORE__ */
+  window.marinReports.useText(marinText);
 
   // ---- Cards: window.marinCard and window.marinCards ----------------------------------------------------------------------
   // Marin UI's shared/card.js, put here by scripts/build.py. An app's Node build loads the same file as vendor/marinos/card.js.
@@ -4236,7 +4264,7 @@
     if (fields.length > 1) {
       comparing = {
         picks: askedIds().filter((id) => find(id)).slice(0, COMPARE_MOST),
-        label: () => `Compare ${comparing.picks.length} ${many}`,
+        label: () => marinText("page.compare.count", { count: comparing.picks.length, things: many }),
         group: list.querySelector('marin-actions:not([context]), marin-actions[context="page"], marin-actions[context="results"]'),
         address: () => compareAddress(comparing.picks),
         // A picked toggle shows a check: its color alone is not enough (WCAG 1.4.1).
@@ -4324,13 +4352,13 @@
         page.append(section(spec.related.heading, cards));
       }
       const source = recordValue(spec.source);
-      if (source.length) page.append(section("Source", source.every((value) => value instanceof HTMLElement && value.matches("p, ul, ol, div, dl")) ? source : recordElement("p", {}, source)));
+      if (source.length) page.append(section(marinText("page.record.source"), source.every((value) => value instanceof HTMLElement && value.matches("p, ul, ol, div, dl")) ? source : recordElement("p", {}, source)));
       return heading;
     }
 
     function drawCompare(records, ids) {
-      const name = `Compare ${many}`;
-      const clear = recordElement("button", { type: "button", class: "action-button" }, "Clear comparison");
+      const name = marinText("page.compare.title", { things: many });
+      const clear = recordElement("button", { type: "button", class: "action-button" }, marinText("action.clearCompare"));
       clear.addEventListener("click", () => {
         comparing.picks.length = 0;
         cardSpoke?.clearMessages();
@@ -4349,7 +4377,7 @@
     }
 
     function missing(title, words) {
-      const alert = recordElement("p", { role: "alert", tabindex: "-1" }, `${words} `, recordElement("a", { href: location.pathname }, `All ${many}`));
+      const alert = recordElement("p", { role: "alert", tabindex: "-1" }, `${words} `, recordElement("a", { href: location.pathname }, marinText("page.record.all", { things: many })));
       page.replaceChildren(alert);
       document.title = `${title} | ${appName}`;
       headerIsHeading(true);
@@ -4374,10 +4402,10 @@
         if (target && !target.matches("a")) target.setAttribute("tabindex", "-1");
       } else if (ids.length) {
         const found = ids.filter((each) => find(each)).slice(0, COMPARE_MOST);
-        target = found.length > 1 ? drawCompare(found.map(find), found) : missing("Nothing to compare", "There is nothing to compare.");
+        target = found.length > 1 ? drawCompare(found.map(find), found) : missing(marinText("page.compare.nothing"), marinText("error.nothingToCompare"));
       } else {
         const record = find(id);
-        target = record ? drawRecord(record) : missing(`${one.charAt(0).toUpperCase()}${one.slice(1)} not found`, `This ${one} is not in the list.`);
+        target = record ? drawRecord(record) : missing(marinText("page.record.notFound", { thing: `${one.charAt(0).toUpperCase()}${one.slice(1)}` }), marinText("error.notInList", { thing: one }));
       }
       page.dispatchEvent(new CustomEvent("marin-record-page", { bubbles: true, detail: { id: wanted && !ids.length ? id : null, compare: ids } }));
       if (!focus) return;
@@ -4626,7 +4654,7 @@
     more.append(button);
     const label = () => {
       const left = items.length - shown;
-      const words = left <= batch ? `Show all ${items.length.toLocaleString("en-US")}` : `Show more (${batch} of ${left.toLocaleString("en-US")} left)`;
+      const words = left <= batch ? marinText("action.showAll", { count: items.length }) : marinText("action.showMore", { batch, left });
       const hidden = document.createElement("span");
       hidden.className = "visually-hidden";
       hidden.textContent = ` ${named}`;
@@ -4815,14 +4843,14 @@
       searchCount += 1;
       const id = searchCount === 1 ? "marin-search-input" : `marin-search-input-${searchCount}`;
       this.input = this.node("input", { type: "search", id, name: "q", autocomplete: "off", enterkeyhint: "search" });
-      const form = this.node("form", { action: this.resultsUrl, method: "get" }, this.node("div", { class: "search-input-field" }, this.node("label", { for: id, text: "Search" }), this.input));
+      const form = this.node("form", { action: this.resultsUrl, method: "get" }, this.node("div", { class: "search-input-field" }, this.node("label", { for: id, text: marinText("form.search") }), this.input));
       // The line above the results is the shell's own <marin-results>, waiting for a pause in typing before it is said.
       this.summary = this.node("marin-results", { hidden: true });
       this.summary.sayPause = SEARCH_SAY_PAUSE;
       this.results = this.node("div", { class: "app-search__results" });
       const parts = [form, this.summary];
       if (this.mode === "page") parts.push(this.node("div", { class: "action-toolbar" }, this.node("marin-actions", { context: "page", actions: "share bookmark print" })));
-      const label = normalizedAttribute(this, "label", "Search");
+      const label = normalizedAttribute(this, "label", marinText("page.search.label"));
       this.replaceChildren(this.node("search", { class: `app-search app-search--${this.mode}`, "aria-label": label }, ...parts, this.results));
       this.words = [];
 
@@ -4940,7 +4968,7 @@
         .sort((a, b) => b.score - a.score || (inSet ? a.index - b.index : placed(a.entry) - placed(b.entry) || a.entry.name.localeCompare(b.entry.name, "en", { sensitivity: "base", numeric: true })));
       if (!data.worked) {
         this.results.replaceChildren(this.retry());
-        this.say("Search could not load.");
+        this.say(marinText("error.search"));
         this.cover(false);
         return;
       }
@@ -4949,12 +4977,12 @@
       else if (inSet) {
         if (found.length) parts.push(...this.list(found, data, "results"));
       } else parts.push(...this.grouped(found, data));
-      if (!found.length && this.mode === "page") parts.push(this.node("p", {}, this.node("a", { href: new URL("./", this.resultsUrl).href, text: `${this.app} home page` })));
-      if (data.failed) parts.unshift(this.retry("Some results could not load."));
+      if (!found.length && this.mode === "page") parts.push(this.node("p", {}, this.node("a", { href: new URL("./", this.resultsUrl).href, text: marinText("page.search.home", { app: this.app }) })));
+      if (data.failed) parts.unshift(this.retry(marinText("error.searchSome")));
       this.results.replaceChildren(...parts);
       this.cover(found.length > 0);
       this.summary.hidden = false;
-      this.summary.show(found.length, [{ label: "Search", values: [`\u201c${typed}\u201d`] }]);
+      this.summary.show(found.length, [{ label: marinText("form.search"), values: [marinText("page.filter.quoted", { words: typed })] }]);
     }
 
     cover(hide) {
@@ -4970,7 +4998,7 @@
     }
 
     retry(message) {
-      const button = this.node("button", { type: "button", class: "action-button", text: "Try again" });
+      const button = this.node("button", { type: "button", class: "action-button", text: marinText("action.tryAgain") });
       button.addEventListener("click", () => {
         this.loading = null;
         this.input.focus();
@@ -4988,7 +5016,7 @@
       if (found.length <= SEARCH_SHORT) return [list];
       const url = new URL(this.resultsUrl);
       url.searchParams.set("q", typed);
-      return [list, this.node("p", { class: "app-search__more" }, this.node("a", { href: url.href, text: `All ${found.length.toLocaleString("en-US")} results` }))];
+      return [list, this.node("p", { class: "app-search__more" }, this.node("a", { href: url.href, text: marinText("page.search.all", { count: found.length }) }))];
     }
 
     /** Every result, under the name of the app it opens, or under its kind when the search covers one app. */
@@ -5003,7 +5031,7 @@
       const own = (name) => (data.byApp && this.ownFirst && name === this.app ? 1 : 0);
       return [...groups]
         .sort(([aName, a], [bName, b]) => own(bName) - own(aName) || b[0].score - a[0].score || b.length - a.length)
-        .map(([name, rows]) => this.node("section", { class: "app-search__group" }, this.node("h2", { text: `${name} (${rows.length.toLocaleString("en-US")})` }), ...this.list(rows, data, `${name} results`)));
+        .map(([name, rows]) => this.node("section", { class: "app-search__group" }, this.node("h2", { text: marinText("page.search.group", { name, count: rows.length }) }), ...this.list(rows, data, marinText("page.search.groupResults", { name }))));
     }
 
     /** A list of results: the first few, and a button that adds the rest. */
@@ -5018,7 +5046,7 @@
     item(entry, what) {
       const li = this.node("li", {}, this.node("a", { href: entry.href, "data-search-result": true, text: entry.name }));
       if (entry.code) li.append(` (${entry.code})`);
-      if (Object.hasOwn(MARINOS_STATUS_LABELS, entry.status)) li.append(" ", this.node("span", { class: "app-status", "data-status": entry.status, text: MARINOS_STATUS_LABELS[entry.status] }));
+      if (MARINOS_STATUSES.includes(entry.status)) li.append(" ", this.node("span", { class: "app-status", "data-status": entry.status, text: marinText(`page.appStatus.${entry.status}`) }));
       const line = what.filter(Boolean).join(" · ");
       if (line) li.append(this.node("span", { class: "app-search__what", text: line }));
       if (entry.text && this.mode !== "nav") {
@@ -5031,6 +5059,64 @@
 
   if (!customElements.get("marin-search")) customElements.define("marin-search", MarinSearch);
   componentDefinitions.push(["marin-search", MarinSearch]);
+
+  // Words in the page: an element with data-text="key" holds the words for that key, and data-text-aria-label,
+  // data-text-title, data-text-alt and data-text-placeholder fill those attributes. build-text.py writes them into the
+  // HTML when the app builds, so they show with no script; this fills any that are still empty (a page that has not been
+  // built, or markup an app adds later: marinTextFill(container)). {app} is the app's name; data-text-values='{"n": 2}'
+  // gives the other slots. See "Text" in docs/components.md.
+  const TEXT_ATTRIBUTES = ["aria-label", "title", "alt", "placeholder"];
+  function marinTextFill(root = document) {
+    const app = document.querySelector("marin-app-header")?.getAttribute("app-name") || document.querySelector("marin-app-info")?.getAttribute("app-name") || "";
+    const valuesOf = (element) => {
+      let values = {};
+      try {
+        values = element.dataset.textValues ? JSON.parse(element.dataset.textValues) : {};
+      } catch (error) {
+        componentWarning(element, "data-text-values is not JSON.");
+      }
+      return { app, ...values };
+    };
+    const scope = root.querySelectorAll ? root : document;
+    const own = root instanceof Element ? [root] : [];
+    [...own, ...scope.querySelectorAll("[data-text]")].filter((element) => element.matches("[data-text]")).forEach((element) => {
+      if (!element.textContent.trim()) element.textContent = marinText(element.dataset.text, valuesOf(element));
+    });
+    TEXT_ATTRIBUTES.forEach((name) => {
+      const marker = `data-text-${name}`;
+      [...own, ...scope.querySelectorAll(`[${marker}]`)].filter((element) => element.hasAttribute(marker)).forEach((element) => {
+        if (!element.getAttribute(name)) element.setAttribute(name, marinText(element.getAttribute(marker), valuesOf(element)));
+      });
+    });
+  }
+  window.marinTextFill = marinTextFill;
+  marinTextFill();
+
+  // Tabs from tabs.json: build-text.py draws each list (`<div class="tab-list" role="tablist" data-tabs="list-id">`) with a
+  // button for each tab (`#tab-{id}`, controlling `#panel-{id}`); the app writes one panel per tab
+  // (`<div id="panel-{id}" role="tabpanel" aria-labelledby="tab-{id}">`). Choosing a tab marks it, shows its panel, hides
+  // the others and sends a bubbling `marin-tab` event ({ detail: { list, tab } }) from the list. See "Tabs" in
+  // docs/components.md.
+  function marinTabSelect(tab, announce = true) {
+    const list = tab?.closest('[role="tablist"][data-tabs]');
+    if (!list) return;
+    list.querySelectorAll('[role="tab"]').forEach((one) => {
+      const chosen = one === tab;
+      one.setAttribute("aria-selected", chosen ? "true" : "false");
+      const panel = document.getElementById(one.getAttribute("aria-controls") || "");
+      if (panel) panel.hidden = !chosen;
+    });
+    if (announce) list.dispatchEvent(new CustomEvent("marin-tab", { bubbles: true, detail: { list: list.dataset.tabs, tab: tab.dataset.tab } }));
+  }
+  window.marinTabSelect = marinTabSelect;
+  document.querySelectorAll('[role="tablist"][data-tabs]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    marinTabSelect(tabs.find((tab) => tab.getAttribute("aria-selected") === "true") || tabs[0], false);
+  });
+  document.addEventListener("click", (event) => {
+    const tab = event.target instanceof Element ? event.target.closest('[role="tablist"][data-tabs] [role="tab"]') : null;
+    if (tab && !tab.disabled && tab.getAttribute("aria-disabled") !== "true") marinTabSelect(tab);
+  });
 
   // Tabs: every [role="tablist"] gets the ARIA tabs keyboard pattern with no
   // per-page JavaScript — one tab in the Tab order at a time (the selected
@@ -5217,7 +5303,7 @@
       body = rest.join("\n");
     }
     title = plainMarkdown(title.replace(CONVENTIONAL_COMMIT_PREFIX, ""));
-    title = title ? title[0].toUpperCase() + title.slice(1) : "Untitled update";
+    title = title ? title[0].toUpperCase() + title.slice(1) : marinText("page.updates.untitled");
     const lines = body.split("\n");
     const isHeading = (line) => /^#{1,6}\s/.test(line.trim());
     const bulletsIn = (from, to) => {
@@ -5258,7 +5344,7 @@
   document.querySelectorAll("[data-updates-repo]").forEach((section) => {
     const repo = section.dataset.updatesRepo;
     const appName = section.dataset.appName;
-    const loadedText = appName ? `${appName} release notes.` : "Latest updates loaded.";
+    const loadedText = appName ? marinText("page.updates.releaseNotes", { app: appName }) : marinText("status.updatesLoaded");
     const status = section.querySelector("[data-updates-status]");
     const list = section.querySelector("[data-updates-list]");
     if (!repo || !list) return;
@@ -5292,14 +5378,14 @@
       // copy carries the app's name and the date, and a link back to the app. The title is a link only on the page.
       const kicker = appName ? `${SPARKLE_EMOJI} ${appName} updates — ${kickerDate}` : "";
       const kickerHtml = appName ? `${SPARKLE_EMOJI} <b>${escapeHtml(appName)} updates — <i>${escapeHtml(kickerDate)}</i></b>` : "";
-      const visitText = appName ? `${POINT_RIGHT_EMOJI} Visit ${appName}` : "";
+      const visitText = appName ? `${POINT_RIGHT_EMOJI} ${marinText("page.updates.visit", { app: appName })}` : "";
       const updateBlock = [title, ...points, visitText && `${visitText}: ${siteUrl}`].filter(Boolean).join("\n");
       const text = [kicker, updateBlock].filter(Boolean).join("\n\n");
       const html =
         (kickerHtml ? `${kickerHtml}<br><br>` : "") +
         `<b>${escapeHtml(title)}</b>` +
         body +
-        (visitText ? `${points.length ? "" : "<br>"}${POINT_RIGHT_EMOJI} <b><a href="${escapeHtml(siteUrl)}">Visit ${escapeHtml(appName)}</a></b>` : "");
+        (visitText ? `${points.length ? "" : "<br>"}${POINT_RIGHT_EMOJI} <b><a href="${escapeHtml(siteUrl)}">${escapeHtml(marinText("page.updates.visit", { app: appName }))}</a></b>` : "");
       const card = document.createElement("article");
       card.className = "app-card";
       card.innerHTML =
@@ -5326,7 +5412,7 @@
           .sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt))
           .slice(0, UPDATES_MAX);
         if (!pulls.length) {
-          if (status) status.textContent = "No updates yet.";
+          if (status) status.textContent = marinText("empty.updates");
           return;
         }
         loaded = true;
@@ -5335,7 +5421,7 @@
           draw,
           first: UPDATES_FIRST,
           batch: UPDATES_BATCH,
-          named: appName ? `${appName} updates` : "updates",
+          named: appName ? marinText("page.updates.named", { app: appName }) : marinText("page.updates.unnamed"),
         });
         if (more) {
           more.dataset.updatesMore = "";
@@ -5343,7 +5429,7 @@
         }
       } catch (error) {
         console.error(error);
-        if (status) status.textContent = "Could not load updates right now.";
+        if (status) status.textContent = marinText("error.updates");
       }
     }
 
@@ -5494,8 +5580,8 @@
   //                  records go: "(last week)", "(last month)", "(last 3 months)" or "(since Jan 5, 2026)".
   document.querySelectorAll("[data-record-list]").forEach((list) => {
     if (!list.dataset.src || !list.dataset.title) return;
-    const appName = list.dataset.appName || "records";
-    const noun = list.dataset.noun || "records";
+    const appName = list.dataset.appName || marinText("page.records.noun");
+    const noun = list.dataset.noun || marinText("page.records.noun");
     const limit = Number.parseInt(list.dataset.limit || "24", 10) || 24;
     const status = statusLine("recordListStatus");
     const cards = document.createElement("ul");
@@ -5529,10 +5615,10 @@
     }
 
     whenShown(list, async () => {
-      status.textContent = `Loading ${appName}…`;
+      status.textContent = marinText("page.loading", { app: appName });
       try {
         if (list.dataset.hiddenPath && pickPath(await fetchJson(list.dataset.src.split(/\s+/)[0]), list.dataset.hiddenPath) === true) {
-          status.textContent = list.dataset.hiddenText || "Too few to show.";
+          status.textContent = list.dataset.hiddenText || marinText("empty.tooFew");
           return;
         }
         let records = await fetchRecords(list);
@@ -5541,7 +5627,7 @@
           records = [...records].sort((a, b) => direction * String(pickPath(a, list.dataset.sort) ?? "").localeCompare(String(pickPath(b, list.dataset.sort) ?? ""), "en", { numeric: true }));
         }
         if (!records.length) {
-          status.textContent = list.dataset.emptyText || `No ${noun} found.`;
+          status.textContent = list.dataset.emptyText || marinText("empty.things", { things: noun });
           return;
         }
         if (list.dataset.group) {
@@ -5573,7 +5659,7 @@
             };
           }));
           // A count of everything drawn says nothing a person cannot see; only a cut-off list says how much is left out.
-          status.textContent = entries.length > limit ? `Showing ${limit} of ${entries.length} ${noun}.` : "";
+          status.textContent = entries.length > limit ? marinText("status.showingOf", { shown: limit, total: entries.length, things: noun }) : "";
           return;
         }
         draw(records);
@@ -5584,15 +5670,15 @@
           if (days.length) {
             const today = dayOf(new Date().toISOString());
             const ago = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${days[0]}T00:00:00Z`)) / dayMs);
-            span = ago <= 7 ? "last week" : ago <= 31 ? "last month" : ago <= 93 ? "last 3 months" : `since ${asText(days[0])}`.replace(/(\w+) (\d+), (\d+)/, (_, m, d, y) => `${m.slice(0, 3)} ${d}, ${y}`);
+            span = ago <= 7 ? marinText("page.records.lastWeek") : ago <= 31 ? marinText("page.records.lastMonth") : ago <= 93 ? marinText("page.records.last3Months") : marinText("page.records.since", { date: asText(days[0]).replace(/(\w+) (\d+), (\d+)/, (_, m, d, y) => `${m.slice(0, 3)} ${d}, ${y}`) });
           }
         }
         // A plain count of everything drawn is left out; a cut-off list, or one with a timeframe, says so.
-        const counted = records.length > limit ? `Showing ${limit} of ${records.length} ${noun}` : `${records.length} ${noun}`;
-        status.textContent = records.length > limit || span ? `${counted}${span ? ` (${span})` : ""}.` : "";
+        const counted = records.length > limit ? marinText("status.showingOfShort", { shown: limit, total: records.length, things: noun }) : marinText("page.records.counted", { count: records.length, things: noun });
+        status.textContent = span ? marinText("page.records.span", { counted, span }) : records.length > limit ? `${counted}.` : "";
       } catch (error) {
         console.error(error);
-        status.textContent = `${appName} could not be loaded right now.`;
+        status.textContent = marinText("error.load", { app: appName });
       }
     });
   });
@@ -5640,7 +5726,7 @@
     };
 
     whenShown(box, async () => {
-      status.textContent = `Loading ${appName}…`;
+      status.textContent = marinText("page.loading", { app: appName });
       try {
         if (compute.length) {
           const records = await fetchRecords(box);
@@ -5653,7 +5739,7 @@
         }
         const body = await fetchJson(box.dataset.src);
         if (box.dataset.hiddenPath && pickPath(body, box.dataset.hiddenPath) === true) {
-          status.textContent = box.dataset.hiddenText || "Too few to show.";
+          status.textContent = box.dataset.hiddenText || marinText("empty.tooFew");
           return;
         }
         const data = pickPath(body, box.dataset.path || "data");
@@ -5662,10 +5748,10 @@
           const value = pickPath(data, field);
           if (typeof value === "number") add(label, value);
         });
-        status.textContent = grid.children.length ? "" : `No ${appName} numbers found.`;
+        status.textContent = grid.children.length ? "" : marinText("empty.numbers", { app: appName });
       } catch (error) {
         console.error(error);
-        status.textContent = `${appName} could not be loaded right now.`;
+        status.textContent = marinText("error.load", { app: appName });
       }
     });
   });
@@ -5737,7 +5823,7 @@
       await loadCharts();
       const chart = window.marinChart(plotBox, { title: box.dataset.chartTitle, axis: box.dataset.axis, unit: box.dataset.unit, table: box.dataset.table !== "none", emptyText: box.dataset.emptyText, ...spec });
       status.hidden = Boolean(chart.data);
-      status.textContent = chart.data ? "" : box.dataset.emptyText || "Nothing to show yet.";
+      status.textContent = chart.data ? "" : box.dataset.emptyText || marinText("empty.nothingYet");
       plotBox.hidden = !chart.data;
     }
 
@@ -5783,14 +5869,14 @@
       const spec = holder ? JSON.parse(holder.textContent) : null;
       if (inlineKind === "pie" || box.hasAttribute("data-stacked")) {
         componentWarning(box, "marincharts.js does not draw pie or stacked charts yet.");
-        status.textContent = box.dataset.emptyText || "Nothing to show yet.";
+        status.textContent = box.dataset.emptyText || marinText("empty.nothingYet");
         return;
       }
       await drawNative({ kind: inlineKind, labels: spec?.labels, series: spec?.series, format: spec?.format, unit: spec?.unit || box.dataset.unit });
     }
 
     whenShown(box, async () => {
-      status.textContent = `Loading ${appName}…`;
+      status.textContent = marinText("page.loading", { app: appName });
       try {
         if (inlineKind) {
           await drawInline();
@@ -5809,20 +5895,20 @@
             box.hidden = true;
             return;
           }
-          status.textContent = box.dataset.emptyText || "Nothing to show yet.";
+          status.textContent = box.dataset.emptyText || marinText("empty.nothingYet");
           return;
         }
         const labels = entries.map(([key]) => labelFor(key));
         const values = entries.map(([, count]) => count);
         await drawNative({
           kind: kind === "bar" ? "bars" : "line",
-          axis: box.dataset.axis || (kind === "bar" ? "Name" : "Date"),
+          axis: box.dataset.axis || marinText(kind === "bar" ? "page.chart.name" : "page.chart.date"),
           labels,
-          series: [{ name: box.dataset.seriesName || box.dataset.appName || "Count", values }],
+          series: [{ name: box.dataset.seriesName || box.dataset.appName || marinText("page.chart.count"), values }],
         });
       } catch (error) {
         console.error(error);
-        status.textContent = `${appName} could not be loaded right now.`;
+        status.textContent = marinText("error.load", { app: appName });
       }
     });
   });
@@ -5854,18 +5940,8 @@
     // Who the app is for comes from project.audience in the app's own
     // marin.yml, so it can't drift from the manifest. The security profile
     // label is only the fallback when marin.yml can't be read.
-    const AUDIENCE_LABELS = {
-      staff: "County staff",
-      public: "The public",
-      developers: "Developers",
-    };
-    const PROFILE_LABELS = {
-      "public-web": "Public web application",
-      "public-api": "Public API",
-      authenticated: "Authenticated application",
-      internal: "For County staff",
-      custom: "Custom",
-    };
+    const AUDIENCES = ["staff", "public", "developers"];
+    const PROFILES = { "public-web": "publicWeb", "public-api": "publicApi", authenticated: "authenticated", internal: "internal", custom: "custom" };
 
     async function loadSecurity() {
       if (loaded) return;
@@ -5874,7 +5950,7 @@
         const response = await fetch(jsonPath, { cache: "no-store" });
         if (response.status === 404) {
           loaded = true;
-          status.textContent = "No security information has been published for this application yet.";
+          status.textContent = marinText("empty.security");
           return;
         }
         if (!response.ok) throw new Error(`security.json fetch failed: ${response.status}`);
@@ -5882,19 +5958,20 @@
         const pub = config?.publicSecurity;
         loaded = true;
         if (!pub) {
-          status.textContent = "This application's security.json has no public security summary yet.";
+          status.textContent = marinText("empty.securitySummary");
           return;
         }
         const manifest = await fetch(appManifestUrl(), { cache: "no-store" })
           .then((res) => (res.ok ? res.text() : ""))
           .catch(() => "");
-        const audienceLabel = AUDIENCE_LABELS[manifestProjectScalar(manifest, "audience")];
-        const profileLabel = audienceLabel || PROFILE_LABELS[config.profile] || "Not set";
-        status.textContent = pub.lastReviewed ? `Last reviewed ${escapeHtml(pub.lastReviewed)}.` : "Review date not recorded.";
+        const audience = manifestProjectScalar(manifest, "audience");
+        const audienceLabel = AUDIENCES.includes(audience) ? marinText(`page.audience.${audience}`) : "";
+        const profileLabel = audienceLabel || (Object.hasOwn(PROFILES, config.profile) ? marinText(`page.profile.${PROFILES[config.profile]}`) : marinText("page.security.notSet"));
+        status.textContent = pub.lastReviewed ? marinText("status.reviewed", { date: pub.lastReviewed }) : marinText("empty.securityReview");
         const controlsHtml =
           Array.isArray(pub.controls) && pub.controls.length
             ? `<ul>${pub.controls.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
-            : "<p>No controls listed yet.</p>";
+            : `<p>${escapeHtml(marinText("empty.controls"))}</p>`;
         const dataEntries = pub.data && typeof pub.data === "object" ? Object.entries(pub.data) : [];
         const dataHtml = dataEntries.length
           ? `<ul>${dataEntries
@@ -5902,13 +5979,13 @@
               .join("")}</ul>`
           : "";
         content.innerHTML =
-          `<p><b>${audienceLabel ? "Built for" : "Security profile"}:</b> ${escapeHtml(profileLabel)}</p>` +
-          `<h4>Security controls</h4>${controlsHtml}` +
-          (dataHtml ? `<h4>Data</h4>${dataHtml}` : "");
+          `<p><b>${escapeHtml(marinText(audienceLabel ? "page.security.builtFor" : "page.security.profile"))}:</b> ${escapeHtml(profileLabel)}</p>` +
+          `<h4>${escapeHtml(marinText("page.security.controls"))}</h4>${controlsHtml}` +
+          (dataHtml ? `<h4>${escapeHtml(marinText("page.security.data"))}</h4>${dataHtml}` : "");
       } catch (error) {
         loaded = true;
         console.error(error);
-        status.textContent = "Couldn't load security information right now.";
+        status.textContent = marinText("error.security");
       }
     }
 
@@ -5926,7 +6003,7 @@
   function marinScoreGauge(score, { large = false } = {}) {
     const value = Math.max(0, Math.min(100, Math.round(Number(score))));
     const band = value >= 90 ? "good" : value >= 50 ? "needs-improvement" : "poor";
-    const label = { good: "Good", "needs-improvement": "Needs improvement", poor: "Poor" }[band];
+    const label = marinText({ good: "page.score.good", "needs-improvement": "page.score.needsImprovement", poor: "page.score.poor" }[band]);
     const SVG = "http://www.w3.org/2000/svg";
     const svgEl = (name, attrs) => {
       const el = document.createElementNS(SVG, name);
@@ -5960,7 +6037,7 @@
     text.className = "app-score__label";
     const hidden = document.createElement("span");
     hidden.className = "visually-hidden";
-    hidden.textContent = `Accessibility score ${value} out of 100: `;
+    hidden.textContent = `${marinText("page.score.label", { score: value })} `;
     text.append(hidden, document.createTextNode(label));
 
     wrapper.append(ring, text);
@@ -6014,7 +6091,7 @@
           : (entry && entry.lastSuccess) || null;
       content.replaceChildren();
       if (!good) {
-        status.textContent = "An accessibility score isn't available for this application yet.";
+        status.textContent = marinText("empty.score");
         return;
       }
       const scoreLine = document.createElement("p");
@@ -6022,9 +6099,9 @@
       const source = document.createElement("p");
       source.className = "app-help-text";
       const notes = [];
-      if (entry.status !== "success") notes.push("The latest scan didn't finish, so this is the last successful result.");
-      else if (Date.now() - new Date(good.testedAt).getTime() > STALE_AFTER_DAYS * 86400000) notes.push("This result is out of date.");
-      source.textContent = ["Google Lighthouse", `Tested ${formatDate(good.testedAt)}`, ...notes].join(". ") + (notes.length ? "" : ".");
+      if (entry.status !== "success") notes.push(marinText("status.scoreStale"));
+      else if (Date.now() - new Date(good.testedAt).getTime() > STALE_AFTER_DAYS * 86400000) notes.push(marinText("status.scoreOld"));
+      source.textContent = `${[marinText("page.score.source"), marinText("page.score.tested", { date: formatDate(good.testedAt) }), ...notes].join(". ")}.`;
       content.append(scoreLine, source);
       // The same test, run live: PageSpeed Insights' own results page for the
       // tested address (mobile, matching how the stored score was produced).
@@ -6033,7 +6110,7 @@
         const report = document.createElement("p");
         const link = document.createElement("a");
         link.href = `https://pagespeed.web.dev/analysis?url=${encodeURIComponent(tested)}&form_factor=mobile`;
-        link.textContent = "Lighthouse results";
+        link.textContent = marinText("page.score.results");
         report.append(link);
         content.append(report);
       }
@@ -6047,7 +6124,7 @@
         const [appId, response] = await Promise.all([resolveAppId(), fetch(scoresUrl, { cache: "no-store" })]);
         loaded = true;
         if (response.status === 404) {
-          status.textContent = "Accessibility scores haven't been collected yet.";
+          status.textContent = marinText("empty.scores");
           return;
         }
         if (!response.ok) throw new Error(`scores fetch failed: ${response.status}`);
@@ -6056,7 +6133,7 @@
       } catch (error) {
         loaded = true;
         console.error(error);
-        status.textContent = "Couldn't load the accessibility score right now.";
+        status.textContent = marinText("error.score");
       }
     }
 
@@ -6146,112 +6223,115 @@
           const purl = (pkg.externalRefs || []).find((ref) => ref.referenceType === "purl");
           const eco = purl && /^pkg:([^/]+)\//.exec(purl.referenceLocator);
           const license = pkg.licenseConcluded || pkg.licenseDeclared;
-          return [
+          const notProvided = marinText("page.tech.notProvided");
+          const row = [
             pkg.name,
-            pkg.versionInfo || "Not provided",
-            direct.has(pkg.SPDXID) ? "Direct" : "Transitive",
-            eco ? ECOSYSTEMS[eco[1]] || eco[1] : "Not provided",
-            license && license !== "NOASSERTION" && license !== "NONE" ? licenseLabel(license) : "Not provided",
+            pkg.versionInfo || notProvided,
+            marinText(direct.has(pkg.SPDXID) ? "page.tech.direct" : "page.tech.transitive"),
+            eco ? ECOSYSTEMS[eco[1]] || eco[1] : notProvided,
+            license && license !== "NOASSERTION" && license !== "NONE" ? licenseLabel(license) : notProvided,
           ];
+          row.direct = direct.has(pkg.SPDXID);
+          return row;
         })
-        .sort((a, b) => (a[2] === b[2] ? a[0].localeCompare(b[0]) : a[2] === "Direct" ? -1 : 1));
+        .sort((a, b) => (a.direct === b.direct ? a[0].localeCompare(b[0]) : a.direct ? -1 : 1));
     }
 
     function renderLanguages(entry) {
       const frag = document.createDocumentFragment();
-      frag.append(heading("Languages"));
+      frag.append(heading(marinText("page.tech.languages")));
       const langs = entry.languages;
       const data = langs && (langs.status === "success" ? langs : langs.lastSuccess);
       if (data && data.percentages) {
         frag.append(
-          table("Languages used in the repository", ["Language", "Usage"], Object.entries(data.percentages).map(([name, pct]) => [name, `${pct.toFixed(1)}%`]))
+          table(marinText("page.tech.languagesTable"), [marinText("page.tech.language"), marinText("page.tech.usage")], Object.entries(data.percentages).map(([name, pct]) => [name, `${pct.toFixed(1)}%`]))
         );
-        frag.append(note(`Calculated from the code in the repository, as reported by GitHub${langs.status === "success" ? "" : ". The latest update failed, so this is the last successful result"}.`));
+        frag.append(note(marinText(langs.status === "success" ? "page.tech.languagesSource" : "page.tech.languagesStale")));
       } else if (langs && langs.status === "none-detected") {
-        frag.append(el("p", "GitHub detected no programming languages in this repository."));
+        frag.append(el("p", marinText("empty.languages")));
       } else {
-        frag.append(el("p", "Unable to retrieve language information."));
+        frag.append(el("p", marinText("error.techLanguages")));
       }
       if (entry.repository) {
         const link = el("a", entry.repository);
         link.href = entry.url || `https://github.com/${entry.repository}`;
-        frag.append(labelled("Repository", link));
+        frag.append(labelled(marinText("page.tech.repository"), link));
       }
-      if (data && data.primary) frag.append(labelled("Primary language", data.primary));
-      if (entry.license) frag.append(labelled("License", licenseLabel(entry.license)));
-      if (entry.pushedAt && formatDate(entry.pushedAt)) frag.append(labelled("Last updated", formatDate(entry.pushedAt)));
+      if (data && data.primary) frag.append(labelled(marinText("page.tech.primaryLanguage"), data.primary));
+      if (entry.license) frag.append(labelled(marinText("page.tech.license"), licenseLabel(entry.license)));
+      if (entry.pushedAt && formatDate(entry.pushedAt)) frag.append(labelled(marinText("page.tech.lastUpdated"), formatDate(entry.pushedAt)));
       return frag;
     }
 
     async function renderDependencies(entry) {
       const frag = document.createDocumentFragment();
-      frag.append(heading("Dependencies"));
+      frag.append(heading(marinText("page.tech.dependencies")));
       const deps = entry.dependencies;
       if (!deps || deps.status !== "success") {
-        frag.append(el("p", deps ? "Unable to retrieve dependency information." : "Not available"));
+        frag.append(el("p", marinText(deps ? "error.techDependencies" : "page.tech.notAvailable")));
       } else {
         const total = document.createElement("p");
-        total.append(el("strong", `${deps.total} ${deps.total === 1 ? "dependency" : "dependencies"}`));
+        total.append(el("strong", marinText("page.tech.dependencyCount", { count: deps.total })));
         frag.append(total);
         if (deps.total === 0) {
-          frag.append(el("p", "GitHub's dependency graph found no software dependencies for this application."));
+          frag.append(el("p", marinText("empty.dependencies")));
         } else {
-          frag.append(el("p", `${deps.direct} direct · ${deps.transitive} transitive`));
+          frag.append(el("p", marinText("page.tech.directTransitive", { direct: deps.direct, transitive: deps.transitive })));
         }
         if (deps.sbom && deps.sbom.generated && formatDate(deps.sbom.generated)) {
-          frag.append(note(`SBOM generated ${formatDate(deps.sbom.generated)}.`));
+          frag.append(note(marinText("page.tech.sbomGenerated", { date: formatDate(deps.sbom.generated) })));
         }
         if (deps.total > 0 && deps.sbom && deps.sbom.path) {
           try {
             const response = await fetch(`${base}${deps.sbom.path}`);
             if (!response.ok) throw new Error(`SBOM fetch failed: ${response.status}`);
-            frag.append(table("Software dependencies", ["Dependency", "Version", "Relationship", "Ecosystem", "License"], dependencyRows(await response.json())));
+            frag.append(table(marinText("page.tech.dependencyTable"), ["dependency", "version", "relationship", "ecosystem", "license"].map((key) => marinText(`page.tech.${key}`)), dependencyRows(await response.json())));
           } catch (error) {
             console.error(error);
-            frag.append(el("p", "Unable to retrieve the dependency list."));
+            frag.append(el("p", marinText("error.techDependencyList")));
           }
         }
       }
 
-      frag.append(heading("Bundled components", 1));
+      frag.append(heading(marinText("page.tech.bundled"), 1));
       const bundled = entry.bundled;
       if (bundled && bundled.status === "success" && bundled.components.length) {
-        frag.append(note("Libraries and assets copied into this application's repository. GitHub's dependency graph does not detect these."));
+        frag.append(note(marinText("page.tech.bundledNote")));
         frag.append(
-          table("Bundled components", ["Component", "Version", "License"], bundled.components.map((c) => {
+          table(marinText("page.tech.bundled"), ["component", "version", "license"].map((key) => marinText(`page.tech.${key}`)), bundled.components.map((c) => {
             let name = c.name;
             if (componentLinks[c.name]) {
               name = el("a", c.name);
               name.href = componentLinks[c.name];
             }
-            return [name, c.version || "Not provided", c.license || "Not provided"];
+            return [name, c.version || marinText("page.tech.notProvided"), c.license || marinText("page.tech.notProvided")];
           }))
         );
       } else if (bundled && bundled.status === "none-detected") {
-        frag.append(el("p", "None detected."));
+        frag.append(el("p", marinText("empty.bundled")));
       } else {
-        frag.append(el("p", bundled ? "Unable to retrieve bundled components." : "Not available"));
+        frag.append(el("p", marinText(bundled ? "error.techBundled" : "page.tech.notAvailable")));
       }
       return frag;
     }
 
     function renderSbom(entry, appId) {
       const frag = document.createDocumentFragment();
-      frag.append(heading("Software bill of materials"));
+      frag.append(heading(marinText("page.tech.sbom")));
       const sbom = entry.dependencies && entry.dependencies.status === "success" ? entry.dependencies.sbom : null;
       if (!sbom) {
-        frag.append(el("p", "Not available"));
+        frag.append(el("p", marinText("page.tech.notAvailable")));
         return frag;
       }
       frag.append(
-        el("p", "This application's software bill of materials (SBOM) is a machine-readable inventory of its software components and dependencies.")
+        el("p", marinText("page.tech.sbomText"))
       );
-      frag.append(labelled("Format", sbom.format));
-      frag.append(labelled("Version", sbom.version));
-      if (sbom.generated && formatDate(sbom.generated)) frag.append(labelled("Generated", formatDate(sbom.generated)));
-      frag.append(labelled("Packages", String(sbom.packages)));
-      frag.append(labelled("Source", sbom.source));
-      const link = el("a", "SBOM file (SPDX JSON)");
+      frag.append(labelled(marinText("page.tech.format"), sbom.format));
+      frag.append(labelled(marinText("page.tech.version"), sbom.version));
+      if (sbom.generated && formatDate(sbom.generated)) frag.append(labelled(marinText("page.tech.generated"), formatDate(sbom.generated)));
+      frag.append(labelled(marinText("page.tech.packages"), String(sbom.packages)));
+      frag.append(labelled(marinText("page.tech.source"), sbom.source));
+      const link = el("a", marinText("page.tech.sbomFile"));
       link.href = `${base}${sbom.path}`;
       const p = document.createElement("p");
       p.append(link);
@@ -6261,55 +6341,55 @@
 
     function renderServices(entry) {
       const frag = document.createDocumentFragment();
-      frag.append(heading("Services used"));
+      frag.append(heading(marinText("page.tech.services")));
       const sv = entry.services;
       if (sv && sv.status === "documented" && sv.items.length) {
         frag.append(
           table(
-            "Outside services this application uses",
-            ["Service", "Purpose", "Called from", "Receives visitor data"],
-            sv.items.map((s) => [s.name, s.purpose, s.runs === "browser" ? "Visitor's browser" : "Build only", s.visitorData ? "Yes" : "No"])
+            marinText("page.tech.servicesTable"),
+            ["service", "purpose", "calledFrom", "visitorData"].map((key) => marinText(`page.tech.${key}`)),
+            sv.items.map((s) => [s.name, s.purpose, marinText(s.runs === "browser" ? "page.tech.browser" : "page.tech.buildOnly"), marinText(s.visitorData ? "page.yes" : "page.no")])
           )
         );
       } else if (sv && sv.status === "documented") {
-        frag.append(el("p", "This application does not use outside services of its own."));
+        frag.append(el("p", marinText("empty.services")));
       } else if (sv && sv.status === "unavailable") {
-        frag.append(el("p", "Unable to retrieve services."));
+        frag.append(el("p", marinText("error.techServices")));
       } else {
-        frag.append(el("p", "Not documented"));
+        frag.append(el("p", marinText("page.tech.notDocumented")));
       }
       frag.append(
-        note("Every MarinOS application also reads MarinOS's shared data files and, for its Updates section, GitHub's public API for recent changes.")
+        note(marinText("page.tech.servicesNote"))
       );
       return frag;
     }
 
     function renderAi(entry) {
       const frag = document.createDocumentFragment();
-      frag.append(heading("AI"));
+      frag.append(heading(marinText("page.tech.ai")));
       const ai = entry.ai;
       if (ai && ai.status === "documented" && ai.used === true) {
-        frag.append(labelled("Uses AI", "Yes"));
+        frag.append(labelled(marinText("page.tech.usesAi"), marinText("page.yes")));
         if (ai.description) frag.append(el("p", ai.description));
-        if (ai.provider) frag.append(labelled("Provider", ai.provider));
+        if (ai.provider) frag.append(labelled(marinText("page.tech.provider"), ai.provider));
         if (ai.features && ai.features.length) {
           const label = document.createElement("p");
-          label.append(el("strong", "Features:"));
+          label.append(el("strong", marinText("page.tech.features")));
           frag.append(label);
           const list = document.createElement("ul");
           ai.features.forEach((feature) => list.append(el("li", feature)));
           frag.append(list);
         }
       } else if (ai && ai.status === "documented" && ai.used === false) {
-        frag.append(labelled("Uses AI", "No"));
-        frag.append(el("p", "This application does not currently use AI as part of the deployed service."));
+        frag.append(labelled(marinText("page.tech.usesAi"), marinText("page.no")));
+        frag.append(el("p", marinText("empty.ai")));
       } else if (ai && ai.status === "unavailable") {
-        frag.append(labelled("AI use", "Unable to retrieve"));
+        frag.append(labelled(marinText("page.tech.aiUse"), marinText("error.techAi")));
       } else {
-        frag.append(labelled("AI use", "Not documented"));
-        frag.append(el("p", "AI usage has not yet been documented for this application."));
+        frag.append(labelled(marinText("page.tech.aiUse"), marinText("page.tech.notDocumented")));
+        frag.append(el("p", marinText("empty.aiUndocumented")));
       }
-      frag.append(note("AI here means AI functionality in the deployed application, not tools used to build it."));
+      frag.append(note(marinText("page.tech.aiNote")));
       return frag;
     }
 
@@ -6335,7 +6415,7 @@
         const [appId, response] = await Promise.all([resolveAppId(), fetch(TECH_URL, { cache: "no-store" })]);
         loaded = true;
         if (response.status === 404) {
-          status.textContent = "Technology information hasn't been collected yet.";
+          status.textContent = marinText("empty.techCollected");
           return;
         }
         if (!response.ok) throw new Error(`tech fetch failed: ${response.status}`);
@@ -6347,15 +6427,15 @@
         });
         const entry = appId && data && data.apps ? data.apps[appId] : null;
         if (!entry) {
-          status.textContent = "Technology information isn't available for this application yet.";
+          status.textContent = marinText("empty.tech");
           return;
         }
         content.replaceChildren(renderLanguages(entry), await renderDependencies(entry), renderSbom(entry, appId), renderServices(entry), renderAi(entry));
-        status.textContent = data.generatedAt && formatDate(data.generatedAt) ? `Data collected ${formatDate(data.generatedAt)}.` : "";
+        status.textContent = data.generatedAt && formatDate(data.generatedAt) ? marinText("page.tech.dataCollected", { date: formatDate(data.generatedAt) }) : "";
       } catch (error) {
         loaded = true;
         console.error(error);
-        status.textContent = "Unable to retrieve technology information right now.";
+        status.textContent = marinText("error.tech");
       }
     }
 
@@ -6400,43 +6480,38 @@
   // of the visible link text ("Budget (PDF, 4 MB)"); phone, email, map, feed and outside-site words are visually hidden.
   // Outside links open in the same tab; only feeds and maps keep a new tab, and say so. Other MarinOS apps and
   // marincounty.gov (with its subdomains) count as this site. Running it twice changes nothing.
+  // Each type's words are page.fileType.{extension} in the word list: [icon, media type].
   const LINK_FILE_TYPES = Object.freeze({
-    pdf: ["PDF", "file-text", "application/pdf"],
-    doc: ["Word", "file-text", "application/msword"],
-    docx: ["Word", "file-text", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
-    odt: ["OpenDocument text", "file-text", "application/vnd.oasis.opendocument.text"],
-    rtf: ["Rich text", "file-text", "application/rtf"],
-    txt: ["Text file", "file-text", "text/plain"],
-    xls: ["Excel", "file-spreadsheet", "application/vnd.ms-excel"],
-    xlsx: ["Excel", "file-spreadsheet", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
-    ods: ["OpenDocument spreadsheet", "file-spreadsheet", "application/vnd.oasis.opendocument.spreadsheet"],
-    csv: ["CSV", "file-spreadsheet", "text/csv"],
-    tsv: ["TSV", "file-spreadsheet", "text/tab-separated-values"],
-    ppt: ["PowerPoint", "presentation", "application/vnd.ms-powerpoint"],
-    pptx: ["PowerPoint", "presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
-    odp: ["OpenDocument slides", "presentation", "application/vnd.oasis.opendocument.presentation"],
-    json: ["JSON", "file-braces", "application/json"],
-    geojson: ["GeoJSON", "file-braces", "application/geo+json"],
-    xml: ["XML", "file-code", "application/xml"],
-    kml: ["KML", "file-code", "application/vnd.google-earth.kml+xml"],
-    md: ["Markdown", "file-code", "text/markdown"],
-    zip: ["ZIP", "file-archive", "application/zip"],
-    png: ["PNG image", "file-image", "image/png"],
-    jpg: ["JPEG image", "file-image", "image/jpeg"],
-    jpeg: ["JPEG image", "file-image", "image/jpeg"],
-    gif: ["GIF image", "file-image", "image/gif"],
-    webp: ["WebP image", "file-image", "image/webp"],
-    svg: ["SVG image", "file-image", "image/svg+xml"],
-    ics: ["Calendar file", "calendar-plus", "text/calendar"],
+    pdf: ["file-text", "application/pdf"],
+    doc: ["file-text", "application/msword"],
+    docx: ["file-text", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    odt: ["file-text", "application/vnd.oasis.opendocument.text"],
+    rtf: ["file-text", "application/rtf"],
+    txt: ["file-text", "text/plain"],
+    xls: ["file-spreadsheet", "application/vnd.ms-excel"],
+    xlsx: ["file-spreadsheet", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+    ods: ["file-spreadsheet", "application/vnd.oasis.opendocument.spreadsheet"],
+    csv: ["file-spreadsheet", "text/csv"],
+    tsv: ["file-spreadsheet", "text/tab-separated-values"],
+    ppt: ["presentation", "application/vnd.ms-powerpoint"],
+    pptx: ["presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+    odp: ["presentation", "application/vnd.oasis.opendocument.presentation"],
+    json: ["file-braces", "application/json"],
+    geojson: ["file-braces", "application/geo+json"],
+    xml: ["file-code", "application/xml"],
+    kml: ["file-code", "application/vnd.google-earth.kml+xml"],
+    md: ["file-code", "text/markdown"],
+    zip: ["file-archive", "application/zip"],
+    png: ["file-image", "image/png"],
+    jpg: ["file-image", "image/jpeg"],
+    jpeg: ["file-image", "image/jpeg"],
+    gif: ["file-image", "image/gif"],
+    webp: ["file-image", "image/webp"],
+    svg: ["file-image", "image/svg+xml"],
+    ics: ["calendar-plus", "text/calendar"],
   });
-  const LINK_KINDS = Object.freeze({
-    phone: ["phone", "phone"],
-    sms: ["message-square", "text message"],
-    email: ["mail", "email"],
-    feed: ["rss", "RSS feed"],
-    map: ["signpost", "map"],
-    calendar: ["calendar-plus", "calendar"],
-  });
+  // Each kind's hidden words are page.link.{kind} in the word list.
+  const LINK_KINDS = Object.freeze({ phone: "phone", sms: "message-square", email: "mail", feed: "rss", map: "signpost", calendar: "calendar-plus" });
   const LINK_SKIP_INSIDE = "[data-link-context='off'], header, footer, nav, [role='tablist'], [role='menu'], .menu";
   const LINK_SKIP_SELF = "[role='button'], [role='tab'], [role='menuitem'], .action-button, .primary, .secondary, .skip-link, .feedback-link, .app-link";
 
@@ -6485,16 +6560,16 @@
       else if (/rss|atom/.test(type) || /^(rss|atom)$/.test(extension) || /\/(rss|feed|atom)(\.xml)?$/i.test(url.pathname)) kind = "feed";
       else if (linkIsMap(url)) kind = "map";
       else if (LINK_FILE_TYPES[extension]) kind = extension;
-      else kind = Object.keys(LINK_FILE_TYPES).find((key) => LINK_FILE_TYPES[key][2] === type) || "";
+      else kind = Object.keys(LINK_FILE_TYPES).find((key) => LINK_FILE_TYPES[key][1] === type) || "";
     }
     const web = scheme === "http" || scheme === "https";
     const external = kind === "external" || (web && !linkIsOurHost(url.hostname));
     const keepsNewTab = kind === "feed" || kind === "map";
     return {
       kind,
-      icon: LINK_KINDS[kind]?.[0] || LINK_FILE_TYPES[kind]?.[1] || "",
-      words: LINK_KINDS[kind]?.[1] || "",
-      file: LINK_FILE_TYPES[kind] || null,
+      icon: LINK_KINDS[kind] || LINK_FILE_TYPES[kind]?.[0] || "",
+      words: LINK_KINDS[kind] ? marinText(`page.link.${kind}`) : "",
+      file: LINK_FILE_TYPES[kind] ? [marinText(`page.fileType.${kind}`), ...LINK_FILE_TYPES[kind]] : null,
       external,
       newTab: link.target === "_blank" && (keepsNewTab || !external),
     };
@@ -6572,7 +6647,7 @@
           said.push(words);
         }
       }
-      const hidden = [context.words, context.external && "external site", context.newTab && "opens in a new tab"].filter(Boolean);
+      const hidden = [context.words, context.external && marinText("page.link.external"), context.newTab && marinText("page.link.newTab")].filter(Boolean);
       if (context.icon) {
         const icon = linkContextIcon(context.icon);
         icon.dataset.linkIcon = "start";

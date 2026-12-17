@@ -341,9 +341,63 @@ A value is words, an element, `{ text, href }` for a link, or a list of these. W
 - **Newer data.** `marinRecordPage` returns `{ open(id), refresh() }`. Call `refresh()` when data arrives again: it draws the open page anew and leaves the reader where they are.
 - **The event** `marin-record-page` bubbles from the page when it opens or closes, with `detail: { id, compare }`; `id` is `null` on the list.
 
+## Text: words come from word lists
+
+Every word a person sees comes from a word list, never from page markup, a script or a build script (Marin UI's "Text" section and `schemas/text.schema.json`; the rule is marin-digital-standards `product-design/schema-first.md`).
+
+| Kind of text | Where it lives |
+|---|---|
+| Same in every app ("Filters reset.", "Loading {app}…", Share menu words) | the shell's word list, `src/text.json`, built into `marinos.js` and shipped as `vendor/marinos/text.json` |
+| One app's screens ("Browse files", "Total staff attendees") | the app's `text.json`, next to its page |
+| Parts the shell draws | their own schema file: `home.json`, `filters.json`, `search-sources.json`, `tabs.json`, `form.json` |
+| Facts about things | the app's data or marin-data |
+| App name, description, owner | `marin.yml` |
+
+**In the page,** a place names its key and the build writes the words in, so they show with no script and do not move when the page loads:
+
+```html
+<head>
+  <!-- BEGIN generated text: python3 vendor/marinos/build-text.py . -->
+  <!-- END generated text -->
+</head>
+…
+<h2 data-text="page.upload.heading"></h2>
+<button type="button" data-text-aria-label="action.clear" data-text-title="action.clear" data-icon="x"></button>
+<p data-text="status.files" data-text-values='{"count": 3}'></p>
+```
+
+- `python3 vendor/marinos/build-text.py .` fills every `data-text` place and `data-text-aria-label`, `data-text-title`, `data-text-alt` and `data-text-placeholder` attribute, draws the tab lists in `tabs.json`, and writes the app's own list between the `generated text` lines (only needed when the app has a `text.json`). `{app}` is the name in `marin.yml`. `--check` changes nothing and fails when a page is out of date or a list has a problem; `scripts/check.sh` runs it.
+- The shell fills any place still empty when the page loads (a page not yet built, or markup added later: `marinTextFill(container)`).
+
+**In a script,** `marinText(key, values)` gives the words: `marinText("status.results", { count: 3 })` is "3 results." It fills `{slots}`, writes numbers the way the page's language does and picks the plural form by `count`. `marinText.parts(key, { link })` keeps an element in a slot (append the list). An unknown key shows the key on the page and warns once; with `<html data-text-strict>` (tests) it throws.
+
+**An app's list** follows the same schema. It may give its own words for a shell key only where the shell's entry is `overridable` (today `empty.things`, "No {things} found."); any other shell key is the shell's wording and the check fails. `build-text.py` also checks sentence case on labels, tabs and buttons (a name keeps its capital; an entry lists unusual names in `"names"`), a key a page or a tab list names that no list has, and a translation (`text.es.json`) with a key the English lacks, a missing key or other slots. It lists a translated key whose English changed since (`"from"` holds the English entry's fingerprint).
+
+**The audit.** `python3 vendor/marinos/audit-text.py . --fail` lists words typed into the app's pages (outside generated blocks), its scripts and its build scripts (`build*.py`, `generate*.py`), and `data-text` keys that no list has. Developer messages (console lines, thrown errors, comparisons) are left out; one line can be left out with a `text-audit: allow (reason)` comment. An app starts with `--write-baseline` (`text-baseline.json`); the audit then fails on anything new and on an entry fixed but still listed, so the count only goes down. When an app reaches zero the baseline file is deleted and the audit is strict. `sweep-apps.py` prints the count for every repo.
+
 ## Loading messages
 
-Any "still loading" text, in the shell or in an app, reads `Loading {app name}…` (for example `Loading Marin Reach…`). The shell's own sections use `window.MarinAppShell.loadingMessage()`, which builds that text from the `app-name` on `<marin-app-info>`. Use it, or the same wording, for an app's own loading message rather than naming the data being loaded.
+Any "still loading" text, in the shell or in an app, reads `Loading {app name}…` (for example `Loading Marin Reach…`): `page.loading` in the shell's word list. The shell's own sections use `window.MarinAppShell.loadingMessage()`, which builds that text from the `app-name` on `<marin-app-info>`. In a page, write `<p role="status" data-text="page.loading"></p>`; in a script, `marinText("page.loading", { app })`.
+
+The no-JavaScript line is `page.noscript` ("Turn on JavaScript to use {app}."): `<noscript><div class="container app-alert app-alert--warning"><p data-text="page.noscript"></p></div></noscript>`. An app whose people need more adds one line under either, from its own `text.json`: `page.noscriptMore` (what the tool needs) and `page.loadingMore` (how long a large file takes). It adds to the standard line and never replaces it.
+
+## Tabs
+
+A row of tabs that switches panels comes from `tabs.json` (Marin UI `schemas/tabs.schema.json`): each list's id, the key of its name, and its tabs in order, each with an id, the key of its name and an optional Lucide icon.
+
+```json
+{ "schemaVersion": "1.0.0", "lists": [{ "id": "zip-mode", "label": "tabs.zipMode",
+  "tabs": [{ "id": "create", "text": "tabs.create", "icon": "file-archive" }, { "id": "extract", "text": "tabs.extract" }] }] }
+```
+
+```html
+<!-- BEGIN generated tabs: zip-mode -->
+<!-- END generated tabs -->
+<div id="panel-create" role="tabpanel" aria-labelledby="tab-create">…</div>
+<div id="panel-extract" role="tabpanel" aria-labelledby="tab-extract" hidden>…</div>
+```
+
+`build-text.py` draws the list (`.tab-list`, `role="tablist"`, `data-tabs`) with a `.tab-button` per tab (`#tab-{id}`, `aria-controls="panel-{id}"`, the first or the `selected` one chosen) and fails when a tab has no panel. The shell shows the chosen tab's panel and hides the others, keeps one tab in the Tab order, moves between tabs with the arrow keys, Home and End, and sends a bubbling `marin-tab` event (`{ detail: { list, tab } }`). `marinTabSelect(tab)` chooses one from a script. An app writes no tab code.
 
 ## Collapsible filter panel
 
@@ -758,7 +812,7 @@ A `[data-record-list]` element loads a JSON file and draws the records that matc
 | `data-columns` | `2` or `3`: draw the cards in that many columns on a wide screen, one on a narrow one. Pick a `data-limit` that is a multiple of it so the last row is full. |
 | `data-group`, `data-group-link`, `data-group-date`, `data-group-noun` | One card for each value of a field (an array field counts each value) instead of one for each record: the value as the heading, how many records it has (`data-group-noun` names them) and the dates they span (`data-group-date`). `data-group-link` is the address the heading links to, with `{value}` replaced by the value. Newest first. Use it for a list of campaigns drawn from their events. |
 | `data-timeframe` | The date field. The status line then says how far back the records go, from the oldest: "(last week)", "(last month)", "(last 3 months)" or "(since Jan 5, 2026)". |
-| `data-app-name`, `data-noun` | Words for the status lines: "Loading Reach…", "2 engagements.", "No engagements found.", "Reach could not be loaded right now." |
+| `data-app-name`, `data-noun` | Words for the status lines: "Loading Reach…", "2 engagements.", "No engagements found.", "Couldn't load Reach right now." |
 
 Field names can be dot paths. Values are always set as text, never as HTML. A `YYYY-MM-DD` value is shown as a long date, and a full date and time as the short form the console shows ("Nov 2, 4:12 PM", Pacific time). `marinCard` draws the cards. Tested by `tests/browser_record_list.py`.
 
