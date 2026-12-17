@@ -7,7 +7,7 @@
   }
 
   const SHELL_VERSION = "3.17.0";
-  const MARIN_UI_VERSION = "2.6.0";
+  const MARIN_UI_VERSION = "2.6.1";
   // The one MarinOS address written here: the catalog. Every other MarinOS address comes from it, by id, so a site can live on
   // any domain and move by changing its catalog entry. MARINOS_SITES is the catalog's ids, names and addresses as they were
   // when this shell was built (src/sites.json, from marin-os/catalog.json by scripts/sync-sites.py), so a page has them

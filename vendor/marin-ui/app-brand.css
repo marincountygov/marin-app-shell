@@ -2436,12 +2436,18 @@ marin-search {
     padding-bottom: 2.5rem;
   }
 
+  /* The same for a document page (Marin Docs, Marin Brand), whose sides line up with the header's. */
+  .page {
+    padding: 1rem 1rem 2.5rem;
+  }
+
   .app-search {
     margin-bottom: 1rem;
   }
 
   .docs-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
   }
 
   .docs-toc {
