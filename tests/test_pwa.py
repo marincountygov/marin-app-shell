@@ -146,7 +146,9 @@ class AppTests(unittest.TestCase):
             self.assertIn(path, files)
         for path in ("index.html", "sw.js", "data/missing.json", "tests/browser_smoke.py", "catalog-entry.json"):
             self.assertNotIn(path, files)
-        self.assertFalse([f for f in files if "example.org" in f])
+        # The page's outside script and the style's outside picture are not saved: every entry is a file in the app.
+        self.assertTrue(all(f == "./" or (self.app / f).is_file() for f in files))
+        self.assertNotIn("outside.js", [f.rsplit("/", 1)[-1] for f in files])
         shell = marin_pwa.file_list(self.app, "shell")
         self.assertNotIn("data/items.json", shell)
         self.assertNotIn("marin.yml", shell)
