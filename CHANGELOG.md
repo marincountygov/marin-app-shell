@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.16.1 - 2026-12-16
+- `audit-pwa.py` and `browser-pwa.py` no longer write a `__pycache__` folder into an app's `vendor/marinos/`. Why: they import the shell's modules from beside themselves, and the folder they left made the app's next `scripts/check.sh` fail ("Vendored file set differs from the shell manifest"). Found while turning it on in Meeting Meter.
+- Installing this release: nothing to change. Remove `vendor/marinos/__pycache__/` if a 3.16.0 check left one.
+
 ## 3.16.0 - 2026-12-16
 - An app can be added to a home screen, open offline and take updates. It turns this on with `pwa:` in `marin.yml` (`install`, `offline: none | shell | full`, `short_name`). Install writes the app's `sw.js`, `manifest.webmanifest` and icons in `pwa/`, and `marinos.js` adds the manifest to every page and registers the worker for the app's folder. Why: Marin Emergency had its own offline worker, and every other app needed the same thing.
 - The worker comes from one shared file, `dist/pwa-worker.js`, started from Marin Emergency's: network first, the saved copy when the network fails, gives a server error or takes more than 5 seconds. It never saves requests to other sites, anything but a GET, sign-ins, `no-store` or `private` answers, or redirects. Every cache name starts with the repo name, so apps on one domain never touch each other's.

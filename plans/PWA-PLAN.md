@@ -1,6 +1,6 @@
 # Plan: every MarinOS app can be added to a home screen
 
-Status: Approved 2026-12-16. Step 1 built (App Shell 3.16.0). Step 2 (Meeting Meter) is next. [BASE-URL-PLAN.md](BASE-URL-PLAN.md) steps 1 to 3 are built; its step 4 (lasting data IDs) does not block this plan. Replaces `marin-emergency/plans/PWA-PLAN.md`, which was on hold since 2026-12-07.
+Status: Approved 2026-12-16. Step 1 built and tagged (App Shell 3.16.0). Step 2 (Meeting Meter) built; device tests by hand are open. Step 3 (Emergency) is next. [BASE-URL-PLAN.md](BASE-URL-PLAN.md) steps 1 to 3 are built; its step 4 (lasting data IDs) does not block this plan. Replaces `marin-emergency/plans/PWA-PLAN.md`, which was on hold since 2026-12-07.
 
 ## Problem
 
@@ -68,6 +68,8 @@ Picked with each app owner in step 4. Budget waits while it is on hold.
 - Update the shell, set `offline: full`, keep live County data network-only.
 - Try install and airplane mode on a County iPhone, iPad and Android device. If County device settings block install, stop and report.
 - **Check:** shared browser test, `check.sh --browser`, then by hand on devices.
+
+- **Built (shell 3.16.0), with these choices:** `pwa: { install: true, offline: full }`, short name "Meter". The job-class list comes from data.marincounty.gov, another site, so the worker never saves it; the app's own 12-hour `localStorage` copy is unchanged. The shared browser test found a leftover `hideMeetingDropOverlay` call that threw on every page unload; it is removed. It also found that `audit-pwa.py` and `browser-pwa.py` leave `__pycache__` in `vendor/marinos/`, which fails the app's next check: fixed in shell 3.16.1, which steps 3 and 4 install.
 
 ### 3. Emergency moves to the shared worker (marin-emergency)
 
