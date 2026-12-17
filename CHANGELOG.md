@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.16.3 - 2026-12-16
+- The list of files to save now follows names that start with `./` or `../`, such as a module's `import ... from '../js/router.js'`. Why: Marin Learn's pages load their code as modules, and the list left out every file they import, so those pages would not open offline. Found while turning it on in Learn.
+- Installing this release: nothing to change. An app with module imports gets them on its next install.
+
 ## 3.16.2 - 2026-12-16
 - `browser-pwa.py` takes `--init-script <file>`: a script run in every page before the page's own. Why: Marin Emergency hides its pages behind a password screen, so the shared test could not see them. Its check passes a one-line script that opens the screen for the test.
 - `tests/browser_pwa.py` gives its `offline: full` test app a password-style screen and opens it with `--init-script`, so the option is tested.
