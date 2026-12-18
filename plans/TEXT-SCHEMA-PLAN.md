@@ -1,6 +1,6 @@
 # Text schema plan
 
-Status: steps 1 and 2 built 2026-12-17 (App Shell 3.19.1, Marin UI 2.8.1). Step 3 (Forms) is next.
+Status: steps 1 to 3 built (step 3 on 2026-12-18: App Shell 3.20.0, Marin UI 2.9.0). Step 4 (Small apps) is next.
 
 Move the words people see out of page markup and scripts and into schema-checked files, so MarinOS stays a product built from data, not a set of hand-typed pages.
 
@@ -153,6 +153,10 @@ Sessions are bundled so each one touches a set of repos once, with one commit pe
    - What the pilot showed, now in the shared layers: an app's Node tests had no `marinText` (the shell ships `text-core.js`); the audit listed `.includes("Files")` and a `DOMException` message (both left out now); a `data-text` place holds words only, so code, a line break or a required mark gets its own element and help text names a button without bold; an app with state per tab listens for `marin-tab`; the word list schema fails "..." and "cancelled" (Marin UI 2.8.1).
    - Drift fixed in Zipper: "Last Name" and "Date of Birth" are "Last name" and "Date of birth" everywhere, "Could not" is "Couldn't", "cancelled" is "canceled", "..." is "…", "1 bytes" is "1 byte", and the no-JavaScript line is the standard one.
 3. **Forms.** Shell form renderer plus `form.schema.json` finished from what Meeting Meter and QR need; move both apps. Shell minor release.
+   - Built: Marin UI 2.9.0 (`form.schema.json` 1.0.0: groups of fields, 13 field types, help, `more`, placeholder, required, an error line, a starting value, limits, file types, slider end words and choices; shared field styles for the info button, radio boxes, a checkbox and slider ends), App Shell 3.20.0 (`build-text.py` draws `generated form` groups, `marinFieldError`, the info button's panel, `form.required` and `action.moreAbout`, `data-text-item`, and `marinText` fills `{app}` by itself). Meeting Meter (about 200 entries, four field groups) and Marin QR (about 120 entries, three field groups) are at zero with no baseline.
+   - Choices made while building: fields are drawn when the page is built, like tabs, so they work with no script; a field group sits inside the page's own `<form>`, which keeps its own layout; rows a script adds and removes stay in the script with `marinText` words; the "More about" info button is a shared field part, replacing Meeting Meter's own toggle; a required field says "required" (the shell's word) in place of QR's star; QR's color field stays as markup with keys because it is behind a feature flag.
+   - What the move showed, now in the shared layers: the audit missed sentences holding "https:" or "#", and missed a helper named `setFieldError` (both fixed); the audit did not read `item` on `<marin-actions>` (now `data-text-item`); `audit-shared-helpers.py` read generated file fields as hand-built ones; the template's browser-test fixture dropped the word list with the scripts (template 2.0.53 keeps it); Meeting Meter's hidden file input was a second, invisible tab stop (now `tabindex="-1"`, as the forms standard says).
+   - Drift fixed: "County of Marin" is "Marin County", "Simple Estimate Mode" and "Meeting participants & staff level" are sentence case, "Retry" is "Try again", "Could not" and "Unable to" are "Couldn't", "..." is "…", QR's image help says "Use a PNG, JPG, or WebP file."
 4. **Small apps.** Anonymizer, Chat, Docs (screens only, not guides), Emergency, Jobs, Software, Census, Magic, Brand, Pulse (including its page builder). One PR per repo.
 5. **Large tools.** Links, CSV. Baselines first, then move in parts; each part ships on its own.
 6. **Content apps.** Learn (screens only, not course content), Mentions, MarinOS (its own pages and tabs).
@@ -179,6 +183,7 @@ Marin Budget waits until it comes off hold; add this work to `marin-budget/plans
 - 2026-12-17: one standard no-JavaScript line and loading line from the shell; an app may add an explaining line under them.
 - 2026-12-17: word lists support other languages, Spanish first (step 8).
 - 2026-12-17: content that is itself the product is schema-first wherever practical, as a direction; code for it comes in later plans.
+- 2026-12-18: forms are drawn at build time like tabs; a required field says "required", not a star; the info button is shared.
 
 ## Open questions
 

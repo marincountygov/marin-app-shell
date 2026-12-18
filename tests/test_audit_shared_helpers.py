@@ -35,6 +35,11 @@ class AuditTests(unittest.TestCase):
     def test_a_marked_line_is_allowed(self):
         self.assertEqual(self.scan({"assets/engine.js": '// marin-shared-helpers: allow (refuses non-UTF-8)\nnew TextDecoder("utf-8", { fatal: true });\n'}), [])
 
+    def test_a_file_field_drawn_from_form_json_is_allowed(self):
+        page = ('<p>\n<!-- BEGIN generated form: image -->\n<input id="logo" type="file">\n<!-- END generated form -->\n'
+                '<input type="file">\n')
+        self.assertEqual([(kind, line) for kind, _, line, _ in self.scan({"index.html": page})], [("upload", 5)])
+
     def test_third_party_libraries_are_skipped(self):
         self.assertEqual(self.scan({"libs/xlsx.js": "URL.createObjectURL(b)", "assets/papaparse.min.js": 'reader.readAsText(f)'}), [])
 

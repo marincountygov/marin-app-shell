@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Unit test of scripts/build-text.py: it fills data-text places and tab lists from the word lists, writes the app's list
 for marinText, and finds a key no list has, an app that changes shell wording, a label not in sentence case, a tab with no
-panel and a translation that does not match its English."""
+panel and a translation that does not match its English. It draws form.json fields and finds a group drawn on no page or
+twice, a field id used twice and a starting value that is not a choice."""
 from __future__ import annotations
 
 import importlib.util
@@ -109,8 +110,88 @@ class BuildTextTests(unittest.TestCase):
         self.assertEqual(build_text.run(root, check=False)[0], [])
         self.assertIn(">Loading Marin Zipper…</p>", (root / "index.html").read_text())
 
+    def test_fills_the_item_a_marin_actions_acts_on(self):
+        page = '<html><body><marin-actions context="section" data-text-item="page.start"></marin-actions></body></html>\n'
+        root = self.app(text=None, tabs=None, page=page.replace("page.start", "page.thisApp"))
+        self.assertEqual(build_text.run(root, check=False)[0], [])
+        self.assertIn('data-text-item="page.thisApp" item="', (root / "index.html").read_text())
+
     def test_the_shell_word_list_passes(self):
         self.assertEqual(build_text.run(Path(__file__).resolve().parents[1], check=True)[0], [])
+
+
+FORM_PAGE = ('<!doctype html><html lang="en"><head>\n'
+             '    <!-- BEGIN generated text: python3 vendor/marinos/build-text.py . -->\n'
+             '    <!-- END generated text -->\n'
+             '</head><body><form novalidate>\n'
+             '      <!-- BEGIN generated form: link -->\n'
+             '      <!-- END generated form -->\n'
+             '</form></body></html>\n')
+FORM_TEXT = {"schemaVersion": "1.0.0", "lang": "en", "text": {
+    "form.url.label": "Web address", "form.url.placeholder": "https://www.marincounty.gov/", "form.level.label": "Staff level",
+    "form.level.more": "Moves between two pay rates.", "form.level.low": "Support", "form.level.high": "Director",
+    "form.mode.label": "Mode", "form.mode.set.label": "Set duration", "form.mode.live.label": "Live timer",
+    "form.hours.label": "Hours", "form.clear.label": "Transparent background", "form.clear.help": "Use it on a light page.",
+    "form.rate.label": "Rate (%)"}}
+FORM = {"schemaVersion": "1.0.0", "forms": [{"id": "link", "fields": [
+    {"id": "url", "type": "url", "label": "form.url.label", "placeholder": "form.url.placeholder", "required": True, "error": True, "autocomplete": "url"},
+    {"id": "level", "type": "range", "label": "form.level.label", "more": "form.level.more", "min": 0, "max": 100, "value": 50,
+     "ends": {"min": "form.level.low", "max": "form.level.high"}},
+    {"id": "mode", "type": "radio", "label": "form.mode.label", "value": "live", "choices": [
+        {"value": "set", "label": "form.mode.set.label"}, {"value": "live", "label": "form.mode.live.label"}]},
+    {"id": "hours", "type": "number", "label": "form.hours.label", "min": 0, "max": 999, "step": 1, "value": 1},
+    {"id": "rate", "type": "number", "label": "form.rate.label", "min": 0, "step": 0.1, "value": 138},
+    {"id": "clear", "type": "checkbox", "label": "form.clear.label", "help": "form.clear.help"}]}]}
+
+
+class FormTests(unittest.TestCase):
+    def app(self, form=FORM, page=FORM_PAGE) -> Path:
+        root = Path(tempfile.mkdtemp())
+        (root / "index.html").write_text(page)
+        (root / "marin.yml").write_text("schema: 1\nproject:\n  name: Marin QR\n")
+        (root / "text.json").write_text(json.dumps(FORM_TEXT))
+        (root / "form.json").write_text(json.dumps(form))
+        return root
+
+    def test_draws_fields_then_check_passes(self):
+        root = self.app()
+        self.assertEqual(build_text.run(root, check=False)[0], [])
+        self.assertEqual(build_text.run(root, check=True)[0], [])
+        page = (root / "index.html").read_text()
+        self.assertIn('<label for="url">Web address <span class="app-required" aria-hidden="true">required</span></label>', page)
+        self.assertIn('<input id="url" name="url" type="url" autocomplete="url" placeholder="https://www.marincounty.gov/" '
+                      'autocapitalize="none" spellcheck="false" aria-describedby="url-error" required>', page)
+        self.assertIn('<p id="url-error" class="app-error" role="alert" hidden></p>', page)
+        self.assertIn('aria-controls="level-more" aria-label="More about Staff level" title="More about Staff level" data-field-more>', page)
+        self.assertIn('<input id="level" name="level" type="range" min="0" max="100" value="50">', page)
+        self.assertIn('<div class="app-range__ends" aria-hidden="true"><span>Support</span> <span>Director</span></div>', page)
+        self.assertIn('<div id="level-more" class="app-field__more-panel" hidden><p>Moves between two pay rates.</p></div>', page)
+        self.assertIn('<fieldset class="app-field app-choices" data-field="mode">', page)
+        self.assertIn('<legend>Mode</legend>', page)
+        self.assertIn('<label class="app-choice" for="mode-live"><input id="mode-live" name="mode" type="radio" value="live" checked> <span>Live timer</span></label>', page)
+        self.assertIn('<input id="hours" name="hours" type="number" min="0" max="999" step="1" inputmode="numeric" value="1">', page)
+        self.assertIn('step="0.1" inputmode="decimal" value="138">', page)
+        self.assertIn('<label class="app-check" for="clear"><input id="clear" name="clear" type="checkbox" aria-describedby="clear-help"> '
+                      '<span>Transparent background</span></label>', page)
+        self.assertIn("      <!-- END generated form -->", page)
+
+    def test_a_group_on_no_page_or_twice_on_one(self):
+        self.assertIn('form.json: the group "link" is drawn on no page (<!-- BEGIN generated form: link -->)',
+                      build_text.run(self.app(page="<html><body></body></html>\n"), check=True)[0])
+        twice = FORM_PAGE.replace("</form>", "<!-- BEGIN generated form: link -->\n<!-- END generated form -->\n</form>")
+        self.assertIn('index.html: the group "link" is drawn twice, so its ids are on the page twice',
+                      build_text.run(self.app(page=twice), check=True)[0])
+
+    def test_finds_field_problems(self):
+        form = json.loads(json.dumps(FORM))
+        fields = form["forms"][0]["fields"]
+        fields[1]["id"] = "url"
+        fields[2]["value"] = "paused"
+        fields[3]["label"] = "form.minutes.label"
+        problems = build_text.run(self.app(form=form), check=True)[0]
+        self.assertIn('form.json: the field id "url" is used more than once (a field id is the control\'s id on the page)', problems)
+        self.assertIn('form.json: mode starts on "paused", which is not one of its choices', problems)
+        self.assertIn('form.json names "form.minutes.label", which is in no word list', problems)
 
 
 if __name__ == "__main__":

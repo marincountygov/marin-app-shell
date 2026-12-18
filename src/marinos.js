@@ -89,12 +89,17 @@
     if (holder || document.readyState !== "loading") textLookup = made;
     return made;
   }
+  // {app} is always the app's name, as build-text.py writes it into the page; a script can still pass its own.
+  const withApp = (values) => ({
+    app: document.querySelector("marin-app-header")?.getAttribute("app-name") || document.querySelector("marin-app-info")?.getAttribute("app-name") || "",
+    ...values,
+  });
   /** The words for a key ("status.filtersReset"), with {slots} filled from values and the plural picked by values.count. */
   function marinText(key, values) {
-    return textNow()(key, values);
+    return textNow()(key, withApp(values));
   }
   /** The same, as a list of text and nodes, for words with a link or an element in a slot. */
-  marinText.parts = (key, values) => textNow().parts(key, values);
+  marinText.parts = (key, values) => textNow().parts(key, withApp(values));
   marinText.has = (key) => textNow().has(key);
   Object.defineProperty(marinText, "lang", { get: () => textNow().lang });
   window.marinText = marinText;
@@ -5319,11 +5324,11 @@
   componentDefinitions.push(["marin-search", MarinSearch]);
 
   // Words in the page: an element with data-text="key" holds the words for that key, and data-text-aria-label,
-  // data-text-title, data-text-alt and data-text-placeholder fill those attributes. build-text.py writes them into the
+  // data-text-title, data-text-alt, data-text-placeholder and data-text-item (on <marin-actions>) fill those attributes. build-text.py writes them into the
   // HTML when the app builds, so they show with no script; this fills any that are still empty (a page that has not been
   // built, or markup an app adds later: marinTextFill(container)). {app} is the app's name; data-text-values='{"n": 2}'
   // gives the other slots. See "Text" in docs/components.md.
-  const TEXT_ATTRIBUTES = ["aria-label", "title", "alt", "placeholder"];
+  const TEXT_ATTRIBUTES = ["aria-label", "title", "alt", "placeholder", "item"];
   function marinTextFill(root = document) {
     const app = document.querySelector("marin-app-header")?.getAttribute("app-name") || document.querySelector("marin-app-info")?.getAttribute("app-name") || "";
     const valuesOf = (element) => {
@@ -5375,6 +5380,31 @@
     const tab = event.target instanceof Element ? event.target.closest('[role="tablist"][data-tabs] [role="tab"]') : null;
     if (tab && !tab.disabled && tab.getAttribute("aria-disabled") !== "true") marinTabSelect(tab);
   });
+
+  // Fields from form.json: build-text.py draws each one (`.app-field`, see "Forms" in docs/components.md). The info
+  // button beside a label (`[data-field-more]`) opens and closes the field's longer help. An app writes no code for it.
+  document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-field-more]") : null;
+    const panel = button && document.getElementById(button.getAttribute("aria-controls") || "");
+    if (!panel) return;
+    const open = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+    panel.hidden = !open;
+  });
+
+  // marinFieldError(control, words): shows words in the field's error line (`#{id}-error`, drawn for a form.json field
+  // with "error": true) and marks the control aria-invalid; marinFieldError(control) clears both. A control in a row a
+  // script adds gives its own error line as the third argument.
+  function marinFieldError(control, words, line = null) {
+    if (!(control instanceof Element)) return;
+    const error = line || document.getElementById(`${control.id}-error`);
+    if (words) control.setAttribute("aria-invalid", "true");
+    else control.removeAttribute("aria-invalid");
+    if (!error) return;
+    error.textContent = words || "";
+    error.hidden = !words;
+  }
+  window.marinFieldError = marinFieldError;
 
   // Tabs: every [role="tablist"] gets the ARIA tabs keyboard pattern with no
   // per-page JavaScript — one tab in the Tab order at a time (the selected
