@@ -388,8 +388,8 @@
       "sha256": "c11aaa4c48a01afc7d6e4160df9a2b708ea9e9af5ffc2370815acd663e8f81de"
     },
     "audit-buttons.py": {
-      "bytes": 5813,
-      "sha256": "e08af12e7430e7029875e3f678c3f22844afa98e8341f45a421e421194c323ad"
+      "bytes": 5952,
+      "sha256": "4c8b33253e6a5d9a3ee8a250540bf38a9082c8dd3722c5761815e0f27a92c44b"
     },
     "audit-cards.py": {
       "bytes": 9407,
