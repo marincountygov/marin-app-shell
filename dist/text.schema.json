@@ -67,6 +67,18 @@
             "pattern": "^\\s|\\s$|  "
           },
           "description": "no space at the start or end, and no double space"
+        },
+        {
+          "not": {
+            "pattern": "\\.\\.\\."
+          },
+          "description": "an ellipsis is one character (…), not three periods"
+        },
+        {
+          "not": {
+            "pattern": "[Cc]ancell(ed|ing)"
+          },
+          "description": "canceled and canceling, with one l (US spelling)"
         }
       ],
       "description": "Words a person sees. A {slot} is filled when the words are used: {app} is the app's name."

@@ -123,6 +123,7 @@ def expected_distribution(root: Path = ROOT) -> dict[str, bytes]:
     files["text.json"] = (root / "src/text.json").read_bytes()  # the shell's word list: build-text.py checks an app's list against it, audit-text.py reads its keys
     files["build-text.py"] = (root / "scripts/build-text.py").read_bytes()  # an app writes its words and tabs with this, and its check runs it with --check
     files["audit-text.py"] = (root / "scripts/audit-text.py").read_bytes()  # an app runs this from vendor/marinos/ in its own check, with --fail
+    files["text-core.js"] = (root / "src/text-core.js").read_bytes()  # MarinTextCore for an app's Node tests: marinText with no page; in the browser it is already in marinos.js
     for schema in ("text.schema.json", "tabs.schema.json", "form.schema.json"):
         files[schema] = (root / "vendor/marin-ui" / schema).read_bytes()  # what text.json, tabs.json and form.json must follow; build-text.py reads them from beside itself
     files["pwa-worker.js"] = expand((root / "src/pwa-worker.js").read_text()).encode()  # install.py writes an app's sw.js from it (marin.yml pwa:)
