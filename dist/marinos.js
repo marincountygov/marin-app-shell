@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "3.18.0";
-  const MARIN_UI_VERSION = "2.7.0";
+  const SHELL_VERSION = "3.19.0";
+  const MARIN_UI_VERSION = "2.8.0";
   // The one MarinOS address written here: the catalog. Every other MarinOS address comes from it, by id, so a site can live on
   // any domain and move by changing its catalog entry. MARINOS_SITES is the catalog's ids, names and addresses as they were
   // when this shell was built (src/sites.json, from marin-os/catalog.json by scripts/sync-sites.py), so a page has them
@@ -163,7 +163,7 @@
 
   return { makeText, parts, PLURAL_FORMS };
 });
-  const SHELL_TEXT = Object.freeze({"schemaVersion":"1.0.0","lang":"en","text":{"page.loading":{"text":"Loading {app}\u2026","note":"The one loading line for every app and shell section. An app may add page.loadingMore under it."},"page.noscript":{"text":"Turn on JavaScript to use {app}.","note":"The one no-JavaScript line for every app. An app may add page.noscriptMore under it."},"page.skipLink":"Skip to main content","page.appNameMissing":{"text":"Application","note":"Shown only when a page leaves out app-name."},"page.thisApp":"This application","page.appNav":"Application navigation","page.section.about":"About","page.section.security":"Security","page.section.accessibility":"Accessibility","page.section.tech":"Tech","page.section.updates":"Updates","page.appStatus.alpha":"Alpha","page.appStatus.beta":"Beta","page.appStatus.live":"Live","page.marinosAll":"Browse all in MarinOS","page.feedback":"Share your {app} feedback","page.headingLink":"Link to {heading}","page.onThisPage":"On this page","page.about.default":"{app} is a MarinOS application maintained by Marin County.","page.about.related":"Related information","page.reportIssue":"Report an issue","page.security.follows":{"text":"{app} follows the {standard}.","note":"{standard} is a link with the words page.security.standardLink."},"page.security.standardLink":"MarinOS security standard","page.security.contact":{"text":"See {file} for contact details.","note":"{file} is a link to security.txt."},"page.security.heading":"Application security","page.security.technical":"Technical information","page.security.builtFor":"Built for","page.security.profile":"Security profile","page.security.controls":"Security controls","page.security.data":"Data","page.security.notSet":"Not set","page.audience.staff":"County staff","page.audience.public":"The public","page.audience.developers":"Developers","page.profile.publicWeb":"Public web application","page.profile.publicApi":"Public API","page.profile.authenticated":"Authenticated application","page.profile.internal":"For County staff","page.profile.custom":"Custom","page.accessibility.target":"{app} targets WCAG 2.2 Level AA.","page.accessibility.score":"Accessibility score","page.accessibility.aboutScore":"About the score","page.accessibility.scoreText":"Scores come from Google Lighthouse accessibility testing through the PageSpeed Insights API. Scores range from 0\u2013100. Automated testing can identify many accessibility issues, but a score does not determine WCAG conformance.","page.accessibility.standard":"Accessibility standard","page.accessibility.standardText":{"text":"Marin County digital services target {wcag}. WCAG provides internationally recognized requirements for making web content accessible to people with disabilities.","note":"{wcag} is a link with the words page.accessibility.wcag."},"page.accessibility.wcag":"WCAG 2.2 Level AA","page.accessibility.report":"If you experience an accessibility problem with {app}, report the issue so we can review it.","page.accessibility.reportLink":"Report an accessibility issue","page.score.good":"Good","page.score.needsImprovement":"Needs improvement","page.score.poor":"Poor","page.score.label":{"text":"Accessibility score {score} out of 100:","note":"Read before the band (Good, Needs improvement, Poor)."},"page.score.source":"Google Lighthouse","page.score.tested":"Tested {date}","page.score.results":"Lighthouse results","page.tech.intro":"What {app} is made of: its languages, software dependencies, and whether it uses AI as part of the deployed service.","page.tech.languages":"Languages","page.tech.languagesTable":"Languages used in the repository","page.tech.language":"Language","page.tech.usage":"Usage","page.tech.languagesSource":"Calculated from the code in the repository, as reported by GitHub.","page.tech.languagesStale":"Calculated from the code in the repository, as reported by GitHub. The latest update failed, so this is the last successful result.","page.tech.repository":"Repository","page.tech.primaryLanguage":"Primary language","page.tech.license":"License","page.tech.lastUpdated":"Last updated","page.tech.dependencies":"Dependencies","page.tech.dependencyCount":{"one":"{count} dependency","other":"{count} dependencies"},"page.tech.directTransitive":"{direct} direct \u00b7 {transitive} transitive","page.tech.sbomGenerated":"SBOM generated {date}.","page.tech.dependencyTable":"Software dependencies","page.tech.dependency":"Dependency","page.tech.version":"Version","page.tech.relationship":"Relationship","page.tech.ecosystem":"Ecosystem","page.tech.direct":"Direct","page.tech.transitive":"Transitive","page.tech.notProvided":"Not provided","page.tech.notAvailable":"Not available","page.tech.notDocumented":"Not documented","page.tech.bundled":"Bundled components","page.tech.bundledNote":"Libraries and assets copied into this application's repository. GitHub's dependency graph does not detect these.","page.tech.component":"Component","page.tech.sbom":"Software bill of materials","page.tech.sbomText":"This application's software bill of materials (SBOM) is a machine-readable inventory of its software components and dependencies.","page.tech.format":"Format","page.tech.generated":"Generated","page.tech.packages":"Packages","page.tech.source":"Source","page.tech.sbomFile":"SBOM file (SPDX JSON)","page.tech.services":"Services used","page.tech.servicesTable":"Outside services this application uses","page.tech.service":"Service","page.tech.purpose":"Purpose","page.tech.calledFrom":"Called from","page.tech.visitorData":"Receives visitor data","page.tech.browser":"Visitor's browser","page.tech.buildOnly":"Build only","page.tech.servicesNote":"Every MarinOS application also reads MarinOS's shared data files and, for its Updates section, GitHub's public API for recent changes.","page.tech.ai":"AI","page.tech.usesAi":"Uses AI","page.tech.aiUse":"AI use","page.tech.provider":"Provider","page.tech.features":"Features:","page.tech.aiNote":"AI here means AI functionality in the deployed application, not tools used to build it.","page.tech.dataCollected":"Data collected {date}.","page.yes":"Yes","page.no":"No","page.steps.complete":"Completed","page.steps.current":"Current","page.steps.upcoming":"Up next","page.steps.pager":"Previous and next step","page.steps.position":"Step {n} of {total}","page.steps.progress":"Step {n} of {total}: {step}","page.steps.title":{"text":"{app}: {step} (step {n} of {total})","note":"The browser tab's title on a steps page."},"page.filter.title":"Filter","page.filter.other":{"text":"Other","note":"The group for a choice with no value in a grouped filter."},"page.filter.from":"From {date}","page.filter.until":"Until {date}","page.filter.range":"{from} to {to}","page.filter.quoted":"\u201c{words}\u201d","page.upload.dropOne":"Drop a file to upload","page.upload.dropMany":"Drop files to upload","page.actions.page":"Page actions","page.actions.results":"List actions","page.actions.card":"Actions","page.actions.table":"Table actions","page.actions.chart":"Chart actions","page.actions.image":"Image actions","page.actions.presentation":"Presentation actions","page.actions.map":"Map actions","page.actions.section":"Section actions","page.actions.event":"Event actions","page.actions.for":"Actions for {item}","page.format.text":"Text","page.format.html":"HTML","page.format.markdown":"Markdown","page.format.tsv":"Text","page.format.csv":"CSV","page.format.json":"JSON","page.format.image":"Image","page.format.png":"PNG","page.format.svg":"SVG","page.format.original":"Original file","page.format.citation":"Citation","page.format.ics":"Calendar file","page.format.geojson":"GeoJSON","page.column":{"text":"Column {n}","note":"A column with no heading, in copied JSON."},"page.item":{"text":"Item","note":"A thing with no name, in Compare messages."},"page.fullscreenOf":"Fullscreen: {name}","page.results.count":{"one":"{count} result","other":"{count} results"},"page.results.filteredBy":", filtered by {label}: {values}","page.results.andBy":", {label}: {values}","page.results.more":"{values}, +{count} more","page.results.updated":"Last updated: {time}","page.results.loadingRest":{"text":"Showing {shown} of {total}. Loading the rest\u2026","note":"{total} is page.results.count."},"page.results.said":{"text":"{lead}{count}{filters}.","note":"What a screen reader hears after the list changes."},"page.sort.label":"Sort","page.sort.value":{"text":"Value","note":"The field name when a sort by number has none."},"page.compare.count":"Compare {count} {things}","page.compare.title":"Compare {things}","page.compare.nothing":"Nothing to compare","page.record.source":"Source","page.record.all":"All {things}","page.record.notFound":"{thing} not found","page.search.label":"Search","page.search.home":"{app} home page","page.search.all":"All {count} results","page.search.group":"{name} ({count})","page.search.groupResults":"{name} results","page.updates.releaseNotes":"{app} release notes.","page.updates.untitled":"Untitled update","page.updates.visit":"Visit {app}","page.updates.named":"{app} updates","page.updates.unnamed":"updates","page.records.span":"{counted} ({span}).","page.records.counted":"{count} {things}","page.records.lastWeek":"last week","page.records.lastMonth":"last month","page.records.last3Months":"last 3 months","page.records.since":"since {date}","page.records.noun":{"text":"records","note":"The noun for a list that names none."},"page.chart.name":"Name","page.chart.date":"Date","page.chart.count":"Count","page.link.external":"external site","page.link.newTab":"opens in a new tab","page.link.phone":"phone","page.link.sms":"text message","page.link.email":"email","page.link.feed":"RSS feed","page.link.map":"map","page.link.calendar":"calendar","page.fileType.pdf":"PDF","page.fileType.doc":"Word","page.fileType.docx":"Word","page.fileType.odt":"OpenDocument text","page.fileType.rtf":"Rich text","page.fileType.txt":"Text file","page.fileType.xls":"Excel","page.fileType.xlsx":"Excel","page.fileType.ods":"OpenDocument spreadsheet","page.fileType.csv":"CSV","page.fileType.tsv":"TSV","page.fileType.ppt":"PowerPoint","page.fileType.pptx":"PowerPoint","page.fileType.odp":"OpenDocument slides","page.fileType.json":"JSON","page.fileType.geojson":"GeoJSON","page.fileType.xml":"XML","page.fileType.kml":"KML","page.fileType.md":"Markdown","page.fileType.zip":"ZIP","page.fileType.png":"PNG image","page.fileType.jpg":"JPEG image","page.fileType.jpeg":"JPEG image","page.fileType.gif":"GIF image","page.fileType.webp":"WebP image","page.fileType.svg":"SVG image","page.fileType.ics":"Calendar file","page.report.title":{"text":"Report","note":"A report with no title."},"page.report.prepared":"Prepared {date}","page.report.chart":"Chart: {summary}","page.report.source":"Source: {sources}","page.report.table":"Table {n}","form.search":"Search","form.from":"From","form.to":"To","form.textToCopy":"Text to copy","form.linkToCopy":"Link to copy","action.menu":"Menu","action.updateNow":"Update now","action.previousStep":"Previous: {step}","action.nextStep":"Next: {step}","action.filterActive":"{label}, {count} active","action.resetFilters":"Reset filters","action.tryAgain":"Try again","action.compare":"Compare","action.compareItem":"Compare {item}","action.download":"Download","action.downloadItem":"Download {item}","action.copyAs":"Copy {format}","action.copyItemAs":"Copy {item} as {format}","action.downloadAs":"Download {format}","action.downloadItemAs":"Download {item} as {format}","action.copyMenu":"Copy, choose a format","action.copyItemMenu":"Copy {item}, choose a format","action.downloadMenu":"Download, choose a format","action.downloadItemMenu":"Download {item}, choose a format","action.shareMenu":"Share, choose how","action.shareItemMenu":"Share {item}, choose how","action.copyLink":"Copy link","action.emailPage":"Email a link to this page","action.emailItem":"Email a link to {item}","action.moreShare":"More ways to share","action.bookmark":"Bookmark this page","action.print":"Print or save as PDF","action.rss":"RSS feed","action.rssNewTab":"RSS feed (opens in a new tab)","action.fullscreen":"Fullscreen","action.exitFullscreen":"Exit fullscreen","action.clearCompare":"Clear comparison","action.showAll":"Show all {count}","action.showMore":"Show more ({batch} of {left} left)","action.sort.newest":"Newest first","action.sort.oldest":"Oldest first","action.sort.high":"{field}, high to low","action.sort.low":"{field}, low to high","action.sort.az":"Name, A to Z","action.sort.za":"Name, Z to A","action.sort.columnNewest":"newest first","action.sort.columnOldest":"oldest first","action.sort.columnHigh":"high to low","action.sort.columnLow":"low to high","action.sort.columnAz":"A to Z","action.sort.columnZa":"Z to A","action.sort.column":"{column}, {order}","status.offline.none":"You're offline. This app needs a connection to work.","status.offline.shell":"You're offline. Pages you opened before still open, but data needs a connection.","status.offline.full":"You're offline. You're using the copy saved on this device.","status.online":"You're back online.","status.updateReady":"A new version of this app is ready.","status.updateSave":"Save your work first, then choose Update now.","status.filtersReset":"Filters reset.","status.results":{"one":"{count} result.","other":"{count} results."},"status.uploadFirst":"More than one file was dropped. Using the first file: {name}.","status.copiedImage":"Image copied.","status.copiedImageOf":"Image of {item} copied.","status.copiedAs":"Copied as {format}.","status.copiedItemAs":"Copied {item} as {format}.","status.copied":"{format} copied.","status.copiedOf":"{format} of {item} copied.","status.downloaded":"File downloaded.","status.downloadedFormat":"{format} file downloaded.","status.linkCopied":"Link copied.","status.linkCopiedTo":"Link to {item} copied.","status.email":"Opening your email app. If nothing opened, use Copy link.","status.expanded":"Fullscreen. Press Escape to exit.","status.collapsed":"Exited fullscreen.","status.compareAdded":"{item} added to Compare ({count} of {max}).","status.compareRemoved":"{item} removed from Compare.","status.bookmark.touch":"Tap Share, then Add Bookmark.","status.bookmark.android":"Tap the menu, then the star.","status.bookmark.mac":"Press Command and D to bookmark this page.","status.bookmark.pc":"Press Control and D to bookmark this page.","status.bookmark.other":"Use your browser's menu to bookmark this page.","status.sorted":{"text":"Sorted {choice}.","note":"For a choice that ends in \"first\": \"Sorted newest first.\""},"status.sortedBy":{"text":"Sorted by {choice}.","note":"The choice's first word is lower case: \"Sorted by name, A to Z.\""},"status.updatesLoaded":"Latest updates loaded.","status.showingOf":"Showing {shown} of {total} {things}.","status.showingOfShort":"Showing {shown} of {total} {things}","status.reviewed":"Last reviewed {date}.","status.scoreStale":"The latest scan didn't finish, so this is the last successful result","status.scoreOld":"This result is out of date","error.dateRange":"The To date must be on or after the From date.","error.filters":"Couldn't load the filters.","error.uploadType":"Unsupported file type. Upload {types}.","error.uploadSize":"That file is too large. The limit is {size}.","error.copy":"Couldn't copy. Select the text below and copy it yourself.","error.copyImage":"Couldn't copy the image. Download it instead.","error.download":"Couldn't download the file. Try again.","error.downloadOrCopy":"Couldn't download the file. Try again, or use Copy instead.","error.linkCopy":"Couldn't copy the link. Select it below and copy it yourself.","error.share":"Couldn't open sharing. Link copied instead.","error.print":"Couldn't open printing. Use your browser's Print command.","error.compareMost":"{max} is the most you can compare. Remove one to add {item}.","error.chartNotDrawn":"The chart is not drawn yet. Try again in a moment.","error.nothingToCompare":"There is nothing to compare.","error.notInList":"This {thing} is not in the list.","error.search":"Couldn't load search.","error.searchSome":"Some results couldn't load.","error.updates":"Couldn't load updates right now.","error.load":"Couldn't load {app} right now.","error.security":"Couldn't load security information right now.","error.score":"Couldn't load the accessibility score right now.","error.tech":"Couldn't load technology information right now.","error.techLanguages":"Couldn't load language information.","error.techDependencies":"Couldn't load dependency information.","error.techDependencyList":"Couldn't load the dependency list.","error.techBundled":"Couldn't load bundled components.","error.techServices":"Couldn't load services.","error.techAi":"Couldn't load","error.reportSection":"Section {n} is not a table.","error.reportColumns":"Section {n} has no columns.","error.reportTable":"The report has no table.","error.reportEmpty":"The file is empty.","error.reportLarge":"The file is too large.","error.reportFile":"The file is not a report file.","error.reportVersion":"The file is not a report file this version can open.","empty.results":"No results.","empty.things":{"text":"No {things} found.","overridable":true},"empty.tooFew":"Too few to show.","empty.nothingYet":"Nothing to show yet.","empty.numbers":"No {app} numbers found.","empty.updates":"No updates yet.","empty.updatesOff":"Updates are not configured for this application.","empty.security":"No security information has been published for this application yet.","empty.securitySummary":"This application's security.json has no public security summary yet.","empty.securityReview":"Review date not recorded.","empty.controls":"No controls listed yet.","empty.score":"An accessibility score isn't available for this application yet.","empty.scores":"Accessibility scores haven't been collected yet.","empty.tech":"Technology information isn't available for this application yet.","empty.techCollected":"Technology information hasn't been collected yet.","empty.languages":"GitHub detected no programming languages in this repository.","empty.dependencies":"GitHub's dependency graph found no software dependencies for this application.","empty.bundled":"None detected.","empty.services":"This application does not use outside services of its own.","empty.ai":"This application does not currently use AI as part of the deployed service.","empty.aiUndocumented":"AI usage has not yet been documented for this application."}});
+  const SHELL_TEXT = Object.freeze({"schemaVersion":"1.0.0","lang":"en","text":{"page.loading":{"text":"Loading {app}\u2026","note":"The one loading line for every app and shell section. An app may add page.loadingMore under it."},"page.noscript":{"text":"Turn on JavaScript to use {app}.","note":"The one no-JavaScript line for every app. An app may add page.noscriptMore under it."},"page.skipLink":"Skip to main content","page.appNameMissing":{"text":"Application","note":"Shown only when a page leaves out app-name."},"page.thisApp":"This application","page.appNav":"Application navigation","page.section.about":"About","page.section.security":"Security","page.section.accessibility":"Accessibility","page.section.tech":"Tech","page.section.updates":"Updates","page.appStatus.alpha":"Alpha","page.appStatus.beta":"Beta","page.appStatus.live":"Live","page.marinosAll":"Browse all in MarinOS","page.feedback":"Share your {app} feedback","page.headingLink":"Link to {heading}","page.onThisPage":"On this page","page.about.default":"{app} is a MarinOS application maintained by Marin County.","page.about.related":"Related information","page.reportIssue":"Report an issue","page.security.follows":{"text":"{app} follows the {standard}.","note":"{standard} is a link with the words page.security.standardLink."},"page.security.standardLink":"MarinOS security standard","page.security.contact":{"text":"See {file} for contact details.","note":"{file} is a link to security.txt."},"page.security.heading":"Application security","page.security.technical":"Technical information","page.security.builtFor":"Built for","page.security.profile":"Security profile","page.security.controls":"Security controls","page.security.data":"Data","page.security.notSet":"Not set","page.audience.staff":"County staff","page.audience.public":"The public","page.audience.developers":"Developers","page.profile.publicWeb":"Public web application","page.profile.publicApi":"Public API","page.profile.authenticated":"Authenticated application","page.profile.internal":"For County staff","page.profile.custom":"Custom","page.accessibility.target":"{app} targets WCAG 2.2 Level AA.","page.accessibility.score":"Accessibility score","page.accessibility.aboutScore":"About the score","page.accessibility.scoreText":"Scores come from Google Lighthouse accessibility testing through the PageSpeed Insights API. Scores range from 0\u2013100. Automated testing can identify many accessibility issues, but a score does not determine WCAG conformance.","page.accessibility.standard":"Accessibility standard","page.accessibility.standardText":{"text":"Marin County digital services target {wcag}. WCAG provides internationally recognized requirements for making web content accessible to people with disabilities.","note":"{wcag} is a link with the words page.accessibility.wcag."},"page.accessibility.wcag":"WCAG 2.2 Level AA","page.accessibility.report":"If you experience an accessibility problem with {app}, report the issue so we can review it.","page.accessibility.reportLink":"Report an accessibility issue","page.score.good":"Good","page.score.needsImprovement":"Needs improvement","page.score.poor":"Poor","page.score.label":{"text":"Accessibility score {score} out of 100:","note":"Read before the band (Good, Needs improvement, Poor)."},"page.score.source":"Google Lighthouse","page.score.tested":"Tested {date}","page.score.results":"Lighthouse results","page.tech.intro":"What {app} is made of: its languages, software dependencies, and whether it uses AI as part of the deployed service.","page.tech.languages":"Languages","page.tech.languagesTable":"Languages used in the repository","page.tech.language":"Language","page.tech.usage":"Usage","page.tech.languagesSource":"Calculated from the code in the repository, as reported by GitHub.","page.tech.languagesStale":"Calculated from the code in the repository, as reported by GitHub. The latest update failed, so this is the last successful result.","page.tech.repository":"Repository","page.tech.primaryLanguage":"Primary language","page.tech.license":"License","page.tech.lastUpdated":"Last updated","page.tech.dependencies":"Dependencies","page.tech.dependencyCount":{"one":"{count} dependency","other":"{count} dependencies"},"page.tech.directTransitive":"{direct} direct \u00b7 {transitive} transitive","page.tech.sbomGenerated":"SBOM generated {date}.","page.tech.dependencyTable":"Software dependencies","page.tech.dependency":"Dependency","page.tech.version":"Version","page.tech.relationship":"Relationship","page.tech.ecosystem":"Ecosystem","page.tech.direct":"Direct","page.tech.transitive":"Transitive","page.tech.notProvided":"Not provided","page.tech.notAvailable":"Not available","page.tech.notDocumented":"Not documented","page.tech.bundled":"Bundled components","page.tech.bundledNote":"Libraries and assets copied into this application's repository. GitHub's dependency graph does not detect these.","page.tech.component":"Component","page.tech.sbom":"Software bill of materials","page.tech.sbomText":"This application's software bill of materials (SBOM) is a machine-readable inventory of its software components and dependencies.","page.tech.format":"Format","page.tech.generated":"Generated","page.tech.packages":"Packages","page.tech.source":"Source","page.tech.sbomFile":"SBOM file (SPDX JSON)","page.tech.services":"Services used","page.tech.servicesTable":"Outside services this application uses","page.tech.service":"Service","page.tech.purpose":"Purpose","page.tech.calledFrom":"Called from","page.tech.visitorData":"Receives visitor data","page.tech.browser":"Visitor's browser","page.tech.buildOnly":"Build only","page.tech.servicesNote":"Every MarinOS application also reads MarinOS's shared data files and, for its Updates section, GitHub's public API for recent changes.","page.tech.ai":"AI","page.tech.usesAi":"Uses AI","page.tech.aiUse":"AI use","page.tech.provider":"Provider","page.tech.features":"Features:","page.tech.aiNote":"AI here means AI functionality in the deployed application, not tools used to build it.","page.tech.dataCollected":"Data collected {date}.","page.yes":"Yes","page.no":"No","page.steps.complete":"Completed","page.steps.current":"Current","page.steps.upcoming":"Up next","page.steps.pager":"Previous and next step","page.steps.position":"Step {n} of {total}","page.steps.progress":"Step {n} of {total}: {step}","page.steps.title":{"text":"{app}: {step} (step {n} of {total})","note":"The browser tab's title on a steps page."},"page.slides.pager":"Previous and next slide","page.slides.position":"Slide {n} of {total}","page.slides.title":{"text":"{name}: {slide} (slide {n} of {total})","note":"The browser tab's title while a slide show is open; the app's name follows it."},"page.filter.title":"Filter","page.filter.other":{"text":"Other","note":"The group for a choice with no value in a grouped filter."},"page.filter.from":"From {date}","page.filter.until":"Until {date}","page.filter.range":"{from} to {to}","page.filter.quoted":"\u201c{words}\u201d","page.upload.dropOne":"Drop a file to upload","page.upload.dropMany":"Drop files to upload","page.actions.page":"Page actions","page.actions.results":"List actions","page.actions.card":"Actions","page.actions.table":"Table actions","page.actions.chart":"Chart actions","page.actions.image":"Image actions","page.actions.presentation":"Presentation actions","page.actions.map":"Map actions","page.actions.section":"Section actions","page.actions.event":"Event actions","page.actions.for":"Actions for {item}","page.format.text":"Text","page.format.html":"HTML","page.format.markdown":"Markdown","page.format.tsv":"Text","page.format.csv":"CSV","page.format.json":"JSON","page.format.image":"Image","page.format.png":"PNG","page.format.svg":"SVG","page.format.original":"Original file","page.format.citation":"Citation","page.format.ics":"Calendar file","page.format.geojson":"GeoJSON","page.column":{"text":"Column {n}","note":"A column with no heading, in copied JSON."},"page.item":{"text":"Item","note":"A thing with no name, in Compare messages."},"page.fullscreenOf":"Fullscreen: {name}","page.results.count":{"one":"{count} result","other":"{count} results"},"page.results.filteredBy":", filtered by {label}: {values}","page.results.andBy":", {label}: {values}","page.results.more":"{values}, +{count} more","page.results.updated":"Last updated: {time}","page.results.loadingRest":{"text":"Showing {shown} of {total}. Loading the rest\u2026","note":"{total} is page.results.count."},"page.results.said":{"text":"{lead}{count}{filters}.","note":"What a screen reader hears after the list changes."},"page.sort.label":"Sort","page.sort.value":{"text":"Value","note":"The field name when a sort by number has none."},"page.compare.count":"Compare {count} {things}","page.compare.title":"Compare {things}","page.compare.nothing":"Nothing to compare","page.record.source":"Source","page.record.all":"All {things}","page.record.notFound":"{thing} not found","page.search.label":"Search","page.search.home":"{app} home page","page.search.all":"All {count} results","page.search.group":"{name} ({count})","page.search.groupResults":"{name} results","page.updates.releaseNotes":"{app} release notes.","page.updates.untitled":"Untitled update","page.updates.visit":"Visit {app}","page.updates.named":"{app} updates","page.updates.unnamed":"updates","page.records.span":"{counted} ({span}).","page.records.counted":"{count} {things}","page.records.lastWeek":"last week","page.records.lastMonth":"last month","page.records.last3Months":"last 3 months","page.records.since":"since {date}","page.records.noun":{"text":"records","note":"The noun for a list that names none."},"page.chart.name":"Name","page.chart.date":"Date","page.chart.count":"Count","page.link.external":"external site","page.link.newTab":"opens in a new tab","page.link.phone":"phone","page.link.sms":"text message","page.link.email":"email","page.link.feed":"RSS feed","page.link.map":"map","page.link.calendar":"calendar","page.fileType.pdf":"PDF","page.fileType.doc":"Word","page.fileType.docx":"Word","page.fileType.odt":"OpenDocument text","page.fileType.rtf":"Rich text","page.fileType.txt":"Text file","page.fileType.xls":"Excel","page.fileType.xlsx":"Excel","page.fileType.ods":"OpenDocument spreadsheet","page.fileType.csv":"CSV","page.fileType.tsv":"TSV","page.fileType.ppt":"PowerPoint","page.fileType.pptx":"PowerPoint","page.fileType.odp":"OpenDocument slides","page.fileType.json":"JSON","page.fileType.geojson":"GeoJSON","page.fileType.xml":"XML","page.fileType.kml":"KML","page.fileType.md":"Markdown","page.fileType.zip":"ZIP","page.fileType.png":"PNG image","page.fileType.jpg":"JPEG image","page.fileType.jpeg":"JPEG image","page.fileType.gif":"GIF image","page.fileType.webp":"WebP image","page.fileType.svg":"SVG image","page.fileType.ics":"Calendar file","page.report.title":{"text":"Report","note":"A report with no title."},"page.report.prepared":"Prepared {date}","page.report.chart":"Chart: {summary}","page.report.source":"Source: {sources}","page.report.table":"Table {n}","form.search":"Search","form.from":"From","form.to":"To","form.textToCopy":"Text to copy","form.linkToCopy":"Link to copy","action.menu":"Menu","action.updateNow":"Update now","action.previousStep":"Previous: {step}","action.nextStep":"Next: {step}","action.fullscreenSlides":"Fullscreen","action.fullscreenSlide":"Fullscreen: {slide}","action.previousSlide":"Previous slide","action.nextSlide":"Next","action.closeSlides":{"text":"Close slide show","note":"Names the icon-only close button in a slide show."},"action.filterActive":"{label}, {count} active","action.resetFilters":"Reset filters","action.tryAgain":"Try again","action.compare":"Compare","action.compareItem":"Compare {item}","action.download":"Download","action.downloadItem":"Download {item}","action.copyAs":"Copy {format}","action.copyItemAs":"Copy {item} as {format}","action.downloadAs":"Download {format}","action.downloadItemAs":"Download {item} as {format}","action.copyMenu":"Copy, choose a format","action.copyItemMenu":"Copy {item}, choose a format","action.downloadMenu":"Download, choose a format","action.downloadItemMenu":"Download {item}, choose a format","action.shareMenu":"Share, choose how","action.shareItemMenu":"Share {item}, choose how","action.copyLink":"Copy link","action.emailPage":"Email a link to this page","action.emailItem":"Email a link to {item}","action.moreShare":"More ways to share","action.bookmark":"Bookmark this page","action.print":"Print or save as PDF","action.rss":"RSS feed","action.rssNewTab":"RSS feed (opens in a new tab)","action.fullscreen":"Fullscreen","action.exitFullscreen":"Exit fullscreen","action.clearCompare":"Clear comparison","action.showAll":"Show all {count}","action.showMore":"Show more ({batch} of {left} left)","action.sort.newest":"Newest first","action.sort.oldest":"Oldest first","action.sort.high":"{field}, high to low","action.sort.low":"{field}, low to high","action.sort.az":"Name, A to Z","action.sort.za":"Name, Z to A","action.sort.columnNewest":"newest first","action.sort.columnOldest":"oldest first","action.sort.columnHigh":"high to low","action.sort.columnLow":"low to high","action.sort.columnAz":"A to Z","action.sort.columnZa":"Z to A","action.sort.column":"{column}, {order}","status.offline.none":"You're offline. This app needs a connection to work.","status.offline.shell":"You're offline. Pages you opened before still open, but data needs a connection.","status.offline.full":"You're offline. You're using the copy saved on this device.","status.online":"You're back online.","status.updateReady":"A new version of this app is ready.","status.updateSave":"Save your work first, then choose Update now.","status.filtersReset":"Filters reset.","status.results":{"one":"{count} result.","other":"{count} results."},"status.uploadFirst":"More than one file was dropped. Using the first file: {name}.","status.copiedImage":"Image copied.","status.copiedImageOf":"Image of {item} copied.","status.copiedAs":"Copied as {format}.","status.copiedItemAs":"Copied {item} as {format}.","status.copied":"{format} copied.","status.copiedOf":"{format} of {item} copied.","status.downloaded":"File downloaded.","status.downloadedFormat":"{format} file downloaded.","status.linkCopied":"Link copied.","status.linkCopiedTo":"Link to {item} copied.","status.email":"Opening your email app. If nothing opened, use Copy link.","status.expanded":"Fullscreen. Press Escape to exit.","status.collapsed":"Exited fullscreen.","status.compareAdded":"{item} added to Compare ({count} of {max}).","status.compareRemoved":"{item} removed from Compare.","status.bookmark.touch":"Tap Share, then Add Bookmark.","status.bookmark.android":"Tap the menu, then the star.","status.bookmark.mac":"Press Command and D to bookmark this page.","status.bookmark.pc":"Press Control and D to bookmark this page.","status.bookmark.other":"Use your browser's menu to bookmark this page.","status.sorted":{"text":"Sorted {choice}.","note":"For a choice that ends in \"first\": \"Sorted newest first.\""},"status.sortedBy":{"text":"Sorted by {choice}.","note":"The choice's first word is lower case: \"Sorted by name, A to Z.\""},"status.updatesLoaded":"Latest updates loaded.","status.showingOf":"Showing {shown} of {total} {things}.","status.showingOfShort":"Showing {shown} of {total} {things}","status.reviewed":"Last reviewed {date}.","status.scoreStale":"The latest scan didn't finish, so this is the last successful result","status.scoreOld":"This result is out of date","error.dateRange":"The To date must be on or after the From date.","error.filters":"Couldn't load the filters.","error.uploadType":"Unsupported file type. Upload {types}.","error.uploadSize":"That file is too large. The limit is {size}.","error.copy":"Couldn't copy. Select the text below and copy it yourself.","error.copyImage":"Couldn't copy the image. Download it instead.","error.download":"Couldn't download the file. Try again.","error.downloadOrCopy":"Couldn't download the file. Try again, or use Copy instead.","error.linkCopy":"Couldn't copy the link. Select it below and copy it yourself.","error.share":"Couldn't open sharing. Link copied instead.","error.print":"Couldn't open printing. Use your browser's Print command.","error.compareMost":"{max} is the most you can compare. Remove one to add {item}.","error.chartNotDrawn":"The chart is not drawn yet. Try again in a moment.","error.nothingToCompare":"There is nothing to compare.","error.notInList":"This {thing} is not in the list.","error.search":"Couldn't load search.","error.searchSome":"Some results couldn't load.","error.updates":"Couldn't load updates right now.","error.load":"Couldn't load {app} right now.","error.security":"Couldn't load security information right now.","error.score":"Couldn't load the accessibility score right now.","error.tech":"Couldn't load technology information right now.","error.techLanguages":"Couldn't load language information.","error.techDependencies":"Couldn't load dependency information.","error.techDependencyList":"Couldn't load the dependency list.","error.techBundled":"Couldn't load bundled components.","error.techServices":"Couldn't load services.","error.techAi":"Couldn't load","error.reportSection":"Section {n} is not a table.","error.reportColumns":"Section {n} has no columns.","error.reportTable":"The report has no table.","error.reportEmpty":"The file is empty.","error.reportLarge":"The file is too large.","error.reportFile":"The file is not a report file.","error.reportVersion":"The file is not a report file this version can open.","empty.results":"No results.","empty.things":{"text":"No {things} found.","overridable":true},"empty.tooFew":"Too few to show.","empty.nothingYet":"Nothing to show yet.","empty.numbers":"No {app} numbers found.","empty.updates":"No updates yet.","empty.updatesOff":"Updates are not configured for this application.","empty.security":"No security information has been published for this application yet.","empty.securitySummary":"This application's security.json has no public security summary yet.","empty.securityReview":"Review date not recorded.","empty.controls":"No controls listed yet.","empty.score":"An accessibility score isn't available for this application yet.","empty.scores":"Accessibility scores haven't been collected yet.","empty.tech":"Technology information isn't available for this application yet.","empty.techCollected":"Technology information hasn't been collected yet.","empty.languages":"GitHub detected no programming languages in this repository.","empty.dependencies":"GitHub's dependency graph found no software dependencies for this application.","empty.bundled":"None detected.","empty.services":"This application does not use outside services of its own.","empty.ai":"This application does not currently use AI as part of the deployed service.","empty.aiUndocumented":"AI usage has not yet been documented for this application."}});
   let textLookup = null;
   function textNow() {
     if (textLookup) return textLookup;
@@ -1949,6 +1949,264 @@
   }
   window.marinSteps = marinSteps;
   document.querySelectorAll("nav[data-steps]").forEach(marinSteps);
+
+  // Slide show: [data-slides] holds slides (its section[id] children, each with an h2). Without JavaScript they are a
+  // page of cards. A button[data-slides-open="<deck id>"] opens them at the first, and a button[data-slides-start]
+  // inside a slide opens them at that slide; both are hidden in the markup and shown here. The show is a native
+  // modal dialog (Tab stays inside, the page behind is inert, Escape closes, focus goes back to the button that opened
+  // it), with one slide at a time, a visible "Slide 3 of 8", Previous (icon-only) and Next (words), the arrow keys,
+  // Home and End, a swipe, a fullscreen button, and an address per slide (?slide=<id>) so Back and Forward move between
+  // slides and a link opens one. The first slide has no Previous and the last has no Next. No autoplay.
+  const SLIDE_PARAM = "slide";
+  const slideDecks = [];
+  function slideFromAddress() {
+    return new URLSearchParams(location.search).get(SLIDE_PARAM);
+  }
+  function addressFor(id) {
+    const url = new URL(location.href);
+    if (id) url.searchParams.set(SLIDE_PARAM, id);
+    else url.searchParams.delete(SLIDE_PARAM);
+    url.hash = "";
+    return url.href;
+  }
+  function slidesButton(className, icon, label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    if (icon) button.append(createLucideIcon(icon));
+    if (label) {
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+    return button;
+  }
+
+  function marinSlides(deck) {
+    if (!deck) return null;
+    if (deck.marinSlidesControl) return deck.marinSlidesControl;
+    const slides = [...deck.children].filter((child) => child.matches("section[id]") && child.querySelector("h2"));
+    if (!slides.length) return null;
+    deck.dataset.slidesReady = "true";
+    const name = deck.dataset.slidesName || document.querySelector("main h1")?.textContent.replace(/\s+/g, " ").trim() || document.title;
+    const baseTitle = document.title;
+    const appPart = baseTitle.includes(" | ") ? baseTitle.slice(baseTitle.indexOf(" | ")) : "";
+    const heading = (slide) => slide.querySelector("h2");
+    const headline = (slide) => heading(slide).textContent.replace(/\s+/g, " ").trim();
+    const indexOf = (id) => slides.findIndex((slide) => slide.id === id);
+    let dialog = null;
+    let position = null;
+    let previous = null;
+    let next = null;
+    let fullscreen = null;
+    let placeholder = null;
+    let opener = null;
+    let current = -1;
+    let closingFromHistory = false;
+
+    function drawFullscreen() {
+      const on = document.fullscreenElement === dialog;
+      const word = marinText(on ? "action.exitFullscreen" : "action.fullscreen");
+      fullscreen.replaceChildren(createLucideIcon(on ? "minimize" : "maximize"));
+      fullscreen.setAttribute("aria-label", word);
+      fullscreen.title = word;
+    }
+
+    function build() {
+      dialog = document.createElement("dialog");
+      dialog.className = "slides-show";
+      dialog.setAttribute("aria-label", name);
+      const bar = document.createElement("div");
+      bar.className = "slides-show__bar";
+      position = document.createElement("p");
+      position.className = "slides-show__position";
+      position.id = `${deck.id || "slides"}-position`;
+      const tools = document.createElement("div");
+      tools.className = "slides-show__tools";
+      fullscreen = slidesButton("action-button slides-show__fullscreen", null, null);
+      fullscreen.hidden = !document.fullscreenEnabled;
+      fullscreen.addEventListener("click", () => {
+        if (document.fullscreenElement === dialog) document.exitFullscreen().catch(() => {});
+        else dialog.requestFullscreen?.().catch(() => {});
+      });
+      const close = slidesButton("action-button slides-show__close", "x", marinText("action.closeSlides"));
+      close.addEventListener("click", () => dialog.close());
+      tools.append(fullscreen, close);
+      bar.append(position, tools);
+      const stage = document.createElement("div");
+      stage.className = "slides-show__stage";
+      const pager = document.createElement("nav");
+      pager.className = "slides-show__pager";
+      pager.setAttribute("aria-label", marinText("page.slides.pager"));
+      previous = slidesButton("action-button", "arrow-left", marinText("action.previousSlide"));
+      previous.addEventListener("click", () => go(current - 1));
+      next = slidesButton("primary", null, null);
+      next.append(marinText("action.nextSlide"), createLucideIcon("arrow-right"));
+      next.addEventListener("click", () => go(current + 1));
+      pager.append(previous, next);
+      dialog.append(bar, stage, pager);
+      drawFullscreen();
+      document.addEventListener("fullscreenchange", () => { if (dialog) drawFullscreen(); });
+
+      dialog.addEventListener("keydown", (event) => {
+        // Tab goes round inside the show, as in Expand; a modal dialog alone lets it leave for the browser's toolbar.
+        if (event.key === "Tab") {
+          const items = [...dialog.querySelectorAll(EXPAND_FOCUSABLE)].filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
+          if (!items.length) return;
+          const first = items[0];
+          const last = items[items.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target.closest?.("input, select, textarea, [contenteditable]")) return;
+        const moves = { ArrowRight: current + 1, PageDown: current + 1, ArrowLeft: current - 1, PageUp: current - 1, Home: 0, End: slides.length - 1 };
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        go(moves[event.key]);
+      });
+      // A swipe with a finger or pen. Previous and Next always work, so a swipe is never the only way.
+      let start = null;
+      stage.addEventListener("pointerdown", (event) => {
+        start = event.pointerType === "mouse" ? null : { x: event.clientX, y: event.clientY };
+      });
+      stage.addEventListener("pointerup", (event) => {
+        if (!start) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        start = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(current + (dx < 0 ? 1 : -1));
+      });
+      stage.addEventListener("pointercancel", () => { start = null; });
+      dialog.addEventListener("close", finish);
+    }
+
+    function paint(index, { focus = true } = {}) {
+      current = index;
+      const slide = slides[index];
+      slides.forEach((each, n) => {
+        each.hidden = n !== index;
+        each.classList.toggle("is-current", n === index);
+        const h2 = heading(each);
+        if (n === index) {
+          h2.setAttribute("tabindex", "-1");
+          h2.setAttribute("aria-describedby", position.id);
+        } else {
+          h2.removeAttribute("aria-describedby");
+        }
+      });
+      position.textContent = marinText("page.slides.position", { n: index + 1, total: slides.length });
+      // Focus leaves a button before it is hidden (Previous on the first slide, Next on the last).
+      if (focus) heading(slide).focus({ preventScroll: true });
+      previous.hidden = index === 0;
+      next.hidden = index === slides.length - 1;
+      document.title = marinText("page.slides.title", { name, slide: headline(slide), n: index + 1, total: slides.length }) + appPart;
+      deck.dispatchEvent(new CustomEvent("marin-slide-change", { bubbles: true, detail: { id: slide.id, index, total: slides.length } }));
+    }
+
+    function go(index, { push = true } = {}) {
+      if (!dialog?.open) return;
+      const target = Math.max(0, Math.min(slides.length - 1, index));
+      if (target === current) return;
+      paint(target);
+      if (push) history.pushState({ marinSlide: slides[target].id }, "", addressFor(slides[target].id));
+    }
+
+    function open(id, button, { push = true } = {}) {
+      const index = Math.max(0, indexOf(id));
+      if (dialog?.open) {
+        go(index, { push });
+        return;
+      }
+      if (!dialog) build();
+      opener = button || null;
+      placeholder = document.createComment("slides");
+      deck.before(placeholder);
+      dialog.querySelector(".slides-show__stage").append(deck);
+      document.body.append(dialog);
+      document.documentElement.classList.add("has-slides");
+      dialog.showModal();
+      current = -1;
+      paint(index);
+      if (push) history.pushState({ marinSlide: slides[index].id }, "", addressFor(slides[index].id));
+      else history.replaceState({ marinSlide: slides[index].id }, "", addressFor(slides[index].id));
+    }
+
+    function finish() {
+      if (document.fullscreenElement === dialog) document.exitFullscreen().catch(() => {});
+      placeholder?.replaceWith(deck);
+      placeholder = null;
+      dialog.remove();
+      document.documentElement.classList.remove("has-slides");
+      slides.forEach((slide) => {
+        slide.hidden = false;
+        slide.classList.remove("is-current");
+        heading(slide).removeAttribute("aria-describedby");
+        heading(slide).removeAttribute("tabindex");
+      });
+      const last = slides[current];
+      current = -1;
+      document.title = baseTitle;
+      if (!closingFromHistory && slideFromAddress()) history.replaceState(null, "", addressFor(null));
+      closingFromHistory = false;
+      // Back to the button that opened it, else the slide's own button, else the deck's Fullscreen button.
+      const back = (opener && opener.isConnected && !opener.hidden && opener)
+        || last?.querySelector("[data-slides-start]:not([hidden])")
+        || (deck.id && document.querySelector(`[data-slides-open="${CSS.escape(deck.id)}"]:not([hidden])`));
+      opener = null;
+      if (back) back.focus();
+      else if (last) {
+        last.setAttribute("tabindex", "-1");
+        last.focus();
+      }
+    }
+
+    function close({ fromHistory = false } = {}) {
+      if (!dialog?.open) return;
+      closingFromHistory = fromHistory;
+      dialog.close();
+    }
+
+    if (deck.id) {
+      document.querySelectorAll(`[data-slides-open="${CSS.escape(deck.id)}"]`).forEach((button) => {
+        button.hidden = false;
+        button.addEventListener("click", () => open(slides[0].id, button));
+      });
+    }
+    slides.forEach((slide) => {
+      slide.querySelectorAll("[data-slides-start]").forEach((button) => {
+        button.hidden = false;
+        button.addEventListener("click", () => open(slide.id, button));
+      });
+    });
+
+    const control = {
+      open: (id) => open(id || slides[0].id, document.activeElement),
+      go: (id) => go(indexOf(id)),
+      close: () => close(),
+      fromAddress() {
+        const id = slideFromAddress();
+        if (id && indexOf(id) >= 0) {
+          if (dialog?.open) go(indexOf(id), { push: false });
+          else open(id, null, { push: false });
+        } else if (dialog?.open) close({ fromHistory: true });
+      },
+      get current() { return current >= 0 ? slides[current].id : null; },
+    };
+    deck.marinSlidesControl = control;
+    slideDecks.push(control);
+    return control;
+  }
+  window.marinSlides = marinSlides;
+  document.querySelectorAll("[data-slides]").forEach(marinSlides);
+  window.addEventListener("popstate", () => slideDecks.forEach((control) => control.fromAddress()));
+  // A link with ?slide=<id> opens that slide. Only one deck can hold that id, so only it opens.
+  if (slideFromAddress()) slideDecks.forEach((control) => control.fromAddress());
 
   // Collapsible filter panels (Marin UI 1.28.0): any button[data-filter-toggle] hides and shows the filter
   // panel it controls (aria-controls) inside its nearest .search-layout. The shell draws the Lucide

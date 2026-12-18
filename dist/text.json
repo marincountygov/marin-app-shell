@@ -144,6 +144,12 @@
       "text": "{app}: {step} (step {n} of {total})",
       "note": "The browser tab's title on a steps page."
     },
+    "page.slides.pager": "Previous and next slide",
+    "page.slides.position": "Slide {n} of {total}",
+    "page.slides.title": {
+      "text": "{name}: {slide} (slide {n} of {total})",
+      "note": "The browser tab's title while a slide show is open; the app's name follows it."
+    },
     "page.filter.title": "Filter",
     "page.filter.other": {
       "text": "Other",
@@ -290,6 +296,14 @@
     "action.updateNow": "Update now",
     "action.previousStep": "Previous: {step}",
     "action.nextStep": "Next: {step}",
+    "action.fullscreenSlides": "Fullscreen",
+    "action.fullscreenSlide": "Fullscreen: {slide}",
+    "action.previousSlide": "Previous slide",
+    "action.nextSlide": "Next",
+    "action.closeSlides": {
+      "text": "Close slide show",
+      "note": "Names the icon-only close button in a slide show."
+    },
     "action.filterActive": "{label}, {count} active",
     "action.resetFilters": "Reset filters",
     "action.tryAgain": "Try again",

@@ -739,3 +739,145 @@ html.has-expanded {
   min-height: 2.75rem;
   margin: 0;
 }
+
+/* Slide show ([data-slides]): a native modal dialog over the whole screen, one slide at a time. Without JavaScript the
+   slides are the page's own cards and these rules do nothing. */
+html.has-slides {
+  overflow: hidden;
+}
+
+[data-slides-open][hidden],
+[data-slides-start][hidden],
+[data-slides] > section[hidden] {
+  display: none !important;
+}
+
+.slides-show {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+/* Pico centers whatever a dialog holds; the show stretches its bar, stage and buttons across the screen instead. */
+.slides-show[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+  backdrop-filter: none;
+}
+
+.slides-show > * {
+  width: 100%;
+}
+
+.slides-show::backdrop {
+  background: var(--app-bg);
+}
+
+.slides-show__bar,
+.slides-show__pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.slides-show__bar {
+  justify-content: space-between;
+}
+
+.slides-show__position {
+  margin: 0;
+  font-weight: 600;
+}
+
+.slides-show__tools {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.slides-show__pager {
+  justify-content: center;
+  padding-bottom: 1rem;
+}
+
+.slides-show__bar button,
+.slides-show__pager button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.slides-show__pager .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+}
+
+.slides-show__pager svg,
+.slides-show__bar svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+/* The stage scrolls when a slide is taller than the screen (large text, a short window); a finger swipe still works. */
+.slides-show__stage {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  place-items: center;
+  padding: 0 1rem;
+  overflow: auto;
+  touch-action: pan-y;
+}
+
+.slides-show__stage > [data-slides] {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+/* Near square, as big as the screen allows. */
+.slides-show__stage > [data-slides] > section {
+  width: min(100%, max(20rem, calc(100dvh - 10rem)));
+  min-height: max(16rem, calc(100dvh - 10rem));
+  margin: 0 auto;
+}
+
+/* The show moves focus to each slide's heading so a screen reader starts there. A heading is not a control, and the
+   "Slide 3 of 8" line already says where you are, so it draws no ring. */
+.slides-show [data-slides] > section > h2:focus-visible {
+  outline: none;
+}
+
+/* The buttons that start a show sit on the cards; inside the show they would only reopen it. */
+.slides-show [data-slides-start] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slides-show [data-slides] > .is-current {
+    animation: marin-slide-in 0.25s ease-out;
+  }
+}
+
+@keyframes marin-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}

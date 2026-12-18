@@ -10,7 +10,7 @@ A repo is any sibling folder with a marin.yml (apps, the template, Marin UI, Mar
 repo's own `scripts/check.sh` runs them, so the next install keeps them. A repo with a home.json also has its home cards
 checked against it (`build-home.py --check`), and its `scripts/check.sh` must run that too. Every repo gets
 `audit-cards.py`, `audit-search.py`, `audit-results.py` and `audit-steps.py`; one whose own pages use the steps layout (`nav[data-steps]`) must run
-`audit-steps.py` from `scripts/check.sh`, and one with a list of results (a filter column or `<marin-results>`) must run `audit-results.py`.
+`audit-steps.py` from `scripts/check.sh`, one whose own pages have a slide show (`[data-slides]`) gets `audit-slides.py` and must run it, and one with a list of results (a filter column or `<marin-results>`) must run `audit-results.py`.
 Every repo gets `audit-pwa.py`; one whose marin.yml has `pwa:` must run it from `scripts/check.sh`. A page description (the
 `.lede` under a page title) is plain text: one with a link in it is listed. A GitHub workflow that runs Playwright does it in
 Playwright's container (`mcr.microsoft.com/playwright/python`) with `timeout-minutes`, and the image tag matches the repo's
@@ -86,6 +86,16 @@ def pr_text_problems(repo: Path) -> list[str]:
     if "## Updates" not in text or re.search(r"(?m)^\s*[-*]\s+\[[ xX]\]", text):
         found.append(".github/pull_request_template.md is not the ## Updates list alone (see the app template)")
     return found
+
+
+def uses_slides(repo: Path) -> bool:
+    """The repo's own pages (not tests or vendored copies) have a slide show."""
+    for page in repo.rglob("*.html"):
+        if SKIP_DIRS & set(page.relative_to(repo).parts[:-1]):
+            continue
+        if "data-slides" in page.read_text(encoding="utf-8", errors="replace"):
+            return True
+    return False
 
 
 def uses_steps(repo: Path) -> bool:
@@ -237,6 +247,11 @@ def sweep(apps_dir: Path, approved: Path | None = None, dependencies_only: bool 
             problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
         if check_text and "audit-steps.py" not in check_text and uses_steps(repo):
             problems.append("scripts/check.sh does not run vendor/marinos/audit-steps.py (the pages use the steps layout)")
+        if not (repo / "BRAND_VERSION").is_file() and uses_slides(repo):
+            result = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit-slides.py"), str(repo)], capture_output=True, text=True)
+            problems += [line for line in result.stdout.splitlines() if not line.endswith("problem(s).")]
+            if check_text and "audit-slides.py" not in check_text:
+                problems.append("scripts/check.sh does not run vendor/marinos/audit-slides.py (the pages have a slide show)")
         # Cards an app writes by itself. Marin UI owns their CSS.
         if not (repo / "BRAND_VERSION").is_file():
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit-cards.py"), str(repo)], capture_output=True, text=True)

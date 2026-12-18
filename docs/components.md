@@ -399,6 +399,36 @@ A row of tabs that switches panels comes from `tabs.json` (Marin UI `schemas/tab
 
 `build-text.py` draws the list (`.tab-list`, `role="tablist"`, `data-tabs`) with a `.tab-button` per tab (`#tab-{id}`, `aria-controls="panel-{id}"`, the first or the `selected` one chosen) and fails when a tab has no panel. The shell shows the chosen tab's panel and hides the others, keeps one tab in the Tab order, moves between tabs with the arrow keys, Home and End, and sends a bubbling `marin-tab` event (`{ detail: { list, tab } }`). `marinTabSelect(tab)` chooses one from a script. An app writes no tab code.
 
+## Slide show
+
+A page of cards that can also be shown one card at a time, fullscreen (Marin Pulse's Wrapped). Mark up the deck and the shell does the rest; the app writes no script. Without JavaScript the slides are the page's own cards and both kinds of button stay hidden.
+
+```html
+<button type="button" class="primary" data-slides-open="wrapped" data-icon="maximize" hidden>Fullscreen</button>
+<div class="wrapped-grid" id="wrapped" data-slides data-slides-name="Legislative Affairs Wrapped">
+  <section id="intro" aria-labelledby="intro-title">
+    <h2 id="intro-title">Legislative Affairs Wrapped</h2>
+    …
+    <button type="button" class="wrapped-slide__open" data-slides-start aria-label="Fullscreen: Legislative Affairs Wrapped" title="Fullscreen" hidden>…</button>
+  </section>
+  <!-- one section per slide, in order -->
+</div>
+```
+
+- **The deck.** `[data-slides]` with an `id`. Its slides are its `section` children, each with an `id` (its address) and an `h2`. `data-slides-name` names the show (the dialog's name and the start of the page title); without it the page's `h1` does.
+- **Starting.** `button[data-slides-open="<deck id>"]` opens the show at the first slide; `button[data-slides-start]` inside a slide opens it at that slide. In Wrapped that button covers the whole card (Marin UI's `.wrapped-slide__open`), so a click anywhere on a card opens it fullscreen there. Both start `hidden` and the shell shows them. Their words are `action.fullscreenSlides` ("Fullscreen") and `action.fullscreenSlide` ("Fullscreen: {slide}"); never "view".
+- **The show** is a native modal `dialog` over the whole screen: the page behind cannot be reached, Tab goes round inside it, and Escape closes it. Focus goes back to the button that opened it (or the slide's own button, or the deck's Fullscreen button). One slide shows at a time; the others are `hidden`.
+- **Moving.** Previous is a quiet icon-only button named "Previous slide"; Next is the solid button with the word "Next" and an arrow. The first slide has no Previous and the last has no Next; they are left out, never disabled. The buttons are 44 px or more, in a nav named "Previous and next slide". The arrow keys, Page Up and Page Down, Home and End move too (not while typing in a field). A finger or pen swipe left or right moves, so a swipe is never the only way.
+- **Where you are.** "Slide 3 of 8" shows at the top. Each move puts focus on the slide's `h2`, which is described by that line, so a screen reader says the heading and the position once. There is no live region. The heading draws no focus ring, as it is not a control. The page title is "Name: Headline (slide 3 of 8) | App".
+- **Fullscreen.** A button at the top uses the browser's fullscreen where there is one (named "Fullscreen" and "Exit fullscreen", like Expand); the show already covers the page without it. Close is an icon-only button named "Close slide show".
+- **The address.** Each move adds `?slide=<id>` to the address, so Back and Forward move between slides and a link with `?slide=meetings` opens the show on that slide. Closing takes `?slide` off. Without JavaScript, write the link as `?slide=meetings#meetings` so the browser jumps to that card.
+- **Size.** A slide is as big as the screen allows, close to square, and the stage scrolls when a slide is taller than the screen (large text, a short window).
+- **Motion.** A slide fades in over a quarter second, only when the person has not asked for less motion. No autoplay.
+- **Script.** `window.marinSlides(deck)` starts a deck added after load and returns `{ open(id), go(id), close(), current }`. The deck sends a bubbling `marin-slide-change` ({ detail: { id, index, total } }) on each move.
+- **Audit.** Run `python3 vendor/marinos/audit-slides.py . --fail` in the app's check. It lists a deck with no `id`, a slide with no `id` or `h2`, a Fullscreen button that names no deck, a button that is not `hidden` in the markup, a slide's button outside a slide, and a hand-written show.
+
+Tests: `tests/fixtures/slides.html` (the Wrapped slides from Marin UI), `python3 tests/browser_slides.py` and `python3 tests/test_audit_slides.py`.
+
 ## Collapsible filter panel
 
 A filter column beside a list of results can be hidden at any width. Requirement: `marin-digital-standards/product-design/responsive-design.md`; markup and CSS come from Marin UI 1.28.0 and later (`.search-layout`, `.search-side`, `.search-sidebar`, `.search-results`, `.filter-toggle`).
