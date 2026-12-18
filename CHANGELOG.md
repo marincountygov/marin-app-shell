@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.20.0 - 2026-12-18
+- Fields from `form.json`: `build-text.py` draws each group of fields between `<!-- BEGIN generated form: group-id -->` and `<!-- END generated form -->`, each with its label, control, help line, the words under a slider's ends, more help behind an info button and an error line, in Marin UI's classes, with the words in the HTML so the fields show with no script. It fails when a group is drawn on no page or twice on one, a field id is used twice, a starting value is not one of the choices, or a key is in no word list. Why: step 3 of `plans/TEXT-SCHEMA-PLAN.md`; Meeting Meter and Marin QR typed their fields, and each drew its help, info buttons and error lines its own way.
+- The shell opens and closes a field's info panel (`[data-field-more]`), so an app writes no code for it.
+- New `marinFieldError(control, words)`: shows the words in the field's error line (`#{id}-error`) and marks the control `aria-invalid`; with no words it clears both. Why: Marin QR had its own copy for three fields and its tracking rows.
+- `marinText` fills `{app}` with the app's name (from `<marin-app-header>`) when a script gives none, as `build-text.py` does in the page: `marinText("page.loading")` is "Loading Meeting Meter…". Why: Meeting Meter typed its own name to get its loading line.
+- `data-text-item` fills the `item` a `<marin-actions>` acts on ("Copy the meeting summary"), in the build and when the page loads, and `audit-text.py` lists a typed `item`. Why: Meeting Meter and Marin QR typed it, and the audit did not see it. The shell's demo page baseline lists its three.
+- Words: `form.required` ("required", beside a required field's label) and `action.moreAbout` ("More about {label}", the info button). An app's own `form.required` is the shell's wording now: Marin Zipper's is removed.
+- `audit-text.py` lists a sentence that holds an example address or color ("Enter a full web address, such as https://…") and a string passed to an app's own function whose name ends in `Error` (`setFieldError(…)`); only `Error(`, `new Error(` and the like are a developer's message. Why: Marin QR had nine field errors the audit did not see.
+- `audit-shared-helpers.py` does not list a `file` field drawn from `form.json`: it is a labeled form field, not an upload screen. Why: Marin QR's center image field needed an allow comment.
+- The schema checker names the place, not the whole entry, when an entry has a property it may not have (`forms[0].fields[0]: is not allowed here (only a file field has accept)`).
+- Marin UI 2.9.0: the finished `form.schema.json` (1.0.0) and the field classes (`.app-field__head`, `.app-field__more`, `.app-field__more-panel`, `.app-choices`, `.app-choice`, `.app-check`, `.app-range__ends`).
+- Tests: `tests/test_build_text.py` (drawn fields and their problems), `tests/browser_text.py` (fields with no script, the info button by mouse and keyboard, `marinFieldError`, 24px targets, 320px, 200% text, text spacing, forced colors and axe in light and dark), `tests/test_audit_shared_helpers.py`.
+- Installing this release: an app with its own `form.required` in `text.json` deletes it. To move fields, follow "3.20.0: fields from form.json" in `docs/migration.md`.
+
 ## 3.19.1 - 2026-12-17
 - `text-core.js` ships in `dist/` (installed as `vendor/marinos/text-core.js`), so an app's Node tests get the same `marinText` as the page: see "In a Node test" under "Text" in `docs/components.md`. Why: Marin Zipper's tests run its script with no page and had no way to read its word list.
 - `audit-text.py` no longer lists a string passed to `.includes(`, `.indexOf(`, `.startsWith(` or `.endsWith(` (a comparison, like `===`), or a `DOMException` message (an error a developer reads). Why: both showed up as typed words in Marin Zipper.

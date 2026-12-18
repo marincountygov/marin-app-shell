@@ -72,11 +72,13 @@
     },
     {
       "file": "index.html",
-      "text": "Marin Docs"
+      "text": "Marin Docs",
+      "count": 2
     },
     {
       "file": "index.html",
-      "text": "Marin Pulse"
+      "text": "Marin Pulse",
+      "count": 2
     },
     {
       "file": "index.html",
@@ -185,6 +187,10 @@
     {
       "file": "index.html",
       "text": "or"
+    },
+    {
+      "file": "index.html",
+      "text": "the minimal integration"
     },
     {
       "file": "index.html",

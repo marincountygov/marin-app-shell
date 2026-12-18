@@ -215,3 +215,14 @@ Nothing breaks: an app keeps its typed words until it moves them. To start (mari
 ### 3.19.1
 
 Nothing breaks. An app whose Node tests run its script loads `vendor/marinos/text-core.js` for `marinText` ("In a Node test" under "Text" in `docs/components.md`). Marin Zipper moved first, with no baseline: its page, script, tabs and tests are the example to copy.
+
+### 3.20.0: fields from form.json
+
+Nothing breaks. The shell's list now has `form.required` ("required"): an app with its own `form.required` deletes it, or `build-text.py --check` fails (the shell's wording cannot be changed). To move an app's fields:
+
+1. Write `form.json` (Marin UI `form.schema.json`): a group for each place fields sit together, a field for each control, every word a `form.*` key in `text.json`.
+2. In the page, replace the label, control, help line, info button and error line of each field with `<!-- BEGIN generated form: group-id -->` and `<!-- END generated form -->`, and run `build-text.py .`. Keep the field ids, so the app's script finds the same controls.
+3. Delete the app's CSS for what the shell now draws (labels, help lines, info buttons, radio boxes, a checkbox label, the words under a slider) and its own code that opens an info panel.
+4. Replace the app's own "show an error under a field" code with `marinFieldError(control, words)` and `marinFieldError(control)`. The error line's id is `{id}-error`.
+5. A row of fields a script adds and removes stays in the script, with its words from `marinText`. Meeting Meter and Marin QR are the examples to copy.
+6. If a browser test takes the page's scripts out to load it another way, keep `<script type="application/json" id="marin-text">`, or the page has no words and every `marinText` call warns. The template's `tests/html_fixture.py` (template 2.0.53) does this; copy it.

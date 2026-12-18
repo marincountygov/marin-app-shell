@@ -366,11 +366,11 @@ Every word a person sees comes from a word list, never from page markup, a scrip
 <p data-text="status.files" data-text-values='{"count": 3}'></p>
 ```
 
-- `python3 vendor/marinos/build-text.py .` fills every `data-text` place and `data-text-aria-label`, `data-text-title`, `data-text-alt` and `data-text-placeholder` attribute, draws the tab lists in `tabs.json`, and writes the app's own list between the `generated text` lines (only needed when the app has a `text.json`). `{app}` is the name in `marin.yml`. `--check` changes nothing and fails when a page is out of date or a list has a problem; `scripts/check.sh` runs it.
+- `python3 vendor/marinos/build-text.py .` fills every `data-text` place and `data-text-aria-label`, `data-text-title`, `data-text-alt`, `data-text-placeholder` and `data-text-item` (the thing a `<marin-actions>` acts on) attribute, draws the tab lists in `tabs.json`, and writes the app's own list between the `generated text` lines (only needed when the app has a `text.json`). `{app}` is the name in `marin.yml`. `--check` changes nothing and fails when a page is out of date or a list has a problem; `scripts/check.sh` runs it.
 - The shell fills any place still empty when the page loads (a page not yet built, or markup added later: `marinTextFill(container)`).
-- A `data-text` place holds words only. Where a sentence had `<code>`, `<strong>` or a `<br>` in it, give the code its own element beside a `<span data-text>` (`<li><code>dob</code> <span data-text="page.help.fieldDob"></span></li>`), split the lines into two spans, and name a button by its words without bold. A label with a "required" mark is two spans: `<label for="x"><span data-text="form.password.label"></span> <span class="app-required" data-text="form.required"></span></label>`.
+- A `data-text` place holds words only. Where a sentence had `<code>`, `<strong>` or a `<br>` in it, give the code its own element beside a `<span data-text>` (`<li><code>dob</code> <span data-text="page.help.fieldDob"></span></li>`), split the lines into two spans, and name a button by its words without bold. A label with a "required" mark is two spans: `<label for="x"><span data-text="form.password.label"></span> <span class="app-required" data-text="form.required"></span></label>` (`form.required` is the shell's). A field in `form.json` gets all of this drawn: see "Fields from form.json".
 
-**In a script,** `marinText(key, values)` gives the words: `marinText("status.results", { count: 3 })` is "3 results." It fills `{slots}`, writes numbers the way the page's language does and picks the plural form by `count`. `marinText.parts(key, { link })` keeps an element in a slot (append the list). An unknown key shows the key on the page and warns once; with `<html data-text-strict>` (tests) it throws.
+**In a script,** `marinText(key, values)` gives the words: `marinText("status.results", { count: 3 })` is "3 results." It fills `{slots}` (`{app}` is the app's name unless the call gives one, as in the page), writes numbers the way the page's language does and picks the plural form by `count`. `marinText.parts(key, { link })` keeps an element in a slot (append the list). An unknown key shows the key on the page and warns once; with `<html data-text-strict>` (tests) it throws.
 
 **In a Node test** that runs the app's script with no page, `vendor/marinos/text-core.js` gives the same lookup (App Shell 3.19.1):
 
@@ -412,6 +412,29 @@ A row of tabs that switches panels comes from `tabs.json` (Marin UI `schemas/tab
 `build-text.py` draws the list (`.tab-list`, `role="tablist"`, `data-tabs`) with a `.tab-button` per tab (`#tab-{id}`, `aria-controls="panel-{id}"`, the first or the `selected` one chosen) and fails when a tab has no panel. The shell shows the chosen tab's panel and hides the others, keeps one tab in the Tab order, moves between tabs with the arrow keys, Home and End, and sends a bubbling `marin-tab` event (`{ detail: { list, tab } }`). `marinTabSelect(tab)` chooses one from a script. An app writes no tab code.
 
 An app that keeps state per tab (Marin Zipper's drop area) listens for `marin-tab` and never sets `aria-selected` or `hidden` itself. To open a tab from the address (`#extract`, `?mode=extract`), it calls `marinTabSelect(tab, false)` and then does what its listener does, since a call with `false` sends no event.
+
+## Fields from form.json
+
+An app's form fields come from `form.json` (Marin UI `schemas/form.schema.json`, with its "Forms" section), so every field has the same label, help line, required mark, info button, error line and 24px targets, and its words come from the word lists.
+
+```json
+{ "schemaVersion": "1.0.0", "forms": [{ "id": "link", "fields": [
+  { "id": "destination-url", "type": "url", "label": "form.destination.label", "required": true, "error": true, "autocomplete": "url" }] }] }
+```
+
+```html
+<form id="qr-form" class="app-card" novalidate>
+  <h3 data-text="page.link.heading"></h3>
+  <!-- BEGIN generated form: link -->
+  <!-- END generated form -->
+</form>
+```
+
+- `build-text.py` draws each group between its lines: a `.app-field` per field with its label (and the shell's `form.required` mark, hidden from screen readers since the control is `required`), the control (`id` and `name` are the field id), the words under a slider's ends, the help line (`#{id}-help`, read with the field), more help behind an info button (`#{id}-more`, the button named "More about {label}") and the error line (`#{id}-error`, `role="alert"`). A radio group is a `fieldset.app-choices` with the label as its legend; its choices are `#{id}-{value}`. A whole-number step gives a phone's number keys, a part step the decimal keys; a `url` or `email` field turns off capitals and spell check.
+- `--check` fails when a page is out of date, a group is drawn on no page or twice on one, a field id is used twice, a starting value is not one of the choices, or a key is in no word list.
+- The shell opens and closes the info panels. An app writes no code for them.
+- `marinFieldError(control, words)` shows words in the field's error line and marks the control `aria-invalid`; `marinFieldError(control)` clears both. For a control in a row a script adds, pass its error line as the third argument.
+- The page keeps its own `<form>`, headings, cards and layout around a group; a group can be one field. Rows a script adds and removes (a row per person) stay in the script, with words from `marinText`. `audit-shared-helpers.py` does not count a `file` field drawn here as an upload screen.
 
 ## Slide show
 

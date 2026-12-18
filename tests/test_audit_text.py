@@ -63,6 +63,21 @@ class AuditTextTests(unittest.TestCase):
                                         "Couldn't read the file.", "{…} home page", "Mentions over time"]), texts)
         self.assertEqual(missing, [])
 
+    def test_the_item_an_action_group_names_is_listed(self):
+        page = '<marin-actions item="the meeting summary"></marin-actions><marin-actions data-text-item="page.loading" item="x"></marin-actions>'
+        found, _ = audit_text.audit(self.app({"index.html": page}))
+        self.assertEqual([text for _, text in found], ["the meeting summary"])
+
+    def test_a_sentence_with_an_example_and_an_app_error_helper_are_listed(self):
+        script = ('setFieldError(input, line, "Choose an image smaller than 2 MB.");\n'
+                  'const bad = { error: "Enter a full web address, such as https://www.marincounty.gov/." };\n'
+                  'const hex = "Enter six letters or numbers, such as #1f1f1f.";\n'
+                  'throw new Error("Not shown to anyone.");\n'
+                  'const pick = "a[href^=\'https://\']";\n')
+        found, _ = audit_text.audit(self.app({"assets/app.js": script}))
+        self.assertEqual(sorted(text for _, text in found), sorted(["Choose an image smaller than 2 MB.",
+            "Enter a full web address, such as https://www.marincounty.gov/.", "Enter six letters or numbers, such as #1f1f1f."]))
+
     def test_a_data_text_key_in_no_list_is_listed(self):
         page = '<p data-text="page.nothing"></p><p data-text="page.loading"></p>'
         _, missing = audit_text.audit(self.app({"index.html": page}))
