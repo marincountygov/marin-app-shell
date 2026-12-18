@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Browser test of the slide show ([data-slides]) in the built shell (dist/marinos.js and dist/marinos.css), on
-tests/fixtures/slides.html (the Legislative Affairs Wrapped slides from Marin UI): the grid without JavaScript, Present
-and "Present from here", one slide at a time, Previous and Next, the keys, a swipe, Tab kept inside, the address with
+tests/fixtures/slides.html (the Legislative Affairs Wrapped slides from Marin UI): the grid without JavaScript, the Fullscreen button
+and clicking a card, one slide at a time, Previous and Next, the keys, a swipe, Tab kept inside, the address with
 Back and Forward, a link to a slide, Escape and where focus goes, the page title, reduced motion, 320 px, and axe-core
 on slides 1, 5 and 8 in light and dark.
 
@@ -80,13 +80,13 @@ def axe(page, label):
 def run(page, scheme):
     load(page)
     # With the script: the buttons show, the grid is untouched until a show opens.
-    require(page.is_visible("[data-slides-open]"), "The Present button shows")
-    require(page.locator("[data-slides-start]:visible").count() == 8, "Each slide has a visible Present from here button")
+    require(page.is_visible("[data-slides-open]"), "The Fullscreen button shows")
+    require(page.locator("[data-slides-start]:visible").count() == 8, "Each card has a visible button that opens it")
     require(shown(page) == IDS, "Every slide shows on the page")
 
     page.click("[data-slides-open]")
     s = state(page)
-    require(s["open"] and shown(page) == ["intro"], f"Present opens on the first slide, one at a time: {shown(page)}")
+    require(s["open"] and shown(page) == ["intro"], f"Fullscreen opens on the first slide, one at a time: {shown(page)}")
     require(s["position"] == "Slide 1 of 8" and s["focus"] == "intro" and s["focusTag"] == "H2", f"Focus is on the first heading: {s}")
     require(page.eval_on_selector("#intro h2", "e => document.getElementById(e.getAttribute('aria-describedby'))?.textContent") == "Slide 1 of 8", "The heading is described by its position")
     require(not s["previous"] and s["next"], "The first slide has Next and no Previous")
@@ -149,17 +149,20 @@ def run(page, scheme):
     page.wait_for_function("new URLSearchParams(location.search).get('slide') === 'bills'")
     require(shown(page) == ["bills"], "Forward comes back")
 
-    # Escape closes: every slide shows again, the address and title are back, focus is on Present.
+    # Escape closes: every slide shows again, the address and title are back, focus is on the Fullscreen button.
     page.keyboard.press("Escape")
     page.wait_for_function("!document.querySelector('dialog.slides-show')")
     s = state(page)
     require(shown(page) == IDS and s["slide"] is None and s["title"] == "Legislative Affairs Wrapped 2026 | Slides fixture", f"Closed: {s}")
-    require(page.evaluate("document.activeElement.matches('[data-slides-open]')"), "Focus goes back to Present")
+    require(page.evaluate("document.activeElement.matches('[data-slides-open]')"), "Focus goes back to the Fullscreen button")
     require(page.eval_on_selector("#bills h2", "e => !e.hasAttribute('tabindex') && !e.hasAttribute('aria-describedby')"), "The headings are left as they were")
 
-    # Present from here, and focus back to that button.
-    page.click("#reports [data-slides-start]")
-    require(shown(page) == ["reports"] and state(page)["position"] == "Slide 6 of 8", "Present from here opens on that slide")
+    # Clicking a card opens it there (anywhere on the card), and focus goes back to the card's button.
+    # A click on the card's big number, the way a person would: the card's button covers it.
+    page.locator("#reports").scroll_into_view_if_needed()
+    box = page.locator("#reports .wrapped-slide__number").first.bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    require(shown(page) == ["reports"] and state(page)["position"] == "Slide 6 of 8", "Clicking a card opens the show on that card")
     page.click(".slides-show__close")
     page.wait_for_function("!document.querySelector('dialog.slides-show')")
     require(page.evaluate("document.activeElement === document.querySelector('#reports [data-slides-start]')"), "Focus goes back to the slide's button")

@@ -10,8 +10,8 @@ a time, Previous and Next, the keys, a swipe, fullscreen, the address per slide 
 app's own HTML and JavaScript (vendored code, tests, docs and data are skipped):
 
   - a deck with no `id`, or a `section` in a deck with no `id` or no `h2`,
-  - a Present button (`data-slides-open`) that names no deck on its page, or is not `hidden` in the markup,
-  - a "Present from here" button (`data-slides-start`) outside a deck's slide, or not `hidden` in the markup,
+  - a Fullscreen button (`data-slides-open`) that names no deck on its page, or is not `hidden` in the markup,
+  - a slide's own button (`data-slides-start`) outside a deck's slide, or not `hidden` in the markup,
   - a hand-written slide show: the shell's own `slides-show` class in the app's markup or script.
 
 The buttons start hidden so that, without JavaScript, nothing on the page promises a show that cannot open.
@@ -57,7 +57,7 @@ class SlidesPage(HTMLParser):
             if attributes.get("id"):
                 self.decks.add(attributes["id"])
             else:
-                self.problems.append(f"{self.where()}: a [data-slides] deck needs an id, so a Present button can name it")
+                self.problems.append(f"{self.where()}: a [data-slides] deck needs an id, so a Fullscreen button can name it")
         if parent and parent["deck"] and tag == "section":
             node["slide"] = {"id": attributes.get("id"), "h2": False, "line": self.getpos()[0]}
         if tag == "h2":
@@ -93,7 +93,7 @@ class SlidesPage(HTMLParser):
             if target not in self.decks:
                 self.problems.append(f"{self.rel}:{line}: data-slides-open=\"{target}\" names no [data-slides] deck on this page")
             if not hidden:
-                self.problems.append(f"{self.rel}:{line}: a Present button starts hidden; the shell shows it")
+                self.problems.append(f"{self.rel}:{line}: a Fullscreen button starts hidden; the shell shows it")
         return self.problems
 
 

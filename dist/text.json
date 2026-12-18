@@ -296,8 +296,8 @@
     "action.updateNow": "Update now",
     "action.previousStep": "Previous: {step}",
     "action.nextStep": "Next: {step}",
-    "action.present": "Present",
-    "action.presentFrom": "Present from here: {slide}",
+    "action.fullscreenSlides": "Fullscreen",
+    "action.fullscreenSlide": "Fullscreen: {slide}",
     "action.previousSlide": "Previous slide",
     "action.nextSlide": "Next",
     "action.closeSlides": {

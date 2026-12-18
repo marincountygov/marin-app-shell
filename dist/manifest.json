@@ -448,8 +448,8 @@
       "sha256": "efab1285ae085aee08bd82c4641ef4c625eb01f9d8ec1bd92f313359eb7dd477"
     },
     "audit-slides.py": {
-      "bytes": 5980,
-      "sha256": "8400c7331bb90535c3cd3ddc3f9652095bdf91665f858affa1081b4b5ab77351"
+      "bytes": 5981,
+      "sha256": "1c39019411df1397a47258e55817107cf72b939b8000ae9bd52a5e57d558798b"
     },
     "audit-steps.py": {
       "bytes": 8883,
@@ -461,7 +461,7 @@
     },
     "brand-source.json": {
       "bytes": 17571,
-      "sha256": "22f6453c7e223b5c20e0e7436c708be3b4024d7128ee97a2a384bf9da0588e15"
+      "sha256": "889017a4d54e45425e5eb0c6f9b74b9b0206ad41a387a61e3ee9463aee2903bf"
     },
     "browser-pwa.py": {
       "bytes": 14486,
@@ -808,12 +808,12 @@
       "sha256": "f8f0fe2b93d58373733ace02c2706054e691201e63946cbe91ada3bb990f575a"
     },
     "marinos.css": {
-      "bytes": 192231,
-      "sha256": "3ab5dd8e186039763303d59e791ac7e159d88ca7084e6026a61faa6fd8637a79"
+      "bytes": 192549,
+      "sha256": "ccbc40a930ccacdc9114dfe18a8755dbbc427ff33c0609528c396f9e4eed2352"
     },
     "marinos.js": {
-      "bytes": 404675,
-      "sha256": "e044de8d5427d658995228d5756e7b55693b42e57f06eba77fe57ea13b9f6e3f"
+      "bytes": 404663,
+      "sha256": "99555c3e375c9302050c0854b7b649fb438d27e4dc99348888fc2ba92727a868"
     },
     "pwa-worker.js": {
       "bytes": 5452,
@@ -832,8 +832,8 @@
       "sha256": "1e0af26eba7752cd15f44555aa022615e72183539017981cc21b91d1628396fb"
     },
     "text.json": {
-      "bytes": 21761,
-      "sha256": "1a1b9d51e299e8796e98c6d8b2460f7371c791806217ac30e2fcf4d81e131c59"
+      "bytes": 21770,
+      "sha256": "fb91e9d4bdc105fbcd9a991f67ffaa7ca23600d620f2bc9c5459eb173efa5edb"
     },
     "text.schema.json": {
       "bytes": 6523,

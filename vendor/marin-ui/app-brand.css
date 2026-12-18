@@ -3507,44 +3507,51 @@ a.tab-button {
   transform: rotate(-6deg);
 }
 
-/* "Present from here": a 44 px icon button in the card's colors. Hidden in the markup; the slide show script shows it,
-   so without JavaScript the grid is the whole page. */
-.wrapped-slide__present {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-end;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  min-width: 2.75rem;
+/* The whole card opens the slide show at that card: one button covers it, named "Fullscreen: <headline>", with the
+   fullscreen icon in its corner. Hidden in the markup; the slide show script shows it, so without JavaScript the grid is
+   the whole page and its words can be selected. */
+.wrapped-slide > .wrapped-slide__open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: auto;
+  height: auto;
   margin: 0;
-  padding: 0;
-  border: 1px solid currentColor;
-  border-radius: var(--pico-border-radius);
-  background: var(--wrapped-bg);
+  padding: 0.375rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
   color: inherit;
   box-shadow: none;
+  cursor: pointer;
 }
 
-.wrapped-slide__present[hidden] {
+.wrapped-slide > .wrapped-slide__open[hidden] {
   display: none;
 }
 
-.wrapped-slide__present svg {
+.wrapped-slide__open svg {
   width: 1.25rem;
   height: 1.25rem;
 }
 
-.wrapped-slide__present:hover {
-  background: color-mix(in srgb, currentColor 12%, var(--wrapped-bg));
+.wrapped-slide > .wrapped-slide__open:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
   color: inherit;
 }
 
-/* The ring is the card's text color, so it is 4.5:1 or more on every theme (the blue ring vanishes on a blue card). */
+/* The ring is the card's text color, so it is 4.5:1 or more on every theme (the blue ring vanishes on a blue card).
+   The button that covers the card draws it just inside the card's edge, which clips anything outside. */
 .wrapped-slide :focus-visible {
   outline: 3px solid currentColor;
   outline-offset: 2px;
+}
+
+.wrapped-slide > .wrapped-slide__open:focus-visible {
+  outline-offset: -6px;
 }
 
 @media (forced-colors: active) {
@@ -3562,8 +3569,8 @@ a.tab-button {
     display: none;
   }
 
-  .wrapped-slide__present {
-    border-color: ButtonText;
+  .wrapped-slide > .wrapped-slide__open:focus-visible {
+    outline-color: Highlight;
   }
 
   .wrapped-slide :focus-visible {

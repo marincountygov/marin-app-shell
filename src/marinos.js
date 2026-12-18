@@ -1854,8 +1854,8 @@
   document.querySelectorAll("nav[data-steps]").forEach(marinSteps);
 
   // Slide show: [data-slides] holds slides (its section[id] children, each with an h2). Without JavaScript they are a
-  // page of cards. A button[data-slides-open="<deck id>"] presents them from the first, and a button[data-slides-start]
-  // inside a slide presents them from that slide; both are hidden in the markup and shown here. The show is a native
+  // page of cards. A button[data-slides-open="<deck id>"] opens them at the first, and a button[data-slides-start]
+  // inside a slide opens them at that slide; both are hidden in the markup and shown here. The show is a native
   // modal dialog (Tab stays inside, the page behind is inert, Escape closes, focus goes back to the button that opened
   // it), with one slide at a time, a visible "Slide 3 of 8", Previous (icon-only) and Next (words), the arrow keys,
   // Home and End, a swipe, a fullscreen button, and an address per slide (?slide=<id>) so Back and Forward move between
@@ -2057,7 +2057,7 @@
       document.title = baseTitle;
       if (!closingFromHistory && slideFromAddress()) history.replaceState(null, "", addressFor(null));
       closingFromHistory = false;
-      // Back to the button that opened it, else the slide's own Present button, else the Present button for the deck.
+      // Back to the button that opened it, else the slide's own button, else the deck's Fullscreen button.
       const back = (opener && opener.isConnected && !opener.hidden && opener)
         || last?.querySelector("[data-slides-start]:not([hidden])")
         || (deck.id && document.querySelector(`[data-slides-open="${CSS.escape(deck.id)}"]:not([hidden])`));
